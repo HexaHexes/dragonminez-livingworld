@@ -868,9 +868,17 @@ public final class DBZMeditation {
     }
 
     private static int uiSkillLevel(ServerPlayer player) {
+        return dmzSkillLevel(player, "ultrainstinct");
+    }
+
+    private static int meditationSkillLevel(ServerPlayer player) {
+        return dmzSkillLevel(player, "meditation");
+    }
+
+    private static int dmzSkillLevel(ServerPlayer player, String skill) {
         try {
             return StatsProvider.get(StatsCapability.INSTANCE, player)
-                    .map(stats -> stats.getSkills().getSkillLevel("ultrainstinct"))
+                    .map(stats -> stats.getSkills().getSkillLevel(skill))
                     .orElse(0);
         } catch (Throwable ignored) {
             return 0;
@@ -978,8 +986,11 @@ public final class DBZMeditation {
         // The carrier is no-gravity for a stable seated pose but not a gravity-chamber
         // exemption: machine gravity suppresses the cosmetic levitation and presses the
         // pose down with DMZ's stat penalty, which stays authoritative and re-syncs below.
+        boolean skillAllowsFloat = MeditationLevitation.mayFloat(
+                meditationSkillLevel(player),
+                MeditationConfig.SERVER.levitationSkillLevel.get());
         double levitation =
-            machineGravity > 1.0001D ? 0.0D :
+            machineGravity > 1.0001D || !skillAllowsFloat ? 0.0D :
             MeditationConfig.SERVER.levitationHeight.get() * levitationBlend;
         double gravityCompression = machineGravity > 1.0001D
                 ? Math.min(0.16D, Math.max(0.0D, gravityReduction) * 0.16D)
