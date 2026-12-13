@@ -696,7 +696,7 @@ public final class DBZMeditation {
 
                 DMZStatBridge.StatGain gain = DMZStatBridge.tryGrantPercentRandomBaseStat(player,
                     Math.max(1, (int) Math.round(MeditationConfig.SERVER.statBreakthroughPoints.get()
-                        * MeditationPlaces.factorFor(player))));
+                        * rewardFactor(player))));
 
                 if (gain != null) {
                     recordSessionStatGain(data, gain.stat(), gain.amount());
@@ -816,7 +816,7 @@ public final class DBZMeditation {
             DMZTrainingBridge.gainActiveFormMastery(
                 player,
                 perMinute / 60.0D * gravityMultiplier * otherworldDeadMultiplier(player)
-                    * MeditationPlaces.factorFor(player)
+                    * rewardFactor(player)
             );
 
         if (progress.gained() <= 0.0D) {
@@ -1777,6 +1777,15 @@ public final class DBZMeditation {
         }
     }
 
+    /** The combined place and group reward factor for this player. */
+    private static double rewardFactor(ServerPlayer player) {
+        return MeditationPlaces.factorFor(player)
+                * MeditationGroupBonus.factor(
+                        getMeditatingGroupCount(player),
+                        MeditationConfig.SERVER.groupBonusPercentPerMember.get(),
+                        MeditationConfig.SERVER.groupBonusMaxPercent.get());
+    }
+
     private static void awardMeditationTp(
         ServerPlayer player,
         int stageMultiplier,
@@ -1794,7 +1803,7 @@ public final class DBZMeditation {
                     .orElse(1.0D);
         } catch (Throwable ignored) { }
         double raw = stageMultiplier * (double)progressionUnit * gravityMultiplier * otherworldMultiplier
-                * MeditationPlaces.factorFor(player);
+                * rewardFactor(player);
         int actualGain = (int)Math.max(1L, Math.min(MAX_SAFE_TP_AWARD, Math.round(raw * scale / 100.0D)));
         data.putInt(TP_CARRY, 0);
         queueTpBridge(player, actualGain);
