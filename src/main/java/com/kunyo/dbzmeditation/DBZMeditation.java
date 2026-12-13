@@ -819,6 +819,8 @@ public final class DBZMeditation {
                     * rewardFactor(player)
             );
 
+        grantUiMeditationMastery(player, stage);
+
         if (progress.gained() <= 0.0D) {
             return;
         }
@@ -838,6 +840,41 @@ public final class DBZMeditation {
         );
 
         DMZTrainingBridge.sync(player);
+    }
+
+    /**
+     * Ultra Instinct mastery (issue #6 P4): Deep+ stage, owned skill and
+     * not currently worn - fed to the form gated at the player's level.
+     */
+    private static void grantUiMeditationMastery(ServerPlayer player, int stage) {
+        boolean worn = "ultrainstinct".equals(
+                DMZTrainingBridge.getFormProgress(player).group());
+        int level = uiSkillLevel(player);
+        double amount = MeditationUiMastery.perSecond(stage,
+                MeditationConfig.SERVER.ultraInstinctPerMinute.get(),
+                level >= 1, worn) * rewardFactor(player);
+        if (amount <= 0.0D) {
+            return;
+        }
+        double gained = DMZTrainingBridge.gainUiFormMastery(player, level, amount);
+        if (gained <= 0.0D) {
+            return;
+        }
+        CompoundTag data = player.getPersistentData();
+        data.putDouble(SESSION_MASTERY_GAIN,
+                data.getDouble(SESSION_MASTERY_GAIN) + gained);
+        data.putString(SESSION_MASTERY_FORM, "Ultra Instinct");
+        DMZTrainingBridge.sync(player);
+    }
+
+    private static int uiSkillLevel(ServerPlayer player) {
+        try {
+            return StatsProvider.get(StatsCapability.INSTANCE, player)
+                    .map(stats -> stats.getSkills().getSkillLevel("ultrainstinct"))
+                    .orElse(0);
+        } catch (Throwable ignored) {
+            return 0;
+        }
     }
 
     private static String prettyFormName(String raw) {
