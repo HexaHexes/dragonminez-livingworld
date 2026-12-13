@@ -1,0 +1,64 @@
+name: CodeQL
+
+# CodeQL *advanced setup*: the deterministic engine only, $0 on a public repo.
+# Deliberately not GitHub's paid "Code Quality" product, which meters AI credits
+# per finding and cannot have its in-PR autofix turned off. It is the `analyze`
+# required check; findings live in the Security tab and as PR annotations.
+#
+# Ported from dragonminez-lore (org standard): push targets this repo's single
+# line (main) instead of the loader-line patterns the multi-line repos list.
+# build-mode is manual because autobuild detection is unreliable on Forge
+# projects; --no-build-cache forces javac so CodeQL sees source.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '27 4 * * 1'   # weekly; off-the-hour minute avoids the cron rush
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write   # upload SARIF results; explicit blocks zero the rest
+
+concurrency:
+  # PRs cancel superseded runs of their own number; pushes cancel older runs of
+  # the same ref.
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java
+          build-mode: manual
+          # security + maintainability/reliability queries: the deterministic
+          # half of what the Code Quality product used to sell.
+          queries: security-and-quality
+
+      - name: Build for extraction
+        env:
+          # Org credential pattern: modern builds read PACKAGE_READ_TOKEN first;
+          # the || github.token fallback covers repos where the PAT is absent.
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
+        run: ./gradlew clean assemble --no-build-cache --no-daemon --stacktrace
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4

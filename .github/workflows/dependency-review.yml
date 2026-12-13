@@ -1,0 +1,61 @@
+name: Dependency review
+
+# Free PR gate: fails when a pull request *introduces* a dependency with a
+# known vulnerability or an unacceptable license change - a diff against the
+# base commit, so pre-existing debt never blocks. The snapshot it diffs comes
+# from dependency-submission.yml; retry-on-snapshot-warnings makes it wait
+# for that PR-head submission instead of racing it. Public repos: $0.
+# Ported from dragonminez-lore (org standard, verbatim): this repo builds the
+# same Forge 1.20.1 toolchain, so the pin-advisory allowlist applies as-is.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dep-review-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: dependency-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Defaults: fail on any introduced severity + built-in license
+      # detection. No allow/deny lists yet.
+      - name: Review the dependency diff
+        uses: actions/dependency-review-action@v5
+        with:
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 600
+          # Line-creation exception (neoforge-mod-template#131): the Forge
+          # 1.20.1 toolchain's pinned dependencies (netty, guava, log4j,
+          # commons-*, httpcore5, jline, plexus-utils, ...) show up as newly
+          # introduced because the POM pins them and the line cannot upgrade.
+          # Scoped to these ids so any other introduced vulnerability still
+          # fails the gate; enumerated by OSV batch-query over every
+          # newly-introduced pin (template#131).
+          allow-ghsas: >-
+            GHSA-389x-839f-4rhx, GHSA-3p8m-j85q-pgmj, GHSA-3pxv-7cmr-fjr4,
+            GHSA-3qp7-7mw8-wx86, GHSA-4265-ccf5-phj5, GHSA-4g9r-vxhx-9pgx,
+            GHSA-53x6-4x5p-rrvv, GHSA-558v-64gr-wgg4, GHSA-5mg8-w23w-74h3,
+            GHSA-5q95-hrpc-m3w3, GHSA-6fmv-xxpf-w3cw, GHSA-6hg6-v5c8-fphq,
+            GHSA-6mjq-h674-j845, GHSA-78wr-2p64-hpwj, GHSA-7g45-4rm6-3mm3,
+            GHSA-7hfm-57qf-j43q, GHSA-c4c3-7fpv-j4q5, GHSA-c653-97m9-rcg9,
+            GHSA-crv7-7245-f45f, GHSA-fccg-mwvh-qqg4, GHSA-h383-gmxw-35v2,
+            GHSA-hf6x-8p5f-cgmf, GHSA-hjcp-jmpx-g3qm, GHSA-j288-q9x7-2f5v,
+            GHSA-mc84-pj99-q6hh, GHSA-mj4r-2hfc-f8p6, GHSA-qv9r-c865-cp47,
+            GHSA-v3jc-474w-2wm6, GHSA-vc5p-v9hr-52mj, GHSA-w573-9ffj-6ff9,
+            GHSA-wxr5-93ph-8wr9, GHSA-x4gw-5cx5-pgmh, GHSA-xq3w-v528-46rv,
+            GHSA-xqfj-vm6h-2x34, GHSA-xxph-c9ww-hj94,
+            GHSA-4g8c-wm8x-jfhw,
+            GHSA-7rjr-3q55-vv33, GHSA-8489-44mv-ggj8, GHSA-fxph-q3j8-mv87,
+            GHSA-jfh8-c2jp-5v3q, GHSA-p6xc-xr62-6r2g, GHSA-vwqq-5vrc-xw9h,
+            GHSA-343h-94h5-c4wr, GHSA-4v53-57pg-c464, GHSA-6cx8-rjf8-pr8g,
+            GHSA-cmp6-m4wj-q63q, GHSA-gm45-99xc-r7wv, GHSA-mcr4-qmvw-px4g,
+            GHSA-vqf4-7m7x-wgfc, GHSA-xx22-p4ch-683r, GHSA-445c-vh5m-36rj
