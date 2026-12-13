@@ -694,8 +694,9 @@ public final class DBZMeditation {
             if (chance > 0.0D
                 && player.getRandom().nextDouble() < chance) {
 
-                DMZStatBridge.StatGain gain = DMZStatBridge.tryGrantPercentRandomBaseStat(
-                    player, MeditationConfig.SERVER.statBreakthroughPoints.get());
+                DMZStatBridge.StatGain gain = DMZStatBridge.tryGrantPercentRandomBaseStat(player,
+                    Math.max(1, (int) Math.round(MeditationConfig.SERVER.statBreakthroughPoints.get()
+                        * MeditationPlaces.factorFor(player))));
 
                 if (gain != null) {
                     recordSessionStatGain(data, gain.stat(), gain.amount());
@@ -815,6 +816,7 @@ public final class DBZMeditation {
             DMZTrainingBridge.gainActiveFormMastery(
                 player,
                 perMinute / 60.0D * gravityMultiplier * otherworldDeadMultiplier(player)
+                    * MeditationPlaces.factorFor(player)
             );
 
         if (progress.gained() <= 0.0D) {
@@ -1791,7 +1793,8 @@ public final class DBZMeditation {
                     .map(stats -> Math.max(1.0D, stats.getTpOtherworldMultiplier()))
                     .orElse(1.0D);
         } catch (Throwable ignored) { }
-        double raw = stageMultiplier * (double)progressionUnit * gravityMultiplier * otherworldMultiplier;
+        double raw = stageMultiplier * (double)progressionUnit * gravityMultiplier * otherworldMultiplier
+                * MeditationPlaces.factorFor(player);
         int actualGain = (int)Math.max(1L, Math.min(MAX_SAFE_TP_AWARD, Math.round(raw * scale / 100.0D)));
         data.putInt(TP_CARRY, 0);
         queueTpBridge(player, actualGain);
