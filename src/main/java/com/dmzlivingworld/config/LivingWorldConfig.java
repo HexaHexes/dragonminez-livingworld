@@ -40,6 +40,7 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.IntValue WANTED_PRESSURE_DECAY_MINUTES;
     public static final ForgeConfigSpec.IntValue NPC_COMBAT_LIVES;
     public static final ForgeConfigSpec.IntValue MAX_COMPANIONS;
+    public static final ForgeConfigSpec.IntValue COMPANION_RECRUIT_SCORE;
     public static final ForgeConfigSpec.IntValue RACIAL_SKILL_MINIMUM_ERA;
     public static final ForgeConfigSpec.IntValue MIN_SAGA_AGGRO_PLAYER;
     public static final ForgeConfigSpec.DoubleValue BRAWLER_MELEE_SHARE, BRAWLER_DEFENSE_SHARE, BRAWLER_KI_SHARE, BRAWLER_HEALTH_SHARE;
@@ -95,6 +96,8 @@ public final class LivingWorldConfig {
                 .defineInRange("maxRememberedDeadFighters", 20, 0, 4096);
         MAX_COMPANIONS = builder.comment("Maximum number of Living World companions a player may have.")
                 .defineInRange("maxCompanions", 5, 0, 64);
+                COMPANION_RECRUIT_SCORE = builder.comment("Minimum relationship score before a fighter accepts a travel invitation. 0 = anyone; 15 is the original Familiar gate.")
+                .defineInRange("companionRecruitScore", 15, -100, 100);
         FACTION_RESIDENT_CAP = builder.comment("Maximum physical resident cell size that one faction territory can request. Still bounded by the local fighter cap.")
                 .defineInRange("factionResidentCap", 15, 4, 512);
         builder.pop();
@@ -361,6 +364,7 @@ public final class LivingWorldConfig {
     public static double npcPowerMultiplier() { return NPC_POWER_MULTIPLIER.get(); }
     public static int maxRememberedDeadFighters() { return MAX_REMEMBERED_DEAD_FIGHTERS.get(); }
     public static int maxCompanions() { return MAX_COMPANIONS.get(); }
+    public static int companionRecruitScore() { return COMPANION_RECRUIT_SCORE.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }
