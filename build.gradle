@@ -181,7 +181,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 // expectedTests in sync with the @GameTest methods. The empty template also
 // goes into the level's generated folder - the template manager's
 // unconditional source - because run/ is gitignored.
-def expectedTests = 3
+def expectedTests = 4
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def startedAt = 0L
     doFirst {
@@ -233,6 +233,12 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
+    // Sparking (curse project 1663613) for the revive integration compile
+    // classpath - issue #2.
+    maven {
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
 }
 
 dependencies {
@@ -250,6 +256,12 @@ dependencies {
     implementation fg.deobf("maven.modrinth:geckolib:l8N3pwg6")
     implementation fg.deobf("maven.modrinth:curios:IPQlZkz1")
     implementation fg.deobf("maven.modrinth:terrablender:IfcgopfA")
+
+    // Sparking's living/revive API for issue #2 (mixin seams + the People
+    // credit bridge). compileOnly keeps it out of the jar; runtimeOnly loads
+    // it in dev runs so the @Pseudo mixins actually apply and merge.
+    compileOnly fg.deobf("curse.maven:dmzsparking-1663613:9657085")
+    runtimeOnly fg.deobf("curse.maven:dmzsparking-1663613:9657085")
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -330,7 +342,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
                 'Implementation-License'  : 'GPL-3.0-only',
-                'MixinConfigs'            : 'dmzlwfusion.mixins.json'
+                'MixinConfigs'            : 'dmzlwfusion.mixins.json,dmzlivingworld.sparking.mixins.json'
         ])
     }
 
