@@ -118,12 +118,11 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
-    flatDir { dirs '../dragonminez-2.2/build/libs' }
-    // Exact mod build dependencies are resolved from CurseMaven so the source bundle
-    // remains one-click: no separate libs folder or dependency-copy step is required.
+    // Exact mod build dependencies resolve from the pack's official Modrinth pins, so the
+    // source bundle stays one-click and compiles against exactly what the pack ships.
     maven {
-        url = 'https://www.cursemaven.com'
-        content { includeGroup 'curse.maven' }
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
     }
 }
 
@@ -135,12 +134,13 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Compile against the adjacent DMZ 2.2 source build while it is under development. Packaged
-    // releases still declare DMZ as an external required dependency and never embed this jar.
-    implementation fg.deobf("local:dragonminez:2.2")
-    implementation fg.deobf("curse.maven:geckolib-388172:8285794")
-    implementation fg.deobf("curse.maven:curios-309927:6418456")
-    implementation fg.deobf("curse.maven:terrablender-563928:6290448")
+    // Compile against the pack's official pins (DMZ 2.2.1, GeckoLib 4.8.6, curios,
+    // terrablender - the same artifacts the pack ships). Packaged releases still declare
+    // DMZ as an external required dependency and never embed this jar.
+    implementation fg.deobf("maven.modrinth:dragonminez:GTkzwpju")
+    implementation fg.deobf("maven.modrinth:geckolib:l8N3pwg6")
+    implementation fg.deobf("maven.modrinth:curios:IPQlZkz1")
+    implementation fg.deobf("maven.modrinth:terrablender:IfcgopfA")
 
 
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
