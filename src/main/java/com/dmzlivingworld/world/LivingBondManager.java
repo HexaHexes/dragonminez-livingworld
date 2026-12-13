@@ -173,6 +173,39 @@ public final class LivingBondManager {
         return INVITES.size() + bonds + AUTO_MEDITATION.size() + DEFENSE_THREATS.size();
     }
 
+    /** Reads a per-companion tag from the bond root with a fallback. */
+    private static String storedCompanionTag(CompoundTag root, UUID id, String key, String fallback) {
+        CompoundTag tags = root.getCompound(key);
+        String value = tags.getString(id.toString());
+        return value.isEmpty() ? fallback : value;
+    }
+
+    /** True when the threat is its own recent attacker (when_hit mode). */
+    private static boolean recentlyHurtBy(AmbientFighterEntity companion, LivingEntity threat) {
+        return companion.hurtTime > 0 && threat == companion.getLastHurtByMob();
+    }
+
+    /** Sets one order on every current companion of the player (issue #7 P1). */
+    public static boolean setCompanionOrder(ServerPlayer player, String order) {
+        return writeCompanionTag(player, "CompanionOrders", CompanionOrders.order(order));
+    }
+
+    /** Fight modes gate the existing defense response (issue #7 P1). */
+    public static boolean setCompanionFightMode(ServerPlayer player, String mode) {
+        return writeCompanionTag(player, "CompanionFightModes", CompanionOrders.mode(mode));
+    }
+
+    private static boolean writeCompanionTag(ServerPlayer player, String key, String value) {
+        List<UUID> ids = companionIds(player);
+        if (ids.isEmpty()) return false;
+        CompoundTag root = root(player);
+        CompoundTag tags = root.getCompound(key);
+        for (UUID id : ids) tags.putString(id.toString(), value);
+        root.put(key, tags);
+        save(player, root);
+        return true;
+    }
+
     private static void tickInvite(ServerPlayer player, ServerLevel level, long now) {
         Invite active = INVITES.get(player.getUUID());
         if (active != null) {
@@ -434,9 +467,15 @@ public final class LivingBondManager {
         UUID id = companionId(player);
         if (id == null) return;
         CompoundTag root = root(player);
+        String order = CompanionOrders.order(
+                storedCompanionTag(root, id, "CompanionOrders", CompanionOrders.FOLLOW));
+        String mode = CompanionOrders.mode(
+                storedCompanionTag(root, id, "CompanionFightModes", CompanionOrders.MODE_ALWAYS));
         AmbientFighterEntity companion = findLoadedCompanion(player, id);
 
         if (companion == null) {
+            // A waiting companion stays put even when its chunk unloads.
+            if (CompanionOrders.holdsPosition(order)) return;
             long missingSince = root.getLong("CompanionMissingSince");
             if (missingSince <= 0L) {
                 root.putLong("CompanionMissingSince", now);
@@ -460,6 +499,8 @@ public final class LivingBondManager {
 
         if (!companion.isAlive()) { removeCompanion(player, companion); return; }
         if (!companion.level().dimension().equals(player.level().dimension())) {
+            // A waiting companion stays in this world; the player can regroup it later.
+            if (CompanionOrders.holdsPosition(order)) return;
             // Dead-soul projections are tied to their assigned afterlife and cannot travel.
             if (companion.isDeadSoul()) return;
             if (!companionDimensionBlocked(level)) {
@@ -478,7 +519,7 @@ public final class LivingBondManager {
         }
 
         long joined = root.getLong("CompanionJoined");
-        if (joined > 0 && now - joined > 96000L) {
+        if (joined > 0 && now - joined > 96000L && !CompanionOrders.holdsPosition(order)) {
             companion.speakKey("dialogue.bond.travel.return_home", 82);
             removeCompanion(player, companion);
             return;
@@ -500,11 +541,12 @@ public final class LivingBondManager {
         }
 
         double companionDistance = player.distanceToSqr(companion);
-        recordTravelTrail(player);
+        if (!CompanionOrders.holdsPosition(order)) recordTravelTrail(player);
         // Navigation cannot bridge unloaded chunks reliably. A companion who falls far enough
         // behind gets a clean catch-up instead of becoming a stale "travelling with you" flag.
         double regroupDistance = companion.hasLineOfSight(player) ? 192.0D : 40.0D;
-        if (companionDistance > regroupDistance * regroupDistance) {
+        if (!CompanionOrders.holdsPosition(order)
+                && companionDistance > regroupDistance * regroupDistance) {
             recoverCompanion(player, false);
             return;
         }
@@ -516,7 +558,11 @@ public final class LivingBondManager {
 
         if (companion.getHealth() < companion.getMaxHealth() * 0.18F) {
             companion.setTarget(null);
-            followPlayer(player, companion, companionDistance, true);
+            if (CompanionOrders.holdsPosition(order)) {
+                companion.getNavigation().stop();
+            } else {
+                followPlayer(player, companion, companionDistance, true);
+            }
             maybeCompanionChatter(player, companion, root, now);
             return;
         }
@@ -526,7 +572,8 @@ public final class LivingBondManager {
             DEFENSE_THREATS.remove(player.getUUID());
             threat = null;
         }
-        if (threat != null && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)) {
+        if (threat != null && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)
+                && CompanionOrders.fights(mode, recentlyHurtBy(companion, threat))) {
             if (companion.isMeditating() || companion.isPreparingMeditation()) companion.stopMeditation(false);
             FighterAmbientActivityManager.cancel(companion);
             companion.setSocialLifeActivity(false);
@@ -543,7 +590,11 @@ public final class LivingBondManager {
             }
         } else {
             if (companion.getTarget() != null) companion.setTarget(null);
-            followPlayer(player, companion, companionDistance, false);
+            if (CompanionOrders.holdsPosition(order)) {
+                companion.getNavigation().stop();
+            } else {
+                followPlayer(player, companion, companionDistance, false);
+            }
         }
         maybeCompanionChatter(player, companion, root, now);
     }
@@ -554,7 +605,13 @@ public final class LivingBondManager {
         for (int index = 1; index < ids.size(); index++) {
             AmbientFighterEntity companion = findLoadedCompanion(player, ids.get(index));
             if (companion == null || !companion.isAlive()) continue;
+            UUID extraId = ids.get(index);
+            String order = CompanionOrders.order(
+                    storedCompanionTag(root(player), extraId, "CompanionOrders", CompanionOrders.FOLLOW));
+            String mode = CompanionOrders.mode(
+                    storedCompanionTag(root(player), extraId, "CompanionFightModes", CompanionOrders.MODE_ALWAYS));
             if (!companion.level().dimension().equals(level.dimension())) {
+                if (CompanionOrders.holdsPosition(order)) continue;
                 if (companion.isDeadSoul()) continue;
                 if (companionDimensionBlocked(level)) continue;
                 CompoundTag profile = companion.writeMemoryProfile();
@@ -574,11 +631,16 @@ public final class LivingBondManager {
                 threat = null;
             }
             if (validCompanionThreat(player, companion, threat, 96.0D)
-                    && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)) {
+                    && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)
+                    && CompanionOrders.fights(mode, recentlyHurtBy(companion, threat))) {
                 if (companion.getTarget() != threat) companion.setTarget(threat);
             } else {
                 if (companion.getTarget() != null) companion.setTarget(null);
-                followPlayer(player, companion, player.distanceToSqr(companion), false);
+                if (CompanionOrders.holdsPosition(order)) {
+                    companion.getNavigation().stop();
+                } else {
+                    followPlayer(player, companion, player.distanceToSqr(companion), false);
+                }
             }
         }
     }
