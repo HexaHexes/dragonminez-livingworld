@@ -141,6 +141,11 @@ public final class DBZMeditation {
     private static final String SESSION_KI_RECOVERED = "dbzm_session_ki_recovered";
     private static final String SESSION_STAMINA_RECOVERED = "dbzm_session_stamina_recovered";
 
+    private static final String BUDGET_DAY = "dbzm_budget_day";
+    private static final String BUDGET_DAILY = "dbzm_budget_daily";
+    private static final String BUDGET_SESSION = "dbzm_budget_session";
+    private static final String BUDGET_END = "dbzm_budget_end";
+
 
     private static final String SEAT_UUID = "dbzm_seat_uuid";
     private static final String BASE_X = "dbzm_base_x";
@@ -330,6 +335,11 @@ public final class DBZMeditation {
         data.putDouble(SESSION_KI_RECOVERED, 0.0D);
         data.putDouble(SESSION_STAMINA_RECOVERED, 0.0D);
         resetSessionStatGains(data);
+        long budgetNow = player.level().getGameTime();
+        if (!MeditationBudget.continuesSession(data.getLong(BUDGET_END), budgetNow,
+                MeditationConfig.SERVER.sessionCooldownMinutes.get())) {
+            data.putInt(BUDGET_SESSION, 0);
+        }
         data.putDouble(BASE_X, player.getX());
         data.putDouble(BASE_Y, player.getY());
         data.putDouble(BASE_Z, player.getZ());
@@ -639,7 +649,7 @@ public final class DBZMeditation {
         // Native DMZ recovery and form-control training are intentionally
         // processed once per second. They augment DMZ's own systems rather
         // than replacing them, and never touch health.
-        if (ticks % 20 == 0) {
+        if (ticks % 20 == 0 && budgetOpen(player, data)) {
             applyNativeMeditationTraining(player, stage, gravityMasteryMultiplier(player, data));
             double trainingGravity = data.getDouble(GRAVITY_TRAINING_BONUS);
             DMZGravityGrowthBridge.pulse(player, trainingGravity, ticks);
@@ -652,7 +662,9 @@ public final class DBZMeditation {
 
         if (rewardTimer >= rewardInterval) {
             rewardTimer = 0;
-            awardMeditationTp(player, multiplier, gravityTpMultiplier(player, data));
+            if (payAllowed(player, data, rewardInterval / 20)) {
+                awardMeditationTp(player, multiplier, gravityTpMultiplier(player, data));
+            }
         }
         data.putInt(REWARD_TIMER, rewardTimer);
 
@@ -671,7 +683,8 @@ public final class DBZMeditation {
 
         if (MeditationConfig.SERVER.statBreakthroughEnabled.get()
             && statRollTicks > 0
-            && lifetime % statRollTicks == 0) {
+            && lifetime % statRollTicks == 0
+            && budgetOpen(player, data)) {
 
             double chance =
                 MeditationConfig.SERVER
@@ -732,6 +745,35 @@ public final class DBZMeditation {
         if (lifetime >= 72000 && lifetime % 1200 == 0) {
             grantAdvancement(player, "mind_without_limits");
         }
+    }
+
+    /**
+     * Day roll plus cap check plus consume: one TP pulse spends one
+     * interval of rewarded time from the daily and session budgets.
+     */
+    private static boolean payAllowed(ServerPlayer player, CompoundTag data, int seconds) {
+        if (!budgetOpen(player, data)) {
+            return false;
+        }
+        data.putInt(BUDGET_DAILY, data.getInt(BUDGET_DAILY) + seconds);
+        data.putInt(BUDGET_SESSION, data.getInt(BUDGET_SESSION) + seconds);
+        return true;
+    }
+
+    /** Day roll plus cap check without consuming, for per-second paths. */
+    private static boolean budgetOpen(ServerPlayer player, CompoundTag data) {
+        long gameTime = player.level().getGameTime();
+        long dayStart = MeditationBudget.rollDay(data.getLong(BUDGET_DAY), gameTime,
+                MeditationConfig.SERVER.rewardDayTicks.get());
+        if (dayStart != data.getLong(BUDGET_DAY)) {
+            data.putLong(BUDGET_DAY, dayStart);
+            data.putInt(BUDGET_DAILY, 0);
+        }
+        return MeditationBudget.allows(
+                data.getInt(BUDGET_DAILY),
+                data.getInt(BUDGET_SESSION),
+                MeditationConfig.SERVER.dailyRewardMinutes.get(),
+                MeditationConfig.SERVER.sessionRewardMinutes.get());
     }
 
     private static void applyNativeMeditationTraining(
@@ -894,10 +936,9 @@ public final class DBZMeditation {
         if (machineGravity <= 1.0001D) machineGravity = data.getDouble(GRAVITY_MACHINE);
         if (gravityReduction <= 0.0D) gravityReduction = data.getDouble(GRAVITY_STAT_REDUCTION);
 
-        // The carrier is intentionally no-gravity for a stable seated pose, but it must not act as
-        // a gravity-chamber exemption. Machine gravity suppresses the cosmetic levitation entirely
-        // and visibly presses the seated pose lower in proportion to DMZ's real stat penalty.
-        // DMZ's own player stat/gravity state remains authoritative and is re-synced below.
+        // The carrier is no-gravity for a stable seated pose but not a gravity-chamber
+        // exemption: machine gravity suppresses the cosmetic levitation and presses the
+        // pose down with DMZ's stat penalty, which stays authoritative and re-syncs below.
         double levitation =
             machineGravity > 1.0001D ? 0.0D :
             MeditationConfig.SERVER.levitationHeight.get() * levitationBlend;
@@ -1928,6 +1969,8 @@ public final class DBZMeditation {
     }
 
     private static void clearRewardTags(ServerPlayer player) {
+        // Every reward-tag clear ends a rewarded session (issue #6 P1).
+        player.getPersistentData().putLong(BUDGET_END, player.level().getGameTime());
         // Historic tags are cleared for upgrade safety.
         for (int i = 1; i <= 20; i++) {
             player.removeTag("dbzm_tp_reward_" + i);

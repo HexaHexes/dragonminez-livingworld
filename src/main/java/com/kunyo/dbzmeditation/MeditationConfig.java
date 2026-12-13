@@ -27,6 +27,10 @@ public final class MeditationConfig {
         public final ForgeConfigSpec.BooleanValue tpRewardsEnabled;
         public final ForgeConfigSpec.IntValue tpRewardScalePercent;
         public final ForgeConfigSpec.IntValue rewardIntervalSeconds;
+        public final ForgeConfigSpec.IntValue dailyRewardMinutes;
+        public final ForgeConfigSpec.IntValue sessionRewardMinutes;
+        public final ForgeConfigSpec.IntValue sessionCooldownMinutes;
+        public final ForgeConfigSpec.IntValue rewardDayTicks;
         public final ForgeConfigSpec.IntValue focusedSeconds;
         public final ForgeConfigSpec.IntValue centeredSeconds;
         public final ForgeConfigSpec.IntValue deepSeconds;
@@ -77,6 +81,14 @@ public final class MeditationConfig {
                     .defineInRange("tpRewardScalePercent", 100, 0, 5000);
             rewardIntervalSeconds = builder.comment("Base seconds between meditation TP reward pulses.")
                     .defineInRange("rewardIntervalSeconds", 5, 1, 120);
+            dailyRewardMinutes = builder.comment("Rewarded minutes per player per reward day. 0 = no rewards.")
+                    .defineInRange("dailyRewardMinutes", 30, 0, 1440);
+            sessionRewardMinutes = builder.comment("Rewarded minutes per meditation session. 0 = no rewards.")
+                    .defineInRange("sessionRewardMinutes", 20, 0, 1440);
+            sessionCooldownMinutes = builder.comment("Minutes without meditating before a new rewarded session begins; restarting sooner continues the old session. 0 = every start is new.")
+                    .defineInRange("sessionCooldownMinutes", 5, 0, 1440);
+            rewardDayTicks = builder.comment("Length of a reward day in ticks (24000 = one Minecraft day).")
+                    .defineInRange("rewardDayTicks", 24000, 1200, 720000);
             focusedSeconds = builder.comment("Seconds required to reach Focused.")
                     .defineInRange("focusedSeconds", 60, 5, 3600);
             centeredSeconds = builder.comment("Seconds required to reach Centered. Keep this above Focused for natural progression.")

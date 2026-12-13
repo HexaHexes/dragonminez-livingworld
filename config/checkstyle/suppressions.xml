@@ -35,5 +35,4 @@
     <suppress checks="RegexpMultilineCheck" files="WorldPowerScaler\.java" lines="65,504"/>
     <suppress checks="RegexpMultilineCheck" files="LWFusionManager\.java" lines="241,523,540,639"/>
     <suppress checks="RegexpMultilineCheck" files="NpcFusionManager\.java" lines="447"/>
-    <suppress checks="RegexpMultilineCheck" files="DBZMeditation\.java" lines="897"/>
 </suppressions>
