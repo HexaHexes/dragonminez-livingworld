@@ -2,14 +2,13 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.client.screen.FactionRequestScreen;
 import com.dmzlivingworld.world.FactionRequestManager;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
 
 /** Structured S2C snapshot for the dedicated faction request board, including its in-place contact shortcut. */
 public record FactionRequestScreenPacket(int factionSlot, String factionName, String standing, int reputation,

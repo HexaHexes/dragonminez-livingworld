@@ -1,12 +1,11 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.world.FighterInspectionManager;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** C2S request for the read-only, last-remembered People profile. */
 public record RememberedFighterRequestPacket(UUID recordId) {

@@ -2,16 +2,15 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.client.screen.FactionDossierScreen;
 import com.dmzlivingworld.client.screen.LivingWorldGuideScreen;
-import net.minecraft.network.FriendlyByteBuf;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
-import java.util.UUID;
 
 /** Read-only world/faction snapshot with an optional server-validated fighter action target. */
 public record FactionDossierPacket(String page, int slot, String title, String subtitle, List<String> lines, String actionTarget, List<Portrait> portraits) {

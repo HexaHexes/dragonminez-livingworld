@@ -61,5 +61,3 @@ public final class PlayerRead {
                 TechniqueDispatcher.isFiringKiAttack(sp));
     }
 }
-
-

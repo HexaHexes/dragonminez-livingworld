@@ -3,19 +3,19 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterRank;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import com.dragonminez.common.quest.Quest;
 import com.dragonminez.common.quest.QuestRegistry;
 import com.dragonminez.common.quest.Saga;
 import com.dragonminez.common.quest.objectives.KillObjective;
 import com.dragonminez.common.stats.StatsCapability;
-import net.minecraftforge.fml.ModList;
 import java.lang.reflect.Method;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Procedural power starts from the world's actual era. A nearby, active player can add a

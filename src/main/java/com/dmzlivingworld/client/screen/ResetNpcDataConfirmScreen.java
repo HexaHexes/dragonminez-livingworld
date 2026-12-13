@@ -1,7 +1,7 @@
 package com.dmzlivingworld.client.screen;
 
-import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.network.LWNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;

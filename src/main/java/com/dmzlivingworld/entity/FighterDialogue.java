@@ -1,14 +1,13 @@
 package com.dmzlivingworld.entity;
 
-import com.dmzlivingworld.world.FighterGoalManager;
 import com.dmzlivingworld.client.LWLang;
-import net.minecraft.util.RandomSource;
-
+import com.dmzlivingworld.world.FighterGoalManager;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.util.RandomSource;
 
 /** Sparse overhead dialogue tied to visible fight events, never normal chat spam. */
 public final class FighterDialogue {

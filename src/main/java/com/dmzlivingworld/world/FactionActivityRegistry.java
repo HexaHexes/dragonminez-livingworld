@@ -1,11 +1,10 @@
 package com.dmzlivingworld.world;
 
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Server-lifetime encounter locks. They prevent repeated debug/natural calls from

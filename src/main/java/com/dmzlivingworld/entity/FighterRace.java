@@ -2,9 +2,9 @@ package com.dmzlivingworld.entity;
 
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.world.SairensRaceCompat;
-import net.minecraft.util.RandomSource;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.RandomSource;
 
 /** DragonMineZ player races used by procedural roaming fighters. */
 public enum FighterRace {

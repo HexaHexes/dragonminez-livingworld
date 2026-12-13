@@ -1,12 +1,11 @@
 package com.kunyo.dbzmeditation;
 
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
 
 /**
  * Reflection-only bridge for meditation features that intentionally operate on

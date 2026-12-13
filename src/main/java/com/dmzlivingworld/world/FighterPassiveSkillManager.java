@@ -3,12 +3,11 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterArchetype;
 import com.dmzlivingworld.entity.FighterPersonality;
-import net.minecraft.nbt.CompoundTag;
-
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * Quiet learned passives for Living World fighters.

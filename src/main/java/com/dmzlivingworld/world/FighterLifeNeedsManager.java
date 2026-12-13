@@ -2,12 +2,11 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterPersonality;
+import java.util.EnumMap;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
-
-import java.util.EnumMap;
-import java.util.UUID;
 
 /**
  * Quiet cause-and-effect layer behind ordinary Living World life.

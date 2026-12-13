@@ -1,11 +1,10 @@
 package com.dmzlivingworld.world;
 
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-
-import java.util.UUID;
 
 /** Persistent singleton state for special recurring world menaces. */
 public final class WorldMenaceData extends SavedData {

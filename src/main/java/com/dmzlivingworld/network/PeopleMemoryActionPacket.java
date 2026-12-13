@@ -2,12 +2,11 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.world.FighterMemoryManager;
 import com.dmzlivingworld.world.LivingBondManager;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** Explicit, confirmed client request to forget one or more entries from the player's own People journal. */
 public final class PeopleMemoryActionPacket {

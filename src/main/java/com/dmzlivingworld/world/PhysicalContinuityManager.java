@@ -1,10 +1,12 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -13,10 +15,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Bridges Persistent Lives' coarse off-screen simulation to physical Minecraft entities.
@@ -503,5 +501,3 @@ public final class PhysicalContinuityManager {
 
     public static void clearRuntime() { lastTick = Long.MIN_VALUE; }
 }
-
-

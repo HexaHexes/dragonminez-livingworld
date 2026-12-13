@@ -1,17 +1,16 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.LivingWorldMod;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterRank;
 import com.dragonminez.common.init.MainItems;
+import java.util.List;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.List;
 
 /** Rare native DMZ capsule rewards from meaningful Living World victories. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)

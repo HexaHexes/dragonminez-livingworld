@@ -2,12 +2,11 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.command.LivingWorldCommands;
 import com.dmzlivingworld.world.FactionRequestManager;
+import java.util.Locale;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.Locale;
-import java.util.function.Supplier;
 
 /** C2S action for the dedicated simulation-backed faction Request Board. */
 public record FactionRequestActionPacket(String action, int factionSlot) {

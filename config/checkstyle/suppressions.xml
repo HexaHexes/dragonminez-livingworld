@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN" "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!--
+  Grandfathered RegexpMultiline findings (comment blocks over 3 lines) from
+  Living World 2.5.1-HOTFIX at the static-gate flip. Line-pinned: when a line
+  shifts, the suppression stops matching and the finding returns - fix the
+  block (condense to <= 3 lines) or re-pin honestly. Burn-down tracked in
+  issue #11; no new entries without an issue-first decision.
+-->
+<suppressions>
+    <suppress checks="RegexpMultilineCheck" files="FighterRenderer\.java" lines="77"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterAppearanceLayer\.java" lines="127,263,620"/>
+    <suppress checks="RegexpMultilineCheck" files="AmbientFighterEntity\.java" lines="496,576,707,860,1326,1931,2051,2057,2166,2406,2755,4310,5284,5558"/>
+    <suppress checks="RegexpMultilineCheck" files="FactionManager\.java" lines="471"/>
+    <suppress checks="RegexpMultilineCheck" files="FactionRequestManager\.java" lines="1301,1331"/>
+    <suppress checks="RegexpMultilineCheck" files="FactionRequestMissionManager\.java" lines="737,860"/>
+    <suppress checks="RegexpMultilineCheck" files="FactionWorldData\.java" lines="946"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterAmbientActivityManager\.java" lines="187,1346"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterCombatDirector\.java" lines="456"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterFullPowerManager\.java" lines="90"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterInspectionManager\.java" lines="258"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterInstantTransmissionManager\.java" lines="207,300"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterMemoryManager\.java" lines="897,1044"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterNpcSocialManager\.java" lines="529"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterPowerStatScaler\.java" lines="41,102"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterRelationshipManager\.java" lines="221"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterScientistManager\.java" lines="258,548"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterWishIntegration\.java" lines="34"/>
+    <suppress checks="RegexpMultilineCheck" files="LivingWorldGodRitualManager\.java" lines="63"/>
+    <suppress checks="RegexpMultilineCheck" files="PhysicalContinuityManager\.java" lines="261"/>
+    <suppress checks="RegexpMultilineCheck" files="RedRibbonExperimentManager\.java" lines="197"/>
+    <suppress checks="RegexpMultilineCheck" files="SparManager\.java" lines="400"/>
+    <suppress checks="RegexpMultilineCheck" files="StrikeClashCompat\.java" lines="64"/>
+    <suppress checks="RegexpMultilineCheck" files="WorldMenaceManager\.java" lines="380,546"/>
+    <suppress checks="RegexpMultilineCheck" files="WorldPowerScaler\.java" lines="65,504"/>
+    <suppress checks="RegexpMultilineCheck" files="LWFusionManager\.java" lines="241,523,540,639"/>
+    <suppress checks="RegexpMultilineCheck" files="NpcFusionManager\.java" lines="447"/>
+    <suppress checks="RegexpMultilineCheck" files="DBZMeditation\.java" lines="897"/>
+</suppressions>

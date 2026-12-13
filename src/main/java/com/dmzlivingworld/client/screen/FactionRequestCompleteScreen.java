@@ -1,7 +1,8 @@
 package com.dmzlivingworld.client.screen;
 
-import com.dmzlivingworld.network.FactionRequestCompletePacket;
 import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.network.FactionRequestCompletePacket;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,8 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-
-import java.util.List;
 
 /** One-shot request completion receipt: outcome, exact payout and simulation consequence. */
 @OnlyIn(Dist.CLIENT)

@@ -1,24 +1,23 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.world.FighterLifeJoinManager;
-import com.dmzlivingworld.world.LivingBondManager;
-import com.dmzlivingworld.world.FighterSocialManager;
-import com.dmzlivingworld.world.FighterFullPowerManager;
 import com.dmzlivingworld.world.FactionRequestManager;
 import com.dmzlivingworld.world.FactionRequestMissionManager;
-import com.dmzlivingworld.world.WorldMenaceManager;
+import com.dmzlivingworld.world.FighterFullPowerManager;
+import com.dmzlivingworld.world.FighterLifeJoinManager;
+import com.dmzlivingworld.world.FighterSocialManager;
+import com.dmzlivingworld.world.LivingBondManager;
+import com.dmzlivingworld.world.LivingWorldGodRitualManager;
 import com.dmzlivingworld.world.ReactiveInteractionManager;
 import com.dmzlivingworld.world.SparManager;
-import com.dmzlivingworld.world.LivingWorldGodRitualManager;
+import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dmzlwfusion.LWFusionManager;
 import com.dragonminez.common.stats.StatsCapability;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** Server-authoritative action selected from an inspected fighter profile. */
 public record FighterActionPacket(String action, UUID fighterId) {

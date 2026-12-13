@@ -1,27 +1,26 @@
 package com.dmzlivingworld.client;
 
 import com.dmzlivingworld.LivingWorldMod;
-import com.dmzlivingworld.network.LWNetwork;
+import com.dmzlivingworld.client.screen.FactionRequestTrackerOverlay;
+import com.dmzlivingworld.client.screen.LivingWorldScreenMarker;
 import com.dmzlivingworld.config.LivingWorldClientConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dragonminez.client.systems.kisense.KiSenseScan;
 import com.dragonminez.common.init.entities.sagas.SagaSaibamanEntity;
-import net.minecraft.network.chat.Component;
-import net.minecraft.ChatFormatting;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import com.dmzlivingworld.client.screen.LivingWorldScreenMarker;
-import com.dmzlivingworld.client.screen.FactionRequestTrackerOverlay;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.client.event.InputEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;

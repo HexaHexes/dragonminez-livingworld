@@ -2,6 +2,7 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,8 +10,6 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.Comparator;
 
 /** Water safety, slow recovery, simple unsticking and sparse reactions to ordinary Minecraft life. */
 @SuppressWarnings("removal") // Forge 1.20 fluid-eye query retained for exact gameplay semantics.

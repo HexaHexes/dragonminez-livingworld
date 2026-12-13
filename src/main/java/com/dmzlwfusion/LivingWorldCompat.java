@@ -1,14 +1,13 @@
 package com.dmzlwfusion;
 
+import java.lang.reflect.Method;
+import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.lang.reflect.Method;
-import java.util.Locale;
-import java.util.UUID;
 
 /**
  * Soft bridge into Living World.  The release intentionally does not compile

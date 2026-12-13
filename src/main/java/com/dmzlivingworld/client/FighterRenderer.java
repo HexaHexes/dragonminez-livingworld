@@ -1,17 +1,16 @@
 package com.dmzlivingworld.client;
 
-import com.dmzlivingworld.config.LivingWorldClientConfig;
-
 import com.dmzlivingworld.client.layer.FighterAppearanceLayer;
 import com.dmzlivingworld.client.layer.FighterHairLayer;
+import com.dmzlivingworld.client.layer.FighterIsolatedHeldItemLayer;
 import com.dmzlivingworld.client.layer.FighterNativeAccessoryLayer;
 import com.dmzlivingworld.client.layer.HerobrineEyesLayer;
-import com.dmzlivingworld.client.layer.FighterIsolatedHeldItemLayer;
 import com.dmzlivingworld.client.layer.LWSagaArmorLayer;
+import com.dmzlivingworld.config.LivingWorldClientConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.world.WorldMenaceManager;
-import com.dragonminez.client.render.util.IrisCompat;
 import com.dragonminez.client.render.hair.HairRenderCapture;
+import com.dragonminez.client.render.util.IrisCompat;
 import com.dragonminez.client.render.util.PlayerEffectQueue;
 import com.dragonminez.client.systems.kisense.KiSenseScan;
 import com.dragonminez.client.systems.kisense.KiSenseState;
@@ -23,8 +22,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;

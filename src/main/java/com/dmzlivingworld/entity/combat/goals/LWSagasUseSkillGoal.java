@@ -2,9 +2,8 @@ package com.dmzlivingworld.entity.combat.goals;
 
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.AiTier;
-import net.minecraft.world.entity.ai.goal.Goal;
-
 import java.util.EnumSet;
+import net.minecraft.world.entity.ai.goal.Goal;
 
 public class LWSagasUseSkillGoal extends Goal {
     private final LivingWorldSagasEntity entity;
@@ -37,4 +36,3 @@ public class LWSagasUseSkillGoal extends Goal {
         this.entity.startFirstAvailableSkill();
     }
 }
-

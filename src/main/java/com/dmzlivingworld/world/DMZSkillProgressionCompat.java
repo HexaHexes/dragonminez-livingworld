@@ -1,9 +1,11 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.LivingWorldMod;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
+import java.lang.reflect.Method;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -15,9 +17,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.lang.reflect.Method;
-import java.util.concurrent.ThreadLocalRandom;
 
 /** Optional bridge that feeds Living World outcomes through Skill Progression's own kill routine. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)

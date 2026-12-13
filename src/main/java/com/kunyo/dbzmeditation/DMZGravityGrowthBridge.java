@@ -1,12 +1,11 @@
 package com.kunyo.dbzmeditation;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 /**
  * Narrow compatibility bridge that keeps DMZ Dynamic Growth receiving gravity-training practice

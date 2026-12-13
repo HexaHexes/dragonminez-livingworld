@@ -4,18 +4,16 @@ import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dragonminez.common.combat.clash.BeamClashManager;
 import com.dragonminez.common.combat.clash.StrikeClash;
 import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
-import com.dragonminez.server.events.players.combat.StrikeAttackHandler;
 import com.dragonminez.common.network.NetworkHandler;
 import com.dragonminez.common.network.S2C.TriggerAnimationS2C;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
-
+import com.dragonminez.server.events.players.combat.StrikeAttackHandler;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 
 /** Adapter that lets Living World fighters participate in DMZ's native StrikeClash. */
 public final class StrikeClashCompat {

@@ -1,12 +1,11 @@
 package com.dmzlwfusion.network;
 
 import com.dmzlwfusion.client.ClientPlayerFusionAnimation;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 public record PlayerDanceS2C(int entityId, byte action) {
     public static final byte STOP = 0;

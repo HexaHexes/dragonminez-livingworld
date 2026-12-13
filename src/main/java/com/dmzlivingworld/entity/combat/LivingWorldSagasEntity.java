@@ -1,8 +1,17 @@
 package com.dmzlivingworld.entity.combat;
 
-import com.dmzlivingworld.entity.WorldMenaceFighterEntity;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterRace;
+import com.dmzlivingworld.entity.WorldMenaceFighterEntity;
+import com.dmzlivingworld.entity.combat.ai.LWCombatContext;
+import com.dmzlivingworld.entity.combat.ai.LWSagasCombatBrain;
+import com.dmzlivingworld.entity.combat.ai.v2.AiProfile;
+import com.dmzlivingworld.entity.combat.ai.v2.EnemyBrain;
+import com.dmzlivingworld.entity.combat.goals.LWSagasUseSkillGoal;
+import com.dmzlivingworld.entity.combat.helper.LWComboManager;
+import com.dmzlivingworld.entity.combat.helper.LWDBSagasAnimationHandler;
+import com.dmzlivingworld.entity.combat.helper.LWSkillManager;
+import com.dmzlivingworld.world.StrikeClashCompat;
 import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dragonminez.client.util.ColorUtils;
 import com.dragonminez.common.combat.clash.BeamClashManager;
@@ -11,26 +20,19 @@ import com.dragonminez.common.config.EntitiesConfig;
 import com.dragonminez.common.init.EntityAttributes;
 import com.dragonminez.common.init.MainDamageTypes;
 import com.dragonminez.common.init.MainEffects;
-import com.dragonminez.common.init.entities.ITextureVariant;
 import com.dragonminez.common.init.MainParticles;
 import com.dragonminez.common.init.MainSounds;
-import com.dmzlivingworld.entity.combat.goals.LWSagasUseSkillGoal;
-import com.dragonminez.common.init.entities.ki.*;
-import com.dmzlivingworld.entity.combat.ai.LWSagasCombatBrain;
-import com.dmzlivingworld.entity.combat.ai.v2.AiProfile;
-import com.dmzlivingworld.entity.combat.ai.v2.EnemyBrain;
-import com.dmzlivingworld.entity.combat.ai.LWCombatContext;
-import com.dmzlivingworld.entity.combat.helper.LWComboManager;
-import com.dmzlivingworld.entity.combat.helper.LWDBSagasAnimationHandler;
-import com.dmzlivingworld.entity.combat.helper.LWSkillManager;
-import com.dmzlivingworld.world.StrikeClashCompat;
+import com.dragonminez.common.init.entities.ITextureVariant;
+import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
+import com.dragonminez.common.network.NetworkHandler;
+import com.dragonminez.common.network.S2C.TriggerAnimationS2C;
 import com.dragonminez.common.quest.QuestService;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
 import com.dragonminez.common.stats.StatsProvider;
 import com.dragonminez.common.stats.techniques.TechniqueDispatcher;
-import com.dragonminez.common.network.NetworkHandler;
-import com.dragonminez.common.network.S2C.TriggerAnimationS2C;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -44,16 +46,23 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -71,9 +80,6 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animatable.instance.SingletonAnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public abstract class LivingWorldSagasEntity extends PathfinderMob implements GeoEntity, ITextureVariant {
 
@@ -703,8 +709,8 @@ public abstract class LivingWorldSagasEntity extends PathfinderMob implements Ge
 
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)));
         // AmbientFighterEntity owns proactive target selection.
-        
-        
+
+
     }
 
     public static AttributeSupplier.Builder createAttributes() {

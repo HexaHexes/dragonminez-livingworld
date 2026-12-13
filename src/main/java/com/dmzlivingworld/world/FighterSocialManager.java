@@ -3,14 +3,13 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.Locale;
-import java.util.UUID;
 
 /** Natural social contact: conversation introduces people, while shared experiences build real trust. */
 @SuppressWarnings("unused")

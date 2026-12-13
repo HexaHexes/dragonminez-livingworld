@@ -2,7 +2,10 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
+    id 'checkstyle'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.diffplug.spotless' version '8.10.4'
 }
 
 version = mod_version
@@ -10,6 +13,50 @@ group = mod_group_id
 
 base {
     archivesName = 'dmzlivingworldrenewed'
+}
+
+// --- Static analysis (enforced) ------------------------------------------------
+// The `static` CI job is the gate for all three. SpotBugs and Checkstyle ride
+// Gradle's `check` graph too; Spotless stays out of it by design (enforceCheck
+// false). Configs are the org's shared rulesets under config/.
+spotbugs {
+    effort = com.github.spotbugs.snom.Effort.MAX
+    excludeFilter = file('config/spotbugs-exclude.xml')
+}
+
+spotbugsTest {
+    enabled = false
+}
+
+spotbugsMain {
+    reports {
+        html.required = true
+        xml.required = false
+    }
+}
+
+checkstyle {
+    toolVersion = '10.21.0'
+    configFile = file('config/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+
+spotless {
+    enforceCheck false
+    java {
+        // Minimal profile only: no formatter, so no repo-wide rewrites.
+        target 'src/*/java/**/*.java'
+        trimTrailingWhitespace()
+        endWithNewline()
+        importOrder()
+    }
 }
 
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.

@@ -1,19 +1,22 @@
 package com.dmzlivingworld.client.screen;
 
-import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.client.FighterPortraitRenderState;
-import com.dragonminez.client.systems.kisense.KiSenseScan;
-import com.dragonminez.client.systems.kisense.KiSenseState;
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.network.FighterProfilePacket;
 import com.dmzlivingworld.network.LWNetwork;
-import com.dmzlivingworld.world.FighterRelationshipManager;
 import com.dmzlivingworld.world.BattlePowerDisplay;
+import com.dmzlivingworld.world.FighterRelationshipManager;
+import com.dragonminez.client.systems.kisense.KiSenseScan;
+import com.dragonminez.client.systems.kisense.KiSenseState;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -22,10 +25,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * Shift+Right-click character panel. The world dossier remains compact; inspected fighters

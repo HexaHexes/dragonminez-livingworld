@@ -1,8 +1,8 @@
 package com.dmzlivingworld.client.layer;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dmzlivingworld.world.FighterSpecialItemManager;
+import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dragonminez.client.render.util.ModRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

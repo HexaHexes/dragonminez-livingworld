@@ -1,9 +1,8 @@
 package com.dmzlivingworld.world;
 
 import com.dragonminez.common.wish.Wish;
-import net.minecraft.server.level.ServerPlayer;
-
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 
 /** A server-authoritative DMZ wish. The UUID is validated again when granted. */
 public final class FighterRevivalWish extends Wish {

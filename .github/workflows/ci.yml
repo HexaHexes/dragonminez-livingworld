@@ -37,3 +37,49 @@ jobs:
           name: dmzlivingworld-jar
           path: build/libs/*.jar
           retention-days: 14
+
+  static:
+    name: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # Enforced: findings fail the step. Reports upload below.
+      - name: SpotBugs
+        run: ./gradlew spotbugsMain --no-daemon --stacktrace
+
+      # Structural rules, not formatting (config/checkstyle). checkstyleTest and
+      # checkstyleGametest join when those source sets gain tests (#10).
+      - name: Checkstyle
+        run: ./gradlew checkstyleMain --no-daemon --stacktrace
+
+      # Spotless stays out of Gradle `check` (enforceCheck false), so this is
+      # the formatting gate (minimal profile: whitespace + import order).
+      - name: Spotless check
+        run: ./gradlew spotlessCheck --no-daemon --stacktrace
+
+      - name: Upload the SpotBugs report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotbugs-report
+          path: build/reports/spotbugs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the Checkstyle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-report
+          path: build/reports/checkstyle/
+          if-no-files-found: ignore
+          retention-days: 14

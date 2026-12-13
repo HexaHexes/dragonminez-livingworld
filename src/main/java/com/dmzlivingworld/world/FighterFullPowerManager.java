@@ -1,8 +1,7 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
@@ -128,5 +127,3 @@ public final class FighterFullPowerManager {
         fighter.finishFullPowerState();
     }
 }
-
-

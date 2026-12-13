@@ -1,13 +1,12 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-
-import java.util.List;
-import java.util.UUID;
 
 /** Short physical aftermath for fights that have actually resolved. */
 public final class FighterAftermathManager {

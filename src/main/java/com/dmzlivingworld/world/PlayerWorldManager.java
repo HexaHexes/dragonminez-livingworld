@@ -6,6 +6,8 @@ import com.dmzlivingworld.entity.FighterPersonality;
 import com.dmzlivingworld.network.FighterDispositionSnapshotPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dragonminez.common.stats.StatsCapability;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -16,9 +18,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** Player-facing memory: discovered factions and information learned in-world. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)

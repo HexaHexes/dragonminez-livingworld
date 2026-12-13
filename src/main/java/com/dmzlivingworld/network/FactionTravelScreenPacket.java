@@ -2,15 +2,14 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.client.screen.FactionTravelScreen;
 import com.dmzlivingworld.world.FactionRequestManager;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
 /** S2C snapshot for the faction contact travel picker. */
 public record FactionTravelScreenPacket(int factionSlot, String factionName, String instantTransmissionStatus,

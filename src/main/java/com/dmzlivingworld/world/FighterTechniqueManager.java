@@ -1,15 +1,13 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 
 /**
  * Persistent technique lineage for Living World fighters.
@@ -97,7 +95,7 @@ public final class FighterTechniqueManager {
             LivingWorldSagasEntity.KiSkillType type = LivingWorldSagasEntity.KiSkillType.fromId(entry.getInt("Id"));
             if (type == null) continue;
             String teacher = entry.getString("Teacher");
-            out.add(label(type) + (teacher.isBlank() ? "" : " â† " + teacher));
+            out.add(label(type) + (teacher.isBlank() ? "" : " Ã¢â€ Â " + teacher));
         }
         return out.isEmpty() ? "none" : String.join(", ", out);
     }
@@ -113,7 +111,7 @@ public final class FighterTechniqueManager {
             String lineage = entry.getString("Lineage");
             if (!lineage.isBlank()) out.add(label(type) + ": " + lineage);
         }
-        return out.isEmpty() ? "none" : String.join(" â€¢ ", out);
+        return out.isEmpty() ? "none" : String.join(" Ã¢â‚¬Â¢ ", out);
     }
 
     private static ListTag cleanList(CompoundTag legacy) {
@@ -161,7 +159,7 @@ public final class FighterTechniqueManager {
             CompoundTag entry = list.getCompound(i);
             if (entry.getInt("Id") != id) continue;
             String existing = entry.getString("Lineage");
-            return existing.isBlank() ? source.getFighterName() : existing + " â†’ " + source.getFighterName();
+            return existing.isBlank() ? source.getFighterName() : existing + " Ã¢â€ â€™ " + source.getFighterName();
         }
         return source.getFighterName();
     }
@@ -200,5 +198,3 @@ public final class FighterTechniqueManager {
         return value.length() <= max ? value : value.substring(0, max);
     }
 }
-
-

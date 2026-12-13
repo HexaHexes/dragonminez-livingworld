@@ -8,9 +8,8 @@ import com.dmzlivingworld.entity.FighterRace;
 import com.dmzlivingworld.entity.FighterRank;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
-import net.minecraft.server.level.ServerPlayer;
-
 import java.util.Locale;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Creates a normal LW fighter designed to exercise the real Player/NPC Fusion menu path. */
 public final class FighterFusionDebugPartnerManager {

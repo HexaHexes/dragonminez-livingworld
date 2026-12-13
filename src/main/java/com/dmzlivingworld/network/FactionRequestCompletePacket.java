@@ -1,12 +1,11 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.client.screen.FactionRequestCompleteScreen;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 /** Server-authoritative success receipt shown once when a faction request genuinely completes. */
 public record FactionRequestCompletePacket(String title, String factionName, String summary,

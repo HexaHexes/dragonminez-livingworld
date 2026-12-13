@@ -1,10 +1,10 @@
 package com.dmzlivingworld.client.screen;
 
 import com.dmzlivingworld.LivingWorldMod;
-import com.dmzlivingworld.network.FactionRequestTrackerPacket;
 import com.dmzlivingworld.client.ClientModEvents;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.config.LivingWorldClientConfig;
+import com.dmzlivingworld.network.FactionRequestTrackerPacket;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

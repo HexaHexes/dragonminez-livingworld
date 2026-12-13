@@ -1,10 +1,9 @@
 package com.dmzlivingworld.entity.combat.ai.v2;
 
 import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
+import java.util.UUID;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.UUID;
 
 public final class IncomingThreat {
 
@@ -59,5 +58,3 @@ public final class IncomingThreat {
         return this.projectile.isAlive() && !this.projectile.isRemoved();
     }
 }
-
-

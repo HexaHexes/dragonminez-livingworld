@@ -1,11 +1,10 @@
 package com.dmzlivingworld.client;
 
 import com.dmzlivingworld.LivingWorldMod;
-import net.minecraft.network.chat.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
+import net.minecraft.network.chat.Component;
 
 /** Central key factory for client-visible Living World text. */
 public final class LWLang {

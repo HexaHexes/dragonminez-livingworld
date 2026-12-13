@@ -2,12 +2,11 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.world.FighterInspectionManager;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** C2S refresh for an already-open live fighter dossier (meditation time, scientist count, etc.). */
 public record LiveFighterProfileRequestPacket(UUID fighterId) {

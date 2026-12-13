@@ -3,10 +3,9 @@ package com.dmzlwfusion;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.config.RaceStatsConfig;
-import net.minecraft.world.entity.LivingEntity;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.entity.LivingEntity;
 
 /** Virtual player-stat profile used only by fusion math; it never mutates NPC combat stats. */
 public final class LWFusionProfile {

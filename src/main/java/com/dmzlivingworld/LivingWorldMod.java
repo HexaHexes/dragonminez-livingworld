@@ -1,20 +1,20 @@
 package com.dmzlivingworld;
 
-import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.client.particle.LWKiTrainingParticles;
 import com.dmzlivingworld.config.LivingWorldClientConfig;
+import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.network.LWNetwork;
-import com.dmzlivingworld.client.particle.LWKiTrainingParticles;
 import com.dmzlwfusion.network.FusionAnimationNetwork;
 import com.kunyo.dbzmeditation.DBZMeditation;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 /**
  * DragonMine Z: Living World — roaming encounter branch.

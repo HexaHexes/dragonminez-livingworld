@@ -1,14 +1,13 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.client.FighterDispositionClientState;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
 
 /** One compact per-player snapshot for nearby fighter nametag intent indicators. */
 public record FighterDispositionSnapshotPacket(List<Entry> entries) {

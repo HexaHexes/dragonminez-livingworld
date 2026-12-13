@@ -2,22 +2,21 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.entity.FighterPersonality;
 import com.dmzlivingworld.entity.FighterArchetype;
+import com.dmzlivingworld.entity.FighterPersonality;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.Locale;
-import java.util.UUID;
 
 /**
  * Persistent fine-grained daily intent for ordinary Living World life.
