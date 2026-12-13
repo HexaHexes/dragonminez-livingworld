@@ -1,22 +1,19 @@
 package com.dmzlivingworld.client;
 
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dragonminez.Reference;
-import com.dragonminez.client.init.entities.model.sagas.DBSagaModel;
-import com.dragonminez.client.init.entities.renderer.sagas.layer.DMZSagaItemInHandLayer;
 import com.dragonminez.client.render.effects.AuraRenderer;
-import com.dragonminez.client.init.entities.renderer.sagas.layer.DMZSagaArmorLayer;
 import com.dragonminez.client.render.shader.DMZShaders;
 import com.dragonminez.client.render.util.AuraMeshFactory;
 import com.dragonminez.client.render.util.IrisCompat;
-import com.dragonminez.client.render.util.PlayerEffectQueue;
 import com.dragonminez.client.render.util.ModRenderTypes;
+import com.dragonminez.client.render.util.PlayerEffectQueue;
 import com.dragonminez.client.util.ColorUtils;
-import com.dragonminez.common.init.entities.ShadowDummyEntity;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Axis;
+import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -27,10 +24,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-
-import java.util.Random;
 
 public final class LWSagasEffectsRenderer extends GeoEntityRenderer<AmbientFighterEntity> {
 
@@ -342,4 +336,3 @@ public final class LWSagasEffectsRenderer extends GeoEntityRenderer<AmbientFight
         AuraRenderer.customClear(renderType);
     }
 }
-

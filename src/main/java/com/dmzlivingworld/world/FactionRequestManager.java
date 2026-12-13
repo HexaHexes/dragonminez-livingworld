@@ -1,28 +1,29 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
-import com.dmzlivingworld.client.LWLang;
-
 import com.dmzlivingworld.LivingWorldMod;
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.network.FactionRequestTrackerPacket;
-import com.dmzlivingworld.network.SupplyItemSnapshot;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.network.FactionRequestCompletePacket;
+import com.dmzlivingworld.network.FactionRequestTrackerPacket;
 import com.dmzlivingworld.network.LWNetwork;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import com.dmzlivingworld.network.SupplyItemSnapshot;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -34,10 +35,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** Need-driven faction requests. R37 keeps the four physical supply jobs and reintroduces Patrol
  * as the first offensive/field request family, using only real persistent faction residents. */
@@ -1971,7 +1968,7 @@ public final class FactionRequestManager {
         if (req.getString("Type").isBlank())
             return new ActiveQuestView(false, 0, "", "", screenView("no_active.title", "No active faction request"),
                     screenView("no_active.description", "Accept a request from any known faction and it will be listed here."), "", "", "",
-                    screenView("no_active.note", "You can always return to Factions â†’ Active Quest instead of remembering which faction issued it."));
+                    screenView("no_active.note", "You can always return to Factions Ã¢â€ â€™ Active Quest instead of remembering which faction issued it."));
         FactionWorldData data = FactionWorldData.get(level);
         WorldFaction source = data.byId(req.getString("Source"));
         WorldFaction target = data.byId(req.getString("Target"));
@@ -1983,7 +1980,7 @@ public final class FactionRequestManager {
                     screenView("supply_cancelled.description", "The faction no longer has an available member who can receive the shipment. No cooldown was applied."), "", "", "", "");
         }
         String receiverNote = isSupplyRequest(req)
-                ? screenView("active.supply_note", "GIVE TO: %s â€¢ Shift+Right-click them for the LW profile and use Deliver Supplies, or ordinary right-click for a quick hand-in. The live compass tracks them. â€¢ %s", supplyReceiverLabel(req, source), supplyHistoryNote(player, source))
+                ? screenView("active.supply_note", "GIVE TO: %s Ã¢â‚¬Â¢ Shift+Right-click them for the LW profile and use Deliver Supplies, or ordinary right-click for a quick hand-in. The live compass tracks them. Ã¢â‚¬Â¢ %s", supplyReceiverLabel(req, source), supplyHistoryNote(player, source))
                 : ("PATROL".equals(req.getString("Type"))
                     ? screenView("active.patrol_note", "FIELD REQUEST: Meet %s, then travel with that same roster. The tracker follows the leader/checkpoint and switches to any active combat contact.",
                             req.getString("PatrolLeaderName").isBlank() ? screenView("marked_patrol_leader", "the marked patrol leader") : req.getString("PatrolLeaderName"))
@@ -1993,7 +1990,7 @@ public final class FactionRequestManager {
                             : (Math.max(1, req.getInt("SeriesStage")) == 1
                                 ? screenView("active.intel_infiltration", "INTELLIGENCE: Complete every marked listening position unseen. A guard with real line of sight attacks immediately and breaks that point's current progress.")
                                 : screenView("active.intel_report", "INTELLIGENCE: Return to the same mission giver and right-click them to deliver the report.")))
-                        : seriesNote(req, screenView("active.accepted", "Accepted request â€¢ issued by %s.", source.name()))));
+                        : seriesNote(req, screenView("active.accepted", "Accepted request Ã¢â‚¬Â¢ issued by %s.", source.name()))));
         return new ActiveQuestView(true, source.slot(), source.name(), target == null ? "" : target.name(),
                 requestTitleView(req), requestDescription(req, source, level), requestDifficultyView(req), requestReward(req),
                 requestProgress(player, req), withNeedReason(req, receiverNote));
@@ -2051,7 +2048,7 @@ public final class FactionRequestManager {
                     same ? requestDifficultyView(active) : "", same ? requestReward(active) : "",
                     same ? requestProgress(player, active) : screenView("finish_first", "Finish or abandon your active request first."), 0L,
                     false, same, same && isSupplyRequest(active), same && isSupplyRequest(active)
-                            ? withNeedReason(active, screenView("supply_note", "GIVE TO: %s â€¢ Shift+Right-click for their LW profile â†’ Deliver Supplies; ordinary right-click also works. The live compass tracks them. â€¢ %s", supplyReceiverLabel(active, faction), supplyHistoryNote(player, faction)))
+                            ? withNeedReason(active, screenView("supply_note", "GIVE TO: %s Ã¢â‚¬Â¢ Shift+Right-click for their LW profile Ã¢â€ â€™ Deliver Supplies; ordinary right-click also works. The live compass tracks them. Ã¢â‚¬Â¢ %s", supplyReceiverLabel(active, faction), supplyHistoryNote(player, faction)))
                             : (same ? ("PATROL".equals(type)
                                     ? withNeedReason(active, screenView("patrol_note", "FIELD REQUEST: Meet %s, stay with the patrol, and complete the route together. Hostile contact is not guaranteed.", active.getString("PatrolLeaderName").isBlank() ? screenView("marked_patrol_leader", "the marked patrol leader") : active.getString("PatrolLeaderName")))
                                     : seriesNote(active, screenView("accepted_request", "Accepted request")))
@@ -2063,7 +2060,7 @@ public final class FactionRequestManager {
             long seconds = Math.max(1L, (ready - now + 19L) / 20L);
             return new RequestView(faction.slot(), faction.name(), FactionManager.reputationLabel(rep), rep,
                     false, false, false, "", screenView("none_available.title", "No request available"), screenView("none_available.cooldown_description", "This faction is not ready to offer more work yet."),
-                    "", "", screenView("cooldown", "Cooldown â€¢ %s", formatSeconds(seconds)), seconds, false, false, false,
+                    "", "", screenView("cooldown", "Cooldown Ã¢â‚¬Â¢ %s", formatSeconds(seconds)), seconds, false, false, false,
                     screenView("cooldown_note", "Completed/abandoned work is deliberately paced to prevent reputation grinding."), List.of());
         }
         CompoundTag offer = ensureOffer(player, faction, level, now);
@@ -2078,7 +2075,7 @@ public final class FactionRequestManager {
                 false, false, true, type, requestTitleView(offer), requestDescription(offer, faction, level), requestDifficultyView(offer),
                 requestReward(offer), offerBoardProgress(player, offer, remaining), remaining, true, false, isSupplyRequest(offer),
                 withNeedReason(offer, isSupplyRequest(offer)
-                        ? screenView("offer.supply_note", "%s â€¢ %s", seriesNote(offer, rep <= FactionManager.HOSTILE_REP ? screenView("reconciliation", "This is reconciliation work: material reparations can rebuild standing without another fight.")
+                        ? screenView("offer.supply_note", "%s Ã¢â‚¬Â¢ %s", seriesNote(offer, rep <= FactionManager.HOSTILE_REP ? screenView("reconciliation", "This is reconciliation work: material reparations can rebuild standing without another fight.")
                                 : screenView("current_circumstances", "This request exists because of the faction's current circumstances.")), supplyHistoryNote(player, faction))
                         : screenView("offer.patrol_note", "FIELD REQUEST: A patrol team will assemble when accepted. Travel may stay quiet, encounter rival fighters along the route, or escalate into an ambush if current faction pressure supports one.")),
                 isSupplyRequest(offer) ? supplyItemSnapshots(offer) : List.of());
@@ -2087,7 +2084,7 @@ public final class FactionRequestManager {
     public static List<String> guiLines(ServerPlayer player, WorldFaction faction) {
         RequestView v = requestView(player, faction);
         java.util.ArrayList<String> lines = new java.util.ArrayList<>();
-        lines.add("## Standing"); lines.add("* " + v.standing() + " â€¢ " + (v.reputation() >= 0 ? "+" : "") + v.reputation());
+        lines.add("## Standing"); lines.add("* " + v.standing() + " Ã¢â‚¬Â¢ " + (v.reputation() >= 0 ? "+" : "") + v.reputation());
         lines.add("## " + v.title()); if (!v.description().isBlank()) lines.add("* " + v.description());
         if (!v.difficulty().isBlank()) lines.add("~ Difficulty: " + v.difficulty());
         if (!v.reward().isBlank()) lines.add("+ Reward: " + v.reward());
@@ -2246,13 +2243,13 @@ public final class FactionRequestManager {
 
     private static String requestTitle(CompoundTag req) {
         String type = req == null ? "" : req.getString("Type");
-        if ("WAR_READINESS".equals(type)) return "War Readiness â€” " + Math.max(1, req.getInt("SeriesStage")) + "/3";
-        if ("RECOVERY_LINE".equals(type)) return "Faction Recovery â€” " + Math.max(1, req.getInt("SeriesStage")) + "/2";
+        if ("WAR_READINESS".equals(type)) return "War Readiness Ã¢â‚¬â€ " + Math.max(1, req.getInt("SeriesStage")) + "/3";
+        if ("RECOVERY_LINE".equals(type)) return "Faction Recovery Ã¢â‚¬â€ " + Math.max(1, req.getInt("SeriesStage")) + "/2";
         if ("MERCENARY_INTEL".equals(type)) {
-            if (!req.getBoolean("IntelBriefed")) return "Intelligence Gain â€” Briefing";
-            return Math.max(1, req.getInt("SeriesStage")) == 1 ? "Intelligence Gain â€” Infiltration" : "Intelligence Gain â€” Report";
+            if (!req.getBoolean("IntelBriefed")) return "Intelligence Gain Ã¢â‚¬â€ Briefing";
+            return Math.max(1, req.getInt("SeriesStage")) == 1 ? "Intelligence Gain Ã¢â‚¬â€ Infiltration" : "Intelligence Gain Ã¢â‚¬â€ Report";
         }
-        if ("MERCENARY_HUNT".equals(type) && FactionRole.byId(req.getInt("TargetRole")) == FactionRole.LEADER) return "Mercenary Contract â€” Leadership Target";
+        if ("MERCENARY_HUNT".equals(type) && FactionRole.byId(req.getInt("TargetRole")) == FactionRole.LEADER) return "Mercenary Contract Ã¢â‚¬â€ Leadership Target";
         return requestTitle(type);
     }
 
@@ -2265,9 +2262,9 @@ public final class FactionRequestManager {
         if (req == null) return requestTitleView("");
         String type = req.getString("Type");
         if ("WAR_READINESS".equals(type)) return LWLang.speechKey("faction_request.title.war_readiness_stage",
-                "War Readiness â€” %s/3", Math.max(1, req.getInt("SeriesStage")));
+                "War Readiness Ã¢â‚¬â€ %s/3", Math.max(1, req.getInt("SeriesStage")));
         if ("RECOVERY_LINE".equals(type)) return LWLang.speechKey("faction_request.title.recovery_line_stage",
-                "Faction Recovery â€” %s/2", Math.max(1, req.getInt("SeriesStage")));
+                "Faction Recovery Ã¢â‚¬â€ %s/2", Math.max(1, req.getInt("SeriesStage")));
         if ("MERCENARY_INTEL".equals(type)) {
             String phase = !req.getBoolean("IntelBriefed") ? "briefing"
                     : Math.max(1, req.getInt("SeriesStage")) == 1 ? "infiltration" : "report";
@@ -2320,7 +2317,7 @@ public final class FactionRequestManager {
             case "TRAIN_OFFICER" -> descriptionView(required == 1 ? "train_officer.one" : "train_officer.many", "Run serious sanctioned drills with a fixed roster of %s experienced real faction member%s. Their existing ranks, stats and identities are preserved.", required, required == 1 ? "" : "s");
             case "PATROL" -> descriptionView("patrol", "Meet the marked %s patrol and travel checkpoint-to-checkpoint with their leader. They normally travel on foot, but flight-capable members can cross water and obstacles by air. Rival fighters may be encountered along the route, and pressure can trigger an ambush. There are no reinforcement waves; surrender, retreat and casualties matter.", faction.name());
             case "RECOVERY" -> descriptionView("recovery", "Escort a weakened fixed resident patrol through a shorter recovery route. The goal is to bring the same people through the route, not remain inside a timer radius.");
-            case "RESCUE" -> descriptionView("rescue", "Recover the exact persistent faction member currently held captive. Their guards are real members of the captor faction; break that fixed guard force and free the same UUIDâ€”no prisoner or guard doubles exist.");
+            case "RESCUE" -> descriptionView("rescue", "Recover the exact persistent faction member currently held captive. Their guards are real members of the captor faction; break that fixed guard force and free the same UUIDÃ¢â‚¬â€no prisoner or guard doubles exist.");
             case "DEFEND" -> descriptionView("defend", "Defend faction territory with one committed roster of real allies against one fixed real attacking force. The operation ends when the attack is genuinely broken, and its outcome changes faction momentum/supplies.");
             case "ASSAULT" -> descriptionView("assault", "Take part in a real wartime strike using fixed resident rosters. Break the opposing force through defeat, surrender or withdrawal; the attack damages real enemy momentum and supplies instead of advancing an arbitrary timer.");
             case "RETALIATION" -> descriptionView("retaliation", "Join a fixed counterstrike after faction losses. Neutralize the committed opposing force; casualties are real, survivors can yield or withdraw, and the result changes faction pressure and relations.");
@@ -2386,12 +2383,12 @@ public final class FactionRequestManager {
     private static String seriesNote(CompoundTag req, String fallback) {
         if (req == null) return fallback;
         String type = req.getString("Type");
-        if ("WAR_READINESS".equals(type)) return noteView("war_readiness", "Serial request â€¢ all 3 stages must be completed in order. Most faction requests remain one-off.");
-        if ("RECOVERY_LINE".equals(type)) return noteView("recovery_line", "Serial request â€¢ stabilize supplies, then remain with the faction while it regroups.");
-        if ("MERCENARY_INTEL".equals(type)) return noteView("mercenary_intel", "Three-part operation â€¢ meet the mission giver for the briefing, complete every listening position unseen, then return to the same person and report.");
-        if ("MERCENARY_HUNT".equals(type)) return noteView("mercenary_hunt", "Targeted contract â€¢ the named person is the objective. Killing them has normal real consequences with their faction; a rare contract can name the faction leader.");
-        if ("MERCENARY_EXTRACTION".equals(type)) return noteView("mercenary_extraction", "Extraction contract â€¢ the operative must survive the trip home. Fighting pursuers is optional; getting the person out is the objective.");
-        if ("MERCENARY_SABOTAGE".equals(type)) return noteView("mercenary_sabotage", "Interdiction contract â€¢ stay in hostile territory long enough to disrupt real faction supplies. The patrol creates pressure, but no kill is required.");
+        if ("WAR_READINESS".equals(type)) return noteView("war_readiness", "Serial request Ã¢â‚¬Â¢ all 3 stages must be completed in order. Most faction requests remain one-off.");
+        if ("RECOVERY_LINE".equals(type)) return noteView("recovery_line", "Serial request Ã¢â‚¬Â¢ stabilize supplies, then remain with the faction while it regroups.");
+        if ("MERCENARY_INTEL".equals(type)) return noteView("mercenary_intel", "Three-part operation Ã¢â‚¬Â¢ meet the mission giver for the briefing, complete every listening position unseen, then return to the same person and report.");
+        if ("MERCENARY_HUNT".equals(type)) return noteView("mercenary_hunt", "Targeted contract Ã¢â‚¬Â¢ the named person is the objective. Killing them has normal real consequences with their faction; a rare contract can name the faction leader.");
+        if ("MERCENARY_EXTRACTION".equals(type)) return noteView("mercenary_extraction", "Extraction contract Ã¢â‚¬Â¢ the operative must survive the trip home. Fighting pursuers is optional; getting the person out is the objective.");
+        if ("MERCENARY_SABOTAGE".equals(type)) return noteView("mercenary_sabotage", "Interdiction contract Ã¢â‚¬Â¢ stay in hostile territory long enough to disrupt real faction supplies. The patrol creates pressure, but no kill is required.");
         return fallback;
     }
 
@@ -2406,7 +2403,7 @@ public final class FactionRequestManager {
         if (reason.isBlank()) return note == null ? "" : note;
         String base = note == null ? "" : note.trim();
         return base.isBlank() ? noteView("why_now", "Why now: %s", reason)
-                : noteView("with_reason", "%s â€¢ Why now: %s", base, reason);
+                : noteView("with_reason", "%s Ã¢â‚¬Â¢ Why now: %s", base, reason);
     }
 
     private static String progressView(String key, String fallback, Object... args) {
@@ -2433,40 +2430,40 @@ public final class FactionRequestManager {
         String type = req.getString("Type");
         if ("WAR_READINESS".equals(type)) {
             int stage = Math.max(1, req.getInt("SeriesStage"));
-            if (stage == 1) return supplyProgress(req, "Stage 1/3 â€¢ real receiver handoff");
+            if (stage == 1) return supplyProgress(req, "Stage 1/3 Ã¢â‚¬Â¢ real receiver handoff");
             if (stage == 2) return progressView(req.getBoolean("ReadinessSpotted") ? "war_readiness.2_spotted" : "war_readiness.2_hidden",
-                    req.getBoolean("ReadinessSpotted") ? "Stage 2/3 â€¢ real deployment scouts â€¢ SPOTTED â€” break contact" : "Stage 2/3 â€¢ real deployment scouts â€¢ observe without identification");
-            return progressView("war_readiness.3", "Stage 3/3 â€¢ fixed mobilization roster engaged â€¢ no reinforcement waves");
+                    req.getBoolean("ReadinessSpotted") ? "Stage 2/3 Ã¢â‚¬Â¢ real deployment scouts Ã¢â‚¬Â¢ SPOTTED Ã¢â‚¬â€ break contact" : "Stage 2/3 Ã¢â‚¬Â¢ real deployment scouts Ã¢â‚¬Â¢ observe without identification");
+            return progressView("war_readiness.3", "Stage 3/3 Ã¢â‚¬Â¢ fixed mobilization roster engaged Ã¢â‚¬Â¢ no reinforcement waves");
         }
         if ("RECOVERY_LINE".equals(type)) {
             int stage = Math.max(1, req.getInt("SeriesStage"));
-            if (stage == 1) return supplyProgress(req, "Stage 1/2 â€¢ real receiver handoff");
-            return progressView("recovery_line.2", "Stage 2/2 â€¢ recovery checkpoints %s / 3 â€¢ fixed resident team", Math.min(3, req.getInt("RecoveryCheckpoints")));
+            if (stage == 1) return supplyProgress(req, "Stage 1/2 Ã¢â‚¬Â¢ real receiver handoff");
+            return progressView("recovery_line.2", "Stage 2/2 Ã¢â‚¬Â¢ recovery checkpoints %s / 3 Ã¢â‚¬Â¢ fixed resident team", Math.min(3, req.getInt("RecoveryCheckpoints")));
         }
         if ("MERCENARY_HUNT".equals(type)) {
             String name = req.getString("TargetName"); FactionRole role = FactionRole.byId(req.getInt("TargetRole"));
-            return req.getBoolean("Started") ? progressView("mercenary_hunt.confirmed", "Real target confirmed â€¢ %s â€¢ no substitute target", name.isBlank() ? role.name().toLowerCase(java.util.Locale.ROOT) : name)
+            return req.getBoolean("Started") ? progressView("mercenary_hunt.confirmed", "Real target confirmed Ã¢â‚¬Â¢ %s Ã¢â‚¬Â¢ no substitute target", name.isBlank() ? role.name().toLowerCase(java.util.Locale.ROOT) : name)
                     : progressView("mercenary_hunt.binding", "Contract target is being bound to one exact persistent resident; the compass will track that person, not a search area.");
         }
         if ("MERCENARY_SABOTAGE".equals(type)) {
-            if (!req.getBoolean("Started")) return progressView("mercenary_sabotage.marked", "Exact land-safe supply corridor marked â€¢ security roster commits automatically on approach.");
-            if (req.getBoolean("SabotageDone")) return progressView("mercenary_sabotage.escape", "All 3 route points disrupted â€¢ escape 300 blocks clear");
+            if (!req.getBoolean("Started")) return progressView("mercenary_sabotage.marked", "Exact land-safe supply corridor marked Ã¢â‚¬Â¢ security roster commits automatically on approach.");
+            if (req.getBoolean("SabotageDone")) return progressView("mercenary_sabotage.escape", "All 3 route points disrupted Ã¢â‚¬Â¢ escape 300 blocks clear");
             int node = Math.min(3, Math.max(1, req.getInt("SabotageNode") + 1));
             return progressView(req.getBoolean("SabotageAlarm") ? "mercenary_sabotage.alarmed" : "mercenary_sabotage.covert",
-                    req.getBoolean("SabotageAlarm") ? "Route disruption %s / 3 â€¢ ALARMED â€” fixed security engaged â€¢ work %s%%" : "Route disruption %s / 3 â€¢ covert â€¢ work %s%%",
+                    req.getBoolean("SabotageAlarm") ? "Route disruption %s / 3 Ã¢â‚¬Â¢ ALARMED Ã¢â‚¬â€ fixed security engaged Ã¢â‚¬Â¢ work %s%%" : "Route disruption %s / 3 Ã¢â‚¬Â¢ covert Ã¢â‚¬Â¢ work %s%%",
                     node, Math.min(100, req.getInt("SabotageWork") * 100 / 200));
         }
         if ("MERCENARY_EXTRACTION".equals(type)) {
-            if (!req.getBoolean("Started")) return progressView("mercenary_extraction.marked", "Exact embedded operative is marked by name â€¢ reach that person, not a search area.");
-            if (req.getBoolean("ExtractionPursuitTriggered") && !req.getBoolean("ExtractionPursuitResolved")) return progressView("mercenary_extraction.pursuit", "Escort the same operative â€¢ pursuit team active");
+            if (!req.getBoolean("Started")) return progressView("mercenary_extraction.marked", "Exact embedded operative is marked by name Ã¢â‚¬Â¢ reach that person, not a search area.");
+            if (req.getBoolean("ExtractionPursuitTriggered") && !req.getBoolean("ExtractionPursuitResolved")) return progressView("mercenary_extraction.pursuit", "Escort the same operative Ã¢â‚¬Â¢ pursuit team active");
             return req.getString("TargetName").isBlank() ? progressView("mercenary_extraction.escort_generic", "Escort the same operative home alive")
                     : progressView("mercenary_extraction.escort_named", "Escort %s home alive", req.getString("TargetName"));
         }
         if ("MERCENARY_INTEL".equals(type)) {
             if (!req.getBoolean("IntelBriefed")) {
                 String giver = req.getString("IntelMissionGiverName");
-                return giver.isBlank() ? progressView("mercenary_intel.briefing_generic", "Briefing pending â€¢ meet the marked mission giver and right-click them")
-                        : progressView("mercenary_intel.briefing_named", "Briefing pending â€¢ meet %s and right-click them", giver);
+                return giver.isBlank() ? progressView("mercenary_intel.briefing_generic", "Briefing pending Ã¢â‚¬Â¢ meet the marked mission giver and right-click them")
+                        : progressView("mercenary_intel.briefing_named", "Briefing pending Ã¢â‚¬Â¢ meet %s and right-click them", giver);
             }
             int stage = Math.max(1, req.getInt("SeriesStage"));
             if (stage == 1) {
@@ -2474,61 +2471,61 @@ public final class FactionRequestManager {
                 FactionMissionFlavor.IntelScenario sc = FactionMissionFlavor.intelScenario(req.getInt("IntelScenarioSeed"), point);
                 boolean detected = req.getBoolean("IntelDetected"); int casualties = req.getInt("IntelCasualties");
                 String key = "mercenary_intel.observation_" + (detected ? "spotted" : "unseen") + (casualties > 0 ? "_casualties" : "");
-                String fallback = "Observation %s/%s â€¢ %s â€¢ " + (detected ? "SPOTTED â€” break LOS" : "unseen") + (casualties > 0 ? " â€¢ casualties %s" : "");
+                String fallback = "Observation %s/%s Ã¢â‚¬Â¢ %s Ã¢â‚¬Â¢ " + (detected ? "SPOTTED Ã¢â‚¬â€ break LOS" : "unseen") + (casualties > 0 ? " Ã¢â‚¬Â¢ casualties %s" : "");
                 String scenarioName = localizedIntelScenario(sc);
                 return casualties > 0 ? progressView(key, fallback, point, total, scenarioName, casualties) : progressView(key, fallback, point, total, scenarioName);
             }
             String giver = req.getString("IntelMissionGiverName");
-            return giver.isBlank() ? progressView("mercenary_intel.report_generic", "Report ready â€¢ return to the same mission giver and right-click them")
-                    : progressView("mercenary_intel.report_named", "Report ready â€¢ return to %s and right-click them", giver);
+            return giver.isBlank() ? progressView("mercenary_intel.report_generic", "Report ready Ã¢â‚¬Â¢ return to the same mission giver and right-click them")
+                    : progressView("mercenary_intel.report_named", "Report ready Ã¢â‚¬Â¢ return to %s and right-click them", giver);
         }
         if (isSupplyRequest(req)) {
             ensureExactSupplyBasket(req, type, null);
             String base = supplyProgress(req, "Shipment");
             String receiver = req.getString("SupplyReceiverName");
-            return receiver.isBlank() ? progressView("supply.receiver_unavailable", "%s â€¢ receiver unavailable â€” request will rebind automatically", base)
-                    : progressView("supply.give_to", "%s â€¢ GIVE TO: %s", base, receiver);
+            return receiver.isBlank() ? progressView("supply.receiver_unavailable", "%s Ã¢â‚¬Â¢ receiver unavailable Ã¢â‚¬â€ request will rebind automatically", base)
+                    : progressView("supply.give_to", "%s Ã¢â‚¬Â¢ GIVE TO: %s", base, receiver);
         }
         if ("TRAIN_RECRUIT".equals(type) || "TRAIN_OFFICER".equals(type) || "TRAINING".equals(type)) {
             int done = req.getList("TrainingCompleted", Tag.TAG_STRING).size();
             int total = Math.max(1, FactionRequestMissionManager.rosterSize(req, "TrainingTeam") > 0 ? FactionRequestMissionManager.rosterSize(req, "TrainingTeam") : requiredCount(req, type));
             return progressView(req.hasUUID("TargetEntity") ? "training.assigned" : "training.selecting",
-                    req.hasUUID("TargetEntity") ? "Real trainees â€¢ %s / %s completed â€¢ current spar assigned" : "Real trainees â€¢ %s / %s completed â€¢ selecting next member", done, total);
+                    req.hasUUID("TargetEntity") ? "Real trainees Ã¢â‚¬Â¢ %s / %s completed Ã¢â‚¬Â¢ current spar assigned" : "Real trainees Ã¢â‚¬Â¢ %s / %s completed Ã¢â‚¬Â¢ selecting next member", done, total);
         }
         if ("PATROL".equals(type) || "RECOVERY".equals(type)) {
             int total = req.contains("PatrolRoute", Tag.TAG_LIST) ? Math.max(1, req.getList("PatrolRoute", Tag.TAG_COMPOUND).size()) : ("RECOVERY".equals(type) ? 4 : 5);
             int leg = Math.min(total, Math.max(1, req.getInt("PatrolLeg") + 1));
-            if (!req.getBoolean("Started")) return progressView("patrol.meet", "Meet the marked patrol leader â€¢ route %s legs â€¢ patrol starts when you are within 14 blocks", total);
+            if (!req.getBoolean("Started")) return progressView("patrol.meet", "Meet the marked patrol leader Ã¢â‚¬Â¢ route %s legs Ã¢â‚¬Â¢ patrol starts when you are within 14 blocks", total);
             if (req.getBoolean("PatrolContactActive") && !req.getBoolean("PatrolContactResolved"))
-                return progressView("patrol.contact", "Route %s / %s â€¢ ROUTE CONTACT â€” defend the patrol against encountered rivals", leg, total);
-            if (req.getBoolean("PatrolAmbushTriggered") && !req.getBoolean("PatrolAmbushResolved")) return progressView("patrol.ambush", "Route %s / %s â€¢ AMBUSH â€” break the fixed rival force", leg, total);
+                return progressView("patrol.contact", "Route %s / %s Ã¢â‚¬Â¢ ROUTE CONTACT Ã¢â‚¬â€ defend the patrol against encountered rivals", leg, total);
+            if (req.getBoolean("PatrolAmbushTriggered") && !req.getBoolean("PatrolAmbushResolved")) return progressView("patrol.ambush", "Route %s / %s Ã¢â‚¬Â¢ AMBUSH Ã¢â‚¬â€ break the fixed rival force", leg, total);
             return progressView(req.getBoolean("PatrolAirborne") ? "patrol.aerial" : "patrol.follow",
-                    req.getBoolean("PatrolAirborne") ? "Route leg %s / %s â€¢ AERIAL â€” fly with the same patrol" : "Route leg %s / %s â€¢ stay with the same patrol", leg, total);
+                    req.getBoolean("PatrolAirborne") ? "Route leg %s / %s Ã¢â‚¬Â¢ AERIAL Ã¢â‚¬â€ fly with the same patrol" : "Route leg %s / %s Ã¢â‚¬Â¢ stay with the same patrol", leg, total);
         }
         if ("RECON".equals(type)) {
             if (!req.contains("ReconX")) return progressView("recon.selecting", "A safe observation point is being selected; follow the marker when it appears.");
             int casualties = req.getInt("ReconCasualties"); boolean detected = req.getBoolean("ReconDetected");
             String key = "recon." + (detected ? "spotted" : "hidden") + (casualties > 0 ? "_casualties" : "");
-            String fallback = "Observe faction members â€¢ " + (detected ? "SPOTTED â€” break line of sight" : "remain unidentified") + (casualties > 0 ? " â€¢ casualties %s" : "");
+            String fallback = "Observe faction members Ã¢â‚¬Â¢ " + (detected ? "SPOTTED Ã¢â‚¬â€ break line of sight" : "remain unidentified") + (casualties > 0 ? " Ã¢â‚¬Â¢ casualties %s" : "");
             return casualties > 0 ? progressView(key, fallback, casualties) : progressView(key, fallback);
         }
-        if ("PROTECT".equals(type)) return progressView(req.getBoolean("Started") ? "protect.active" : "protect.meet", req.getBoolean("Started") ? "Assigned officer under protection â€¢ fixed attackers remaining are tracked directly" : "Assigned officer is marked by name â€¢ meet them");
-        if ("FRONTLINE".equals(type)) return progressView(req.getBoolean("Started") ? "frontline.active" : "frontline.staging", req.getBoolean("Started") ? "Frontline teams engaged â€¢ nearest active enemy is compass-tracked" : "Enter the marked 120-block staging zone â€¢ both committed teams assemble automatically");
-        if ("DEFEND".equals(type)) return progressView(req.getBoolean("Started") ? "defend.active" : "defend.staging", req.getBoolean("Started") ? "Fixed attacking force engaged â€¢ nearest active attacker is compass-tracked" : "Enter the marked 120-block defense zone â€¢ defenders and attackers assemble automatically");
-        if ("ASSAULT".equals(type)) return progressView(req.getBoolean("Started") ? "assault.active" : "assault.staging", req.getBoolean("Started") ? "War Strike active â€¢ nearest active enemy is compass-tracked â€¢ no timer/no refills" : "Enter the marked 120-block strike staging zone â€¢ the committed teams assemble automatically; follow the marker");
-        if ("RETALIATION".equals(type)) return progressView(req.getBoolean("Started") ? "retaliation.active" : "retaliation.staging", req.getBoolean("Started") ? "Counterstrike active â€¢ nearest active enemy is compass-tracked" : "Enter the marked 120-block counterstrike staging zone â€¢ the committed fighters assemble automatically");
+        if ("PROTECT".equals(type)) return progressView(req.getBoolean("Started") ? "protect.active" : "protect.meet", req.getBoolean("Started") ? "Assigned officer under protection Ã¢â‚¬Â¢ fixed attackers remaining are tracked directly" : "Assigned officer is marked by name Ã¢â‚¬Â¢ meet them");
+        if ("FRONTLINE".equals(type)) return progressView(req.getBoolean("Started") ? "frontline.active" : "frontline.staging", req.getBoolean("Started") ? "Frontline teams engaged Ã¢â‚¬Â¢ nearest active enemy is compass-tracked" : "Enter the marked 120-block staging zone Ã¢â‚¬Â¢ both committed teams assemble automatically");
+        if ("DEFEND".equals(type)) return progressView(req.getBoolean("Started") ? "defend.active" : "defend.staging", req.getBoolean("Started") ? "Fixed attacking force engaged Ã¢â‚¬Â¢ nearest active attacker is compass-tracked" : "Enter the marked 120-block defense zone Ã¢â‚¬Â¢ defenders and attackers assemble automatically");
+        if ("ASSAULT".equals(type)) return progressView(req.getBoolean("Started") ? "assault.active" : "assault.staging", req.getBoolean("Started") ? "War Strike active Ã¢â‚¬Â¢ nearest active enemy is compass-tracked Ã¢â‚¬Â¢ no timer/no refills" : "Enter the marked 120-block strike staging zone Ã¢â‚¬Â¢ the committed teams assemble automatically; follow the marker");
+        if ("RETALIATION".equals(type)) return progressView(req.getBoolean("Started") ? "retaliation.active" : "retaliation.staging", req.getBoolean("Started") ? "Counterstrike active Ã¢â‚¬Â¢ nearest active enemy is compass-tracked" : "Enter the marked 120-block counterstrike staging zone Ã¢â‚¬Â¢ the committed fighters assemble automatically");
         if ("CAPTURE".equals(type) || "ELITE_CAPTURE".equals(type)) {
-            if (req.getBoolean("CaptureSecured")) return progressView("capture.escort", "Step 3/3 â€¢ same prisoner secured â€¢ escort them to the land-safe faction handoff");
-            if (req.getBoolean("Started")) return progressView("capture.subdue", "Step 2/3 â€¢ marked target reached â€¢ Friendly Fist to subdue â€¢ fixed escorts only");
+            if (req.getBoolean("CaptureSecured")) return progressView("capture.escort", "Step 3/3 Ã¢â‚¬Â¢ same prisoner secured Ã¢â‚¬Â¢ escort them to the land-safe faction handoff");
+            if (req.getBoolean("Started")) return progressView("capture.subdue", "Step 2/3 Ã¢â‚¬Â¢ marked target reached Ã¢â‚¬Â¢ Friendly Fist to subdue Ã¢â‚¬Â¢ fixed escorts only");
             return req.hasUUID("TargetEntity") || FactionRequestMissionManager.rosterId(req, "CaptureTarget", 0) != null
-                    ? progressView("capture.reach", "Step 1/3 â€¢ marked resident reserved â€¢ reach within 18 blocks; do not attack yet")
-                    : progressView("capture.selecting", "Step 1/3 â€¢ selecting the named capture target; follow the marker when it appears");
+                    ? progressView("capture.reach", "Step 1/3 Ã¢â‚¬Â¢ marked resident reserved Ã¢â‚¬Â¢ reach within 18 blocks; do not attack yet")
+                    : progressView("capture.selecting", "Step 1/3 Ã¢â‚¬Â¢ selecting the named capture target; follow the marker when it appears");
         }
         if ("RESCUE".equals(type)) {
-            if (req.getBoolean("RescueFreed")) return progressView("rescue.escort", "Same captive freed â€¢ escort the rescued fighter home alive");
-            return progressView(req.getBoolean("Started") ? "rescue.guards" : "rescue.travel", req.getBoolean("Started") ? "Exact captive located â€¢ break the fixed real guard roster" : "Travel to the same persistent captive");
+            if (req.getBoolean("RescueFreed")) return progressView("rescue.escort", "Same captive freed Ã¢â‚¬Â¢ escort the rescued fighter home alive");
+            return progressView(req.getBoolean("Started") ? "rescue.guards" : "rescue.travel", req.getBoolean("Started") ? "Exact captive located Ã¢â‚¬Â¢ break the fixed real guard roster" : "Travel to the same persistent captive");
         }
-        return progressView(req.getBoolean("Started") ? "default.active" : "default.travel", req.getBoolean("Started") ? "Real mission participants assigned â€¢ complete the concrete objective" : "Travel to the land-safe mission area");
+        return progressView(req.getBoolean("Started") ? "default.active" : "default.travel", req.getBoolean("Started") ? "Real mission participants assigned Ã¢â‚¬Â¢ complete the concrete objective" : "Travel to the land-safe mission area");
     }
 
     /** Player-aware progress keeps server-authoritative delivery state only; inventory counts are rendered locally. */
@@ -2539,10 +2536,10 @@ public final class FactionRequestManager {
     private static String offerBoardProgress(ServerPlayer player, CompoundTag offer, long remainingSeconds) {
         if (offer == null) return "";
         if (isSupplyRequest(offer)) {
-            return progressView("offer.supply", "EXACT ORDER: %s â€¢ GIVE TO: %s â€¢ offer remains posted for %s",
+            return progressView("offer.supply", "EXACT ORDER: %s Ã¢â‚¬Â¢ GIVE TO: %s Ã¢â‚¬Â¢ offer remains posted for %s",
                     exactSupplySummary(offer, false), offer.getString("SupplyReceiverName"), formatSeconds(remainingSeconds));
         }
-        return progressView("offer.available_for", "%s â€¢ offer remains posted for %s", requestProgress(player, offer), formatSeconds(remainingSeconds));
+        return progressView("offer.available_for", "%s Ã¢â‚¬Â¢ offer remains posted for %s", requestProgress(player, offer), formatSeconds(remainingSeconds));
     }
 
     private static String supplyProgress(CompoundTag req, String prefix) {
@@ -2553,8 +2550,8 @@ public final class FactionRequestManager {
             CompoundTag line = items.getCompound(i);
             parts.add(line.getString("Name") + " " + Math.min(line.getInt("Progress"), line.getInt("Need")) + " / " + line.getInt("Need"));
         }
-        return parts.isEmpty() ? progressView("supply.no_order", "%s â€¢ no item order", prefix)
-                : progressView("supply.items", "%s â€¢ %s", prefix, String.join(" â€¢ ", parts));
+        return parts.isEmpty() ? progressView("supply.no_order", "%s Ã¢â‚¬Â¢ no item order", prefix)
+                : progressView("supply.items", "%s Ã¢â‚¬Â¢ %s", prefix, String.join(" Ã¢â‚¬Â¢ ", parts));
     }
 
     private static List<SupplyItemSnapshot> supplyItemSnapshots(CompoundTag req) {
@@ -2579,9 +2576,9 @@ public final class FactionRequestManager {
             CompoundTag line = items.getCompound(i);
             Item wanted = supplyItem(line);
             if (wanted == null || wanted == Items.AIR) continue;
-            parts.add(line.getString("Name") + " Ã—" + inventoryCount(player, wanted));
+            parts.add(line.getString("Name") + " Ãƒâ€”" + inventoryCount(player, wanted));
         }
-        return String.join(" â€¢ ", parts);
+        return String.join(" Ã¢â‚¬Â¢ ", parts);
     }
 
     private static int inventoryCount(ServerPlayer player, Item wanted) {
@@ -2773,13 +2770,13 @@ public final class FactionRequestManager {
         WorldFaction a=data.byId(req.getString("Source")), b=data.byId(req.getString("Target"));
         if (a==null||b==null) return "An old request is no longer relevant.";
         String type=req.getString("Type");
-        if (isSupplyRequest(req)) return requestTitle(req) + " â€¢ #" + a.slot() + " " + a.name() + " â€¢ " + requestProgress(player, req);
-        if ("PATROL".equals(type)) return requestTitle(req) + " â€¢ #" + a.slot() + " " + a.name() + " â€¢ " + requestProgress(player, req);
+        if (isSupplyRequest(req)) return requestTitle(req) + " Ã¢â‚¬Â¢ #" + a.slot() + " " + a.name() + " Ã¢â‚¬Â¢ " + requestProgress(player, req);
+        if ("PATROL".equals(type)) return requestTitle(req) + " Ã¢â‚¬Â¢ #" + a.slot() + " " + a.name() + " Ã¢â‚¬Â¢ " + requestProgress(player, req);
         if (type.equals("RESCUE")) {
             PrisonerWorldData.Prisoner p=PrisonerWorldData.get(player.serverLevel()).byId(req.getString("Prisoner"));
-            return "RESCUE â€¢ " + (p==null?"captured fighter":p.name) + " â€¢ #" + a.slot() + " " + a.name() + " â†’ held by #" + b.slot() + " " + b.name();
+            return "RESCUE Ã¢â‚¬Â¢ " + (p==null?"captured fighter":p.name) + " Ã¢â‚¬Â¢ #" + a.slot() + " " + a.name() + " Ã¢â€ â€™ held by #" + b.slot() + " " + b.name();
         }
-        return type + " â€¢ #" + a.slot() + " " + a.name() + " vs #" + b.slot() + " " + b.name();
+        return type + " Ã¢â‚¬Â¢ #" + a.slot() + " " + a.name() + " vs #" + b.slot() + " " + b.name();
     }
 
     public static int force(ServerPlayer player, String type) {
@@ -2893,7 +2890,7 @@ public final class FactionRequestManager {
         if (!isAssignedSupplyReceiver(player, fighter)) return "";
         CompoundTag req = request(player);
         ensureExactSupplyBasket(req, req.getString("Type"), null);
-        return requestTitle(req) + " â€¢ " + exactSupplySummary(req, true);
+        return requestTitle(req) + " Ã¢â‚¬Â¢ " + exactSupplySummary(req, true);
     }
 
     /** Profile button / packet action hand-in. Re-validates UUID, distance and faction before touching inventory. */
@@ -3037,7 +3034,7 @@ public final class FactionRequestManager {
             applySupplyDemandContext(req, req.getString("Type"), faction, level, level.getServer().overworld().getGameTime());
         String urgency = req.getString("UrgencyTier"); if (urgency.isBlank()) urgency = auxiliaryView("urgency.needed", "Needed");
         String demand = req.getString("DemandState"); if (demand.isBlank()) demand = state;
-        return descriptionView("supply", "%s â€¢ Urgency: %s. %s ORDER: %s. GIVE TO %s. Shift+Right-click the receiver and choose Deliver Supplies; ordinary right-click is also a quick hand-in. Partial deliveries are kept.",
+        return descriptionView("supply", "%s Ã¢â‚¬Â¢ Urgency: %s. %s ORDER: %s. GIVE TO %s. Shift+Right-click the receiver and choose Deliver Supplies; ordinary right-click is also a quick hand-in. Partial deliveries are kept.",
                 demand, urgency, context, exactSupplySummary(req, false), supplyReceiverLabel(req, faction));
     }
 
@@ -3281,7 +3278,7 @@ public final class FactionRequestManager {
             double tz = receiverPos == null ? player.getZ() : receiverPos.getZ() + 0.5D;
             int radius = receiver != null ? 4 : 10;
             String shipmentStatus = supplyProgress(req, gathered ? objectiveView("supplies_ready", "Supplies ready") : objectiveView("shipment", "Shipment"));
-            status = objectiveView("supply_status", "%s â€¢ GIVE TO: %s", shipmentStatus, receiverName);
+            status = objectiveView("supply_status", "%s Ã¢â‚¬Â¢ GIVE TO: %s", shipmentStatus, receiverName);
             String action;
             if (!gathered) {
                 action = objectiveView("supply_gather", "Gather the listed items. Receiver: %s. The live compass already marks where you will hand them in.", receiverName);
@@ -3312,7 +3309,7 @@ public final class FactionRequestManager {
             if (trainee != null) {
                 tx = trainee.getX(); tz = trainee.getZ(); radius = 6;
                 action = objectiveView("training_meet", "Meet %s and start the sanctioned spar.", trainee.getFighterName());
-                status = objectiveView("training_target", "%s â€¢ target: %s", requestProgress(req), trainee.getFighterName());
+                status = objectiveView("training_target", "%s Ã¢â‚¬Â¢ target: %s", requestProgress(req), trainee.getFighterName());
             } else {
                 radius = 120; action = objectiveView("training_approach", "Approach the training area; the exact real trainee will be marked automatically.");
             }
@@ -3342,7 +3339,7 @@ public final class FactionRequestManager {
                 int et = FactionRequestMissionManager.rosterSize(req, "PatrolContact");
                 int ar = rosterRemaining(level, req, source, "Patrol");
                 int at = FactionRequestMissionManager.rosterSize(req, "Patrol");
-                status = objectiveView("patrol_contact_status", "Natural route contact â€¢ rivals active %s/%s â€¢ patrol active %s/%s", er, et, ar, at);
+                status = objectiveView("patrol_contact_status", "Natural route contact Ã¢â‚¬Â¢ rivals active %s/%s Ã¢â‚¬Â¢ patrol active %s/%s", er, et, ar, at);
             } else if (req.getBoolean("PatrolAmbushTriggered") && !req.getBoolean("PatrolAmbushResolved")) {
                 WorldFaction threat = data.byId(req.getString("PatrolAmbushFaction"));
                 AmbientFighterEntity enemy = nearestActiveRoster(level, req, "PatrolAmbush", player);
@@ -3351,7 +3348,7 @@ public final class FactionRequestManager {
                 int et = FactionRequestMissionManager.rosterSize(req, "PatrolAmbush");
                 int ar = rosterRemaining(level, req, source, "Patrol");
                 int at = FactionRequestMissionManager.rosterSize(req, "Patrol");
-                status = objectiveView("patrol_ambush_status", "Ambush in progress â€¢ rivals active %s/%s â€¢ patrol active %s/%s", er, et, ar, at);
+                status = objectiveView("patrol_ambush_status", "Ambush in progress Ã¢â‚¬Â¢ rivals active %s/%s Ã¢â‚¬Â¢ patrol active %s/%s", er, et, ar, at);
             } else if (leader != null) {
                 double ld = Math.sqrt(player.distanceToSqr(leader));
                 if (!req.getBoolean("Started") || ld > 34.0D) {
@@ -3364,12 +3361,12 @@ public final class FactionRequestManager {
                 } else action = req.getBoolean("PatrolAirborne")
                         ? objectiveView("patrol_fly", "Fly with %s and stay within 38 blocks until the marked checkpoint.", leader.getFighterName())
                         : objectiveView("patrol_stay", "Stay within 38 blocks of %s and reach the marked checkpoint together.", leader.getFighterName());
-                status = objectiveView("patrol_leader_status", "%s â€¢ leader: %s", requestProgress(req), leader.getFighterName());
+                status = objectiveView("patrol_leader_status", "%s Ã¢â‚¬Â¢ leader: %s", requestProgress(req), leader.getFighterName());
             } else if (leaderId != null) {
                 String leaderName = req.getString("PatrolLeaderName");
                 if (leaderName.isBlank()) leaderName = FactionRequestMissionManager.residentName(level, source, leaderId);
                 action = objectiveView("patrol_wait", "Stay at the marked patrol rendezvous. %s is assembling here; do not search the surrounding territory.", leaderName.isBlank() ? objectiveView("the_patrol", "The patrol") : leaderName);
-                status = objectiveView("patrol_wait_status", "Patrol assembly paused until a patrol member reaches the rendezvous â€¢ no hidden withdrawal timer");
+                status = objectiveView("patrol_wait_status", "Patrol assembly paused until a patrol member reaches the rendezvous Ã¢â‚¬Â¢ no hidden withdrawal timer");
             }
             return new ObjectiveSnapshot(step, status, tx, tz, radius, action, -1);
         }
@@ -3384,7 +3381,7 @@ public final class FactionRequestManager {
                 seconds = secondsRemaining(req.getInt("Presence"), requiredPresence(req, 1800));
                 action = objectiveView("recon_observe", "Stay within 24 blocks and remain unseen for %ss.", seconds);
             }
-            status = objectiveView("recon_status", "%s â€¢ suspicion %s%%", requestProgress(req), Math.max(0, req.getInt("ReconSuspicion")));
+            status = objectiveView("recon_status", "%s Ã¢â‚¬Â¢ suspicion %s%%", requestProgress(req), Math.max(0, req.getInt("ReconSuspicion")));
             return new ObjectiveSnapshot(step, status, tx, tz, radius, action, seconds);
         }
 
@@ -3417,7 +3414,7 @@ public final class FactionRequestManager {
                 String name = req.getString("IntelMissionGiverName");
                 action = objectiveView("intel_report", "Return to %s and right-click them to deliver the report.", name.isBlank() ? objectiveView("same_mission_giver", "the same mission giver") : name);
                 status = requestProgress(req) + (req.getInt("IntelCasualties") > 0
-                        ? objectiveView("intel_compromised_suffix", " â€¢ compromised by %s casualty/casualties", req.getInt("IntelCasualties")) : objectiveView("intel_clean_suffix", " â€¢ clean collection"));
+                        ? objectiveView("intel_compromised_suffix", " Ã¢â‚¬Â¢ compromised by %s casualty/casualties", req.getInt("IntelCasualties")) : objectiveView("intel_clean_suffix", " Ã¢â‚¬Â¢ clean collection"));
                 seconds = -1;
             }
             return new ObjectiveSnapshot(step, status, tx, tz, radius, action, seconds);
@@ -3453,7 +3450,7 @@ public final class FactionRequestManager {
             if (hunted != null) {
                 tx = hunted.getX(); tz = hunted.getZ(); radius = 12;
                 action = objectiveView("hunt_neutralize", "Neutralize %s. They are the marked contract target.", hunted.getFighterName());
-                status = objectiveView("hunt_status", "Target: %s â€¢ %s â€¢ no substitute", hunted.getFighterName(), target.name());
+                status = objectiveView("hunt_status", "Target: %s Ã¢â‚¬Â¢ %s Ã¢â‚¬Â¢ no substitute", hunted.getFighterName(), target.name());
             } else if (target != null && id != null) {
                 BlockPos last = FactionRequestMissionManager.residentLastPos(level, target, id);
                 if (last != null) { tx = last.getX() + 0.5D; tz = last.getZ() + 0.5D; radius = 24; action = objectiveView("hunt_last_position", "Go to %s's last confirmed position.", FactionRequestMissionManager.residentName(level, target, id)); }
@@ -3483,8 +3480,8 @@ public final class FactionRequestManager {
                     seconds = secondsRemaining(req.getInt("ExtractionPursuitCalm"), 200);
                     action = objectiveView("extraction_evade", "Keep every pursuer 160+ blocks away for %ss, or break their fixed roster.", seconds);
                 }
-                status = agent != null ? objectiveView("extraction_status_with_distance", "Pursuit active â€¢ pursuers %s/%s â€¢ operative %s blocks from you", rosterRemaining(level, req, target, "ExtractionPursuit"), FactionRequestMissionManager.rosterSize(req, "ExtractionPursuit"), (int)Math.round(Math.sqrt(player.distanceToSqr(agent))))
-                        : objectiveView("extraction_status", "Pursuit active â€¢ pursuers %s/%s", rosterRemaining(level, req, target, "ExtractionPursuit"), FactionRequestMissionManager.rosterSize(req, "ExtractionPursuit"));
+                status = agent != null ? objectiveView("extraction_status_with_distance", "Pursuit active Ã¢â‚¬Â¢ pursuers %s/%s Ã¢â‚¬Â¢ operative %s blocks from you", rosterRemaining(level, req, target, "ExtractionPursuit"), FactionRequestMissionManager.rosterSize(req, "ExtractionPursuit"), (int)Math.round(Math.sqrt(player.distanceToSqr(agent))))
+                        : objectiveView("extraction_status", "Pursuit active Ã¢â‚¬Â¢ pursuers %s/%s", rosterRemaining(level, req, target, "ExtractionPursuit"), FactionRequestMissionManager.rosterSize(req, "ExtractionPursuit"));
             } else {
                 if (sourceSite != null) { tx = sourceSite.getX() + 0.5D; tz = sourceSite.getZ() + 0.5D; radius = 150; }
                 seconds = secondsRemaining(req.getInt("Presence"), Math.min(40, Math.max(20, req.getInt("ReturnNeed"))));
@@ -3499,7 +3496,7 @@ public final class FactionRequestManager {
                 UUID id = req.hasUUID("TargetEntity") ? req.getUUID("TargetEntity") : FactionRequestMissionManager.rosterId(req, "CaptureTarget", 0);
                 AmbientFighterEntity captive = id == null || target == null ? null : FactionRequestMissionManager.loadedResident(level, target, id);
                 action = objectiveView("capture_escort", "Escort %s into the marked faction handoff alive.", captive == null ? objectiveView("same_prisoner", "the same prisoner") : captive.getFighterName());
-                if (captive != null) status = objectiveView("capture_prisoner_status", "Prisoner: %s â€¢ %s blocks from you", captive.getFighterName(), (int)Math.round(Math.sqrt(player.distanceToSqr(captive))));
+                if (captive != null) status = objectiveView("capture_prisoner_status", "Prisoner: %s Ã¢â‚¬Â¢ %s blocks from you", captive.getFighterName(), (int)Math.round(Math.sqrt(player.distanceToSqr(captive))));
             } else {
                 UUID id = req.hasUUID("TargetEntity") ? req.getUUID("TargetEntity") : FactionRequestMissionManager.rosterId(req, "CaptureTarget", 0);
                 AmbientFighterEntity captureTarget = id == null || target == null ? null : FactionRequestMissionManager.loadedResident(level, target, id);
@@ -3510,18 +3507,18 @@ public final class FactionRequestManager {
                     if (!req.getBoolean("Started")) {
                         radius = 18;
                         action = objectiveView("capture_approach", "Approach %s within 18 blocks. Friendly Fist becomes the objective after you reach them.", captureTarget.getFighterName());
-                        status = objectiveView("capture_exact_status", "Exact target: %s â€¢ distance %s blocks â€¢ confrontation range 18", captureTarget.getFighterName(), exactDistance);
+                        status = objectiveView("capture_exact_status", "Exact target: %s Ã¢â‚¬Â¢ distance %s blocks Ã¢â‚¬Â¢ confrontation range 18", captureTarget.getFighterName(), exactDistance);
                     } else {
                         radius = 12;
                         action = objectiveView("capture_friendly_fist", "Use Friendly Fist on %s. Do not kill the target.", captureTarget.getFighterName());
-                        status = objectiveView("capture_target_status", "Capture target: %s â€¢ distance %s blocks â€¢ Friendly Fist range 12", captureTarget.getFighterName(), exactDistance);
+                        status = objectiveView("capture_target_status", "Capture target: %s Ã¢â‚¬Â¢ distance %s blocks Ã¢â‚¬Â¢ Friendly Fist range 12", captureTarget.getFighterName(), exactDistance);
                     }
                 } else if (id != null && target != null) {
                     BlockPos last = FactionRequestMissionManager.residentLastPos(level, target, id);
                     if (last != null) {
                         tx = last.getX() + 0.5D; tz = last.getZ() + 0.5D; radius = 48;
                         action = objectiveView("capture_last_position", "Go to %s's last confirmed position so that exact persistent resident can load.", FactionRequestMissionManager.residentName(level, target, id));
-                        status = objectiveView("capture_recovering", "Recovering exact capture target â€¢ no substitute resident will be chosen");
+                        status = objectiveView("capture_recovering", "Recovering exact capture target Ã¢â‚¬Â¢ no substitute resident will be chosen");
                     }
                 } else if (targetSite != null) { tx = targetSite.getX() + 0.5D; tz = targetSite.getZ() + 0.5D; radius = 140; action = objectiveView("capture_resolving", "Approach the marked target sector while the exact persistent resident is being resolved."); }
             }
@@ -3536,7 +3533,7 @@ public final class FactionRequestManager {
             if (req.getBoolean("RescueFreed")) {
                 if (sourceSite != null) { tx = sourceSite.getX() + 0.5D; tz = sourceSite.getZ() + 0.5D; radius = 65; }
                 action = objectiveView("rescue_escort", "Escort %s home alive.", captive == null ? objectiveView("freed_resident", "the freed resident") : captive.getFighterName());
-                if (captive != null) status = objectiveView("rescue_status", "Freed resident: %s â€¢ %s blocks from you", captive.getFighterName(), (int)Math.round(Math.sqrt(player.distanceToSqr(captive))));
+                if (captive != null) status = objectiveView("rescue_status", "Freed resident: %s Ã¢â‚¬Â¢ %s blocks from you", captive.getFighterName(), (int)Math.round(Math.sqrt(player.distanceToSqr(captive))));
             } else if (captive != null) {
                 tx = captive.getX(); tz = captive.getZ(); radius = 12;
                 action = req.getBoolean("Started") ? objectiveView("rescue_free", "Break the fixed guard roster and free %s.", captive.getFighterName())
@@ -3555,7 +3552,7 @@ public final class FactionRequestManager {
                 AmbientFighterEntity attacker = nearestActiveRoster(level, req, "ProtectAttackers", player);
                 if (attacker != null) { tx = attacker.getX(); tz = attacker.getZ(); radius = 14; action = objectiveView("protect_engage", "Protect %s and engage %s.", officer == null ? objectiveView("the_officer", "the officer") : officer.getFighterName(), attacker.getFighterName()); }
                 status = officer == null ? objectiveView("protect_status", "Attackers active %s/%s", rosterRemaining(level, req, target, "ProtectAttackers"), FactionRequestMissionManager.rosterSize(req, "ProtectAttackers"))
-                        : objectiveView("protect_status_hp", "Attackers active %s/%s â€¢ officer HP %s/%s", rosterRemaining(level, req, target, "ProtectAttackers"), FactionRequestMissionManager.rosterSize(req, "ProtectAttackers"), Math.max(0, Math.round(officer.getHealth())), Math.round(officer.getMaxHealth()));
+                        : objectiveView("protect_status_hp", "Attackers active %s/%s Ã¢â‚¬Â¢ officer HP %s/%s", rosterRemaining(level, req, target, "ProtectAttackers"), FactionRequestMissionManager.rosterSize(req, "ProtectAttackers"), Math.max(0, Math.round(officer.getHealth())), Math.round(officer.getMaxHealth()));
             }
             return new ObjectiveSnapshot(step, status, tx, tz, radius, action, -1);
         }
@@ -3596,22 +3593,22 @@ public final class FactionRequestManager {
             if (!req.getBoolean("Started")) {
                 if (staging != null) { tx = staging.getX() + 0.5D; tz = staging.getZ() + 0.5D; }
                 radius = 120;
-                action = objectiveView("combat_staging", "Enter the 120-block staging zone. The real fixed rosters assemble automaticallyâ€”do not search the wilderness for them.");
+                action = objectiveView("combat_staging", "Enter the 120-block staging zone. The real fixed rosters assemble automaticallyÃ¢â‚¬â€do not search the wilderness for them.");
                 int alliesPresent = FactionRequestMissionManager.loadedRoster(level, req, "Allies").size();
                 int enemiesPresent = FactionRequestMissionManager.loadedRoster(level, req, "Enemies").size();
-                status = objectiveView("combat_staging_status", "Staging â€¢ real participants present: allies %s â€¢ enemies %s â€¢ operation starts automatically once both sides are physically assembled", alliesPresent, enemiesPresent);
+                status = objectiveView("combat_staging_status", "Staging Ã¢â‚¬Â¢ real participants present: allies %s Ã¢â‚¬Â¢ enemies %s Ã¢â‚¬Â¢ operation starts automatically once both sides are physically assembled", alliesPresent, enemiesPresent);
             } else {
                 AmbientFighterEntity enemy = nearestActiveRoster(level, req, "Enemies", player);
                 if (enemy != null) {
                     tx = enemy.getX(); tz = enemy.getZ(); radius = 14;
-                    action = objectiveView("combat_engage", "Engage %s â€” nearest active member of the fixed enemy roster.", enemy.getFighterName());
+                    action = objectiveView("combat_engage", "Engage %s Ã¢â‚¬â€ nearest active member of the fixed enemy roster.", enemy.getFighterName());
                 } else {
                     BlockPos last = rosterLastPosition(level, req, target, "Enemies");
                     if (last != null) { tx = last.getX() + 0.5D; tz = last.getZ() + 0.5D; radius = 24; action = objectiveView("combat_last_position", "Move to the last confirmed position of the remaining enemy roster."); }
                 }
                 int er = rosterRemaining(level, req, target, "Enemies"), et = FactionRequestMissionManager.rosterSize(req, "Enemies");
                 int ar = rosterRemaining(level, req, source, "Allies"), at = FactionRequestMissionManager.rosterSize(req, "Allies");
-                status = objectiveView("combat_status", "Enemy force active %s/%s â€¢ allied force active %s/%s â€¢ no timer/no refills", er, et, ar, at);
+                status = objectiveView("combat_status", "Enemy force active %s/%s Ã¢â‚¬Â¢ allied force active %s/%s Ã¢â‚¬Â¢ no timer/no refills", er, et, ar, at);
             }
             return new ObjectiveSnapshot(step, status, tx, tz, radius, action, -1);
         }
@@ -3648,7 +3645,7 @@ public final class FactionRequestManager {
             String giver = req.getString("IntelMissionGiverName");
             return new MissionStep(total, total,
                     stepView("intel.report", "Return to %s and right-click to report", giver.isBlank() ? stepView("mission_giver", "the mission giver") : giver),
-                    stepView("intel.report_next", "Final handoff â€” no hidden timer or automatic completion"));
+                    stepView("intel.report_next", "Final handoff Ã¢â‚¬â€ no hidden timer or automatic completion"));
         }
 
         if ("PATROL".equals(type) || "RECOVERY".equals(type)) {
@@ -3701,7 +3698,7 @@ public final class FactionRequestManager {
 
         if ("MERCENARY_HUNT".equals(type))
             return req.getBoolean("Started")
-                    ? new MissionStep(2, 2, stepView("hunt.neutralize", "Neutralize the marked named resident â€” they are the contract target"), stepView("hunt.no_substitute_next", "No substitute target can appear"))
+                    ? new MissionStep(2, 2, stepView("hunt.neutralize", "Neutralize the marked named resident Ã¢â‚¬â€ they are the contract target"), stepView("hunt.no_substitute_next", "No substitute target can appear"))
                     : new MissionStep(1, 2, stepView("hunt.reach", "Reach the marked contract target"), stepView("hunt.engage_next", "Then confirm and engage that same resident"));
 
         if ("WAR_READINESS".equals(type)) {
@@ -3743,7 +3740,7 @@ public final class FactionRequestManager {
             if (req.getBoolean("CaptureSecured"))
                 return new MissionStep(3, 3, stepView("capture.escort", "Escort the same subdued prisoner into the marked faction handoff"), stepView("capture.alive_next", "The exact prisoner must arrive alive"));
             if (req.getBoolean("Started") || req.getBoolean("CaptureEncountered"))
-                return new MissionStep(2, 3, stepView("capture.subdue", "Use Friendly Fist on the marked real target â€” do not kill them"), stepView("capture.escort_next", "Then escort that same prisoner home"));
+                return new MissionStep(2, 3, stepView("capture.subdue", "Use Friendly Fist on the marked real target Ã¢â‚¬â€ do not kill them"), stepView("capture.escort_next", "Then escort that same prisoner home"));
             return new MissionStep(1, 3, stepView("capture.reach", "Reach within 18 blocks of the exact marked capture target"), stepView("capture.subdue_next", "Then Friendly Fist that same resident alive"));
         }
 
@@ -3772,7 +3769,7 @@ public final class FactionRequestManager {
 
         if ("ASSAULT".equals(type))
             return req.getBoolean("Started")
-                    ? new MissionStep(2, 2, stepView("assault.break", "War Strike: break the marked fixed enemy roster"), stepView("assault.compass_next", "Follow the compass to the nearest active enemy â€” no timer/no refills"))
+                    ? new MissionStep(2, 2, stepView("assault.break", "War Strike: break the marked fixed enemy roster"), stepView("assault.compass_next", "Follow the compass to the nearest active enemy Ã¢â‚¬â€ no timer/no refills"))
                     : new MissionStep(1, 2, stepView("assault.staging", "Enter the marked 120-block strike staging zone"), stepView("assault.assemble_next", "The real strike and defense rosters assemble automatically"));
 
         if ("RETALIATION".equals(type))
@@ -3782,7 +3779,7 @@ public final class FactionRequestManager {
 
         return new MissionStep(req.getBoolean("Started") ? 2 : 1, 2,
                 req.getBoolean("Started") ? stepView("default.complete", "Complete the marked concrete mission objective") : stepView("default.go", "Go to the exact marked mission point"),
-                req.getBoolean("Started") ? stepView("default.follow_next", "Follow the current objective text â€” no hidden requirement") : stepView("default.advance_next", "The mission advances automatically when its shown condition is met"));
+                req.getBoolean("Started") ? stepView("default.follow_next", "Follow the current objective text Ã¢â‚¬â€ no hidden requirement") : stepView("default.advance_next", "The mission advances automatically when its shown condition is met"));
     }
 
     private static void applyOperationSimulationOutcome(FactionWorldData data, WorldFaction ally, WorldFaction enemy,
@@ -4272,7 +4269,7 @@ public final class FactionRequestManager {
         WorldFaction target = FactionWorldData.get(level).byId(req.getString("Target"));
         int seconds = Math.max(1, requiredPresence(req, 600) / 20);
         int points = Math.max(3, req.getInt("IntelPointsNeed"));
-        return descriptionView("mercenary_intel", "Meet a real %s mission giver first for an in-person briefing, then infiltrate %s. Complete %s changing listening scenariosâ€”guard rotations, supply audits, courier relays, officer briefings, training rotations or perimeter signalsâ€”about %s seconds each. Stay in the marked position while mission-specific dialogue plays. A real guard with line of sight spots you immediately and attacks; escape sight for six seconds before retrying that listening point. Killing observers is possible but carries normal faction consequences and reduces the payout. Return to the same mission giver and right-click them to report.",
+        return descriptionView("mercenary_intel", "Meet a real %s mission giver first for an in-person briefing, then infiltrate %s. Complete %s changing listening scenariosÃ¢â‚¬â€guard rotations, supply audits, courier relays, officer briefings, training rotations or perimeter signalsÃ¢â‚¬â€about %s seconds each. Stay in the marked position while mission-specific dialogue plays. A real guard with line of sight spots you immediately and attacks; escape sight for six seconds before retrying that listening point. Killing observers is possible but carries normal faction consequences and reduces the payout. Return to the same mission giver and right-click them to report.",
                 employer.name(), target == null ? "opposing territory" : target.name() + " territory", points, seconds);
     }
 
@@ -4462,7 +4459,7 @@ public final class FactionRequestManager {
 
     private static void objectiveToast(ServerPlayer player, String text) {
         if (player == null || text == null || text.isBlank()) return;
-        player.displayClientMessage(Component.literal("â—† " + text).withStyle(ChatFormatting.AQUA), true);
+        player.displayClientMessage(Component.literal("Ã¢â€”â€  " + text).withStyle(ChatFormatting.AQUA), true);
     }
     private static void objectiveToastKey(ServerPlayer player, String key, Object... args) {
         if (player != null) player.displayClientMessage(Component.translatable("dmzlivingworld.hud.faction_request.toast." + key, localizedComponentArgs(args))
@@ -4524,7 +4521,7 @@ public final class FactionRequestManager {
         if (source != null && source.alignment() == com.dmzlivingworld.entity.FighterAlignment.GOOD)
             WantedManager.reducePlayerWantedPressurePoints(player, 1);
         String reward = reputation > 0 && supplies > 0
-                ? LWLang.speechKey("faction_request.complete.reward_both", "+%s faction reputation â€¢ +%s faction supplies", reputation, supplies)
+                ? LWLang.speechKey("faction_request.complete.reward_both", "+%s faction reputation Ã¢â‚¬Â¢ +%s faction supplies", reputation, supplies)
                 : reputation > 0 ? LWLang.speechKey("faction_request.complete.reward_reputation", "+%s faction reputation", reputation)
                 : supplies > 0 ? LWLang.speechKey("faction_request.complete.reward_supplies", "+%s faction supplies", supplies)
                 : LWLang.speechKey("faction_request.complete.reward_none", "No direct material payout");
@@ -4564,5 +4561,3 @@ public final class FactionRequestManager {
 
     @SubscribeEvent public static void onClone(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer o&&e.getEntity() instanceof ServerPlayer c&&o.getPersistentData().contains(ROOT,net.minecraft.nbt.Tag.TAG_COMPOUND))c.getPersistentData().put(ROOT,o.getPersistentData().getCompound(ROOT).copy());}
 }
-
-

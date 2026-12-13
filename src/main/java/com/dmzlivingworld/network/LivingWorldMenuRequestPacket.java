@@ -1,12 +1,11 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.command.LivingWorldCommands;
+import java.util.Locale;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.Locale;
-import java.util.function.Supplier;
 
 /** C2S read-only navigation request for the Living World profile. */
 public record LivingWorldMenuRequestPacket(String page, int slot) {

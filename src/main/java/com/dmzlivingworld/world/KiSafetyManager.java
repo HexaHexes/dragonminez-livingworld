@@ -1,10 +1,13 @@
 package com.dmzlivingworld.world;
 
-import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
-import com.dragonminez.common.init.entities.ki.KiLaserEntity;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
+import com.dragonminez.common.init.entities.ki.KiLaserEntity;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -17,10 +20,6 @@ import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Player-facing Ki Security for Living World-owned DMZ projectiles only.

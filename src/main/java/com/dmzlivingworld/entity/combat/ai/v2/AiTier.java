@@ -31,5 +31,3 @@ public enum AiTier {
         return AiProfile.of(this);
     }
 }
-
-

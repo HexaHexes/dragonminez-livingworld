@@ -1,11 +1,10 @@
 package com.dmzlivingworld.entity.combat.ai.v2;
 
 import com.dragonminez.common.quest.Difficulty;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.Set;
 
 public final class AiTierResolver {
 
@@ -42,5 +41,3 @@ public final class AiTierResolver {
         return resolved.aiTierId();
     }
 }
-
-

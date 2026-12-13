@@ -3,10 +3,9 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
 import com.dmzlivingworld.entity.FighterPersonality;
-import net.minecraft.server.level.ServerPlayer;
-
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Player/fighter relationship language shared by behavior, profile UI and world nametags.

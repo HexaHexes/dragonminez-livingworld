@@ -1,8 +1,11 @@
 package com.kunyo.dbzmeditation;
 
+import com.dmzlivingworld.config.LivingWorldClientConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,16 +21,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
-import com.dmzlivingworld.config.LivingWorldClientConfig;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
-
-import java.util.HashSet;
-import java.util.Set;
 
 @Mod.EventBusSubscriber(
     modid = DBZMeditation.OWNER_MODID,
@@ -1450,9 +1449,9 @@ public final class ClientMeditation {
                 }
 
                 int color = white;
-                if (line == rewardLine || line == masteryLine) {
+                if (line.equals(rewardLine) || line.equals(masteryLine)) {
                     color = aura;
-                } else if (line == statLine || line == recordLine) {
+                } else if (line.equals(statLine) || line.equals(recordLine)) {
                     color = gold;
                 }
 

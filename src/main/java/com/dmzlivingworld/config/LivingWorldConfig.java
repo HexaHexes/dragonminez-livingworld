@@ -1,7 +1,7 @@
 package com.dmzlivingworld.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
 import java.util.List;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** World-specific Living World settings. Registered as a Forge SERVER config. */
 public final class LivingWorldConfig {

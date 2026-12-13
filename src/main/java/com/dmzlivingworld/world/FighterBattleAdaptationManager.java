@@ -2,11 +2,10 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterArchetype;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
-
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Small bridge from real battle experience into the existing Study -> practice -> passive loop.

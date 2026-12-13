@@ -54,5 +54,3 @@ public final class AimHelper {
         self.xRotO = self.getXRot();
     }
 }
-
-

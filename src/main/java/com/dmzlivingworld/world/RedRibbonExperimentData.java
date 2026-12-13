@@ -1,11 +1,10 @@
 package com.dmzlivingworld.world;
 
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-
-import java.util.UUID;
 
 /** Persistent singleton lifecycle for the Red Ribbon Prodigy/Experiment world menace. */
 public final class RedRibbonExperimentData extends SavedData {

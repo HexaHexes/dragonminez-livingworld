@@ -1,14 +1,12 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.client.LWLang;
-
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterPersonality;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
-
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Short-lived, saved reasons for an NPC's next ordinary decision.  Goals answer "what matters

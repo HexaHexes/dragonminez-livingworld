@@ -1,28 +1,27 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.LivingWorldMod;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterArchetype;
 import com.dmzlivingworld.entity.FighterDialogue;
-import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.FighterPersonality;
-import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.entity.FighterRace;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import com.dmzlivingworld.entity.FighterRank;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dragonminez.common.combat.clash.BeamClashManager;
 import com.dragonminez.common.init.MainEffects;
 import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
-import com.dragonminez.common.combat.clash.BeamClashManager;
+import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Tactical choreography layered over DragonMineZ's native saga combat.
@@ -1581,7 +1580,3 @@ public final class FighterCombatDirector {
         }
     }
 }
-
-
-
-

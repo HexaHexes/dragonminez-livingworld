@@ -1,11 +1,11 @@
 package com.dmzlivingworld.entity.combat.helper;
 
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dmzlivingworld.world.FighterCombatTechniquePolicy;
 import com.dragonminez.common.init.MainEffects;
 import com.dragonminez.common.init.MainSounds;
 import com.dragonminez.common.init.entities.ki.KiWaveEntity;
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.world.FighterCombatTechniquePolicy;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsProvider;
 import net.minecraft.core.particles.ParticleTypes;
@@ -401,4 +401,3 @@ public class LWComboManager {
     }
 
 }
-

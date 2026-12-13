@@ -1,10 +1,10 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.world.LivingWorldDataResetManager;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-import java.util.function.Supplier;
 
 /** Empty C2S packet. Reset is restricted to the same authority level as World Settings edits. */
 public record ResetNpcDataPacket() {

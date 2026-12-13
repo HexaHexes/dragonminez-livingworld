@@ -3,10 +3,9 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dragonminez.common.config.CombatConfig;
 import com.dragonminez.common.config.ConfigManager;
-import net.minecraftforge.fml.ModList;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import net.minecraftforge.fml.ModList;
 
 /** DMZ-style flat and adaptive defense with Living World's global mitigation ceiling. */
 public final class NpcDefenseCalculator {

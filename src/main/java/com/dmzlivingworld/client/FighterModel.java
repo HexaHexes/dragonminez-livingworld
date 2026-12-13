@@ -1,21 +1,19 @@
 package com.dmzlivingworld.client;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterRace;
-import com.dmzlivingworld.world.WorldMenaceManager;
 import com.dmzlivingworld.world.SairensRaceCompat;
+import com.dmzlivingworld.world.WorldMenaceManager;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
-
-import java.util.Collections;
-import java.util.Set;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /** Uses DragonMineZ's own race geometry with its native saga animation library. */
 public final class FighterModel extends GeoModel<AmbientFighterEntity> {
@@ -1029,5 +1027,3 @@ public final class FighterModel extends GeoModel<AmbientFighterEntity> {
         return ResourceLocation.fromNamespaceAndPath("dmzlivingworld", path);
     }
 }
-
-

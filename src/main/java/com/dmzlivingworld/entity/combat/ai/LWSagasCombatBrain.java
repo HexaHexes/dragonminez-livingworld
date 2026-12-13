@@ -5,9 +5,8 @@ import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.AiTier;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.KiSkill;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.LocomotionMode;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.SkillRole;
-import net.minecraft.util.RandomSource;
-
 import java.util.List;
+import net.minecraft.util.RandomSource;
 
 public final class LWSagasCombatBrain {
 
@@ -136,4 +135,3 @@ public final class LWSagasCombatBrain {
         return rnd.nextFloat() < chance;
     }
 }
-

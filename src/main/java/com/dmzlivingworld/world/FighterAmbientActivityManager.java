@@ -1,31 +1,38 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
-import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.client.particle.LWKiTrainingParticles;
+import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
-import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.entity.FighterPersonality;
-import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
+import com.dmzlivingworld.entity.FighterRank;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Pig;
@@ -36,23 +43,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Small, visible pieces of ordinary life for idle fighters. Most activities are observational;
@@ -1807,7 +1805,7 @@ public final class FighterAmbientActivityManager {
         Session session = fighter == null ? null : SESSIONS.get(fighter.getUUID());
         if (session == null) return "";
         if (!session.actualStarted) return "Heading to " + session.type.label();
-        if (session.type == Type.DANCING) return session.danceVariant == 1 ? "Dancing â€¢ Disco" : "Dancing â€¢ Groove";
+        if (session.type == Type.DANCING) return session.danceVariant == 1 ? "Dancing Ã¢â‚¬Â¢ Disco" : "Dancing Ã¢â‚¬Â¢ Groove";
         if (session.type == Type.SCIENTIST_RESEARCH) return session.scientistResearchVariant == 0
                 ? "Improving Saibaman formula" : "Analyzing Saibaman combat data";
         return session.type.label();
@@ -2147,7 +2145,7 @@ public final class FighterAmbientActivityManager {
         ServerPlayer closest = near.stream().min(java.util.Comparator.comparingDouble(fighter::distanceToSqr)).orElse(null);
         if (closest == null) return;
         if (now >= session.nextProximityWarning) {
-            fighter.speak(pickKey(fighter, "ambient.training.warning", "Carefulâ€”I'm training here.", "Heads up. You're inside my training range.", "Give me a little roomâ€”these strikes are fast.",
+            fighter.speak(pickKey(fighter, "ambient.training.warning", "CarefulÃ¢â‚¬â€I'm training here.", "Heads up. You're inside my training range.", "Give me a little roomÃ¢â‚¬â€these strikes are fast.",
                     "Watch the reach on this one.", "Give me two steps of space, please.", "You're close enough to catch a stray hit."), 52);
             session.nextProximityWarning = now + 180L;
         }
@@ -2159,7 +2157,7 @@ public final class FighterAmbientActivityManager {
             double dx = closest.getX() - fighter.getX(), dz = closest.getZ() - fighter.getZ();
             double len = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz));
             closest.push(dx / len * 0.35D, 0.12D, dz / len * 0.35D);
-            fighter.speak(pickKey(fighter, "ambient.training.accident", "Whoaâ€”careful!", "Sorry! I warned you.", "You okay? That's why I need space.", "Sorryâ€”that one reached farther than I thought.", "My fault. Step back a little."), 48);
+            fighter.speak(pickKey(fighter, "ambient.training.accident", "WhoaÃ¢â‚¬â€careful!", "Sorry! I warned you.", "You okay? That's why I need space.", "SorryÃ¢â‚¬â€that one reached farther than I thought.", "My fault. Step back a little."), 48);
         }
     }
 
@@ -2621,5 +2619,3 @@ public final class FighterAmbientActivityManager {
 
     public static void clearRuntime() { SESSIONS.clear(); }
 }
-
-

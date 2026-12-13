@@ -1,24 +1,23 @@
 package com.dmzlivingworld.entity.combat.ai.v2;
 
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dragonminez.common.init.entities.animal.DinoFlyEntity;
 import com.dragonminez.common.init.entities.animal.DinoGlobalEntity;
 import com.dragonminez.common.init.entities.animal.SabertoothEntity;
 import com.dragonminez.common.init.entities.bioandroid.CellJrEntity;
 import com.dragonminez.common.init.entities.namek.NamekWarriorEntity;
 import com.dragonminez.common.init.entities.redribbon.RedRibbonEntity;
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SquadCoordinator {
 
@@ -152,5 +151,3 @@ public final class SquadCoordinator {
         return new Vec3(target.getX() + Math.cos(angle) * ringRadius, target.getY(), target.getZ() + Math.sin(angle) * ringRadius);
     }
 }
-
-

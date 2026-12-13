@@ -1,7 +1,7 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 
 /** Converts the fighter's canonical effective stat budget into its real combat attributes. */
 public final class FighterPowerStatScaler {

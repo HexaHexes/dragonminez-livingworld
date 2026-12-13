@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Shared SpotBugs exclusions (template-first; decisions and rationale recorded
+  on neoforge-mod-template#52 and the per-decision issues linked from
+  agents/AGENTS.md). Package scopes adapted to this repo's packages
+  (com.dmzlivingworld / com.dmzlwfusion / com.kunyo) - the org file scopes
+  the same rules to org.bitwisemadness.*.
+
+  1. EI_EXPOSE_REP / EI_EXPOSE_REP2 (org-wide, #52): returning or storing a
+     reference to a mutable object. In mod code that is the idiomatic
+     shape by design - fields hold Level, ItemStack, and capability objects
+     because the game model IS shared mutable state; upstream SpotBugs has no
+     Minecraft awareness and flags the correct pattern as a vulnerability
+     (org-wide ~45 findings at flip time, all noise).
+
+  2. BC_IMPOSSIBLE_CAST inside mixin packages (#71): the cast from a mixin
+     class to its target type - `(ItemStack) (Object) this` - is the canonical
+     Mixin idiom for reaching the merged type, and @Shadow cannot produce a
+     value of the target type. SpotBugs sees only the static types, so the
+     runtime merge is invisible to it and the cast reads as impossible.
+
+  3. MS_EXPOSE_REP on getInstance accessors (#71): exposing the one service
+     instance is the singleton pattern's purpose, and every HexaHexes service
+     is a stateful singleton by design (datapack reload replaces the content).
+     No code shape both returns the instance and satisfies the detector;
+     returning an unmodifiable copy of a stateful service would be the actual
+     bug.
+
+  4. RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT inside wire-codec packages (#71):
+     FriendlyByteBuf's fluent write methods advance the write index through
+     ByteBufUtil static helpers, which the receiver-based side-effect analysis
+     cannot attribute, so buffer writes read as pure. Chaining the fluent
+     calls does not clear it (the tail call is still reported).
+
+  Scope rule: these patterns only, and each entry needs an issue-first
+  decision - this file must never become a dumping ground. Everything else
+  (PA_PUBLIC_PRIMITIVE_ATTRIBUTE, MS_PKGPROTECT, MS_MUTABLE_COLLECTION*, and
+  every correctness/security detector) stays enforced everywhere.
+-->
+<FindBugsFilter>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_IMPOSSIBLE_CAST,BC_IMPOSSIBLE_INSTANCEOF"/>
+        <Class name="~com\.dmz(livingworld|lwfusion)(\.\w+)*\.mixin\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="MS_EXPOSE_REP"/>
+        <Method name="getInstance"/>
+    </Match>
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+        <Class name="~com\.dmzlivingworld(\.\w+)*\.network\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+        <Class name="~com\.dmzlwfusion(\.\w+)*\.network\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+        <Class name="~com\.kunyo\.dbzmeditation\.MeditationNetwork.*"/>
+    </Match>
+
+    <!-- FLIP-TIME GRANDFATHER (issue #11; org precedent neoforge-mod-template#52):
+         110 findings across 61 pattern+class pairs inherited from Living World 2.5.1-HOTFIX
+         when the static gate flipped. Class-scoped on purpose: a new class or a new
+         pattern still fails. Burn-down buckets and the no-new-entries rule: #11. -->
+    <Match>
+        <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE"/>
+        <Class name="com.dmzlivingworld.client.screen.FactionRequestTrackerOverlay"/>
+    </Match>
+    <Match>
+        <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE"/>
+        <Class name="com.kunyo.dbzmeditation.DMZClientAuraColor"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_IMPOSSIBLE_INSTANCEOF"/>
+        <Class name="com.dmzlivingworld.entity.combat.LivingWorldSagasEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_IMPOSSIBLE_INSTANCEOF"/>
+        <Class name="com.dmzlivingworld.world.LivingBondManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_IMPOSSIBLE_INSTANCEOF"/>
+        <Class name="com.dmzlivingworld.world.PeacekeeperManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_VACUOUS_INSTANCEOF"/>
+        <Class name="com.dmzlivingworld.world.LivingBondManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="BC_VACUOUS_INSTANCEOF"/>
+        <Class name="com.dmzlivingworld.world.RedRibbonExperimentManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+        <Class name="com.dmzlivingworld.entity.combat.LivingWorldSagasEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="DC_DOUBLECHECK"/>
+        <Class name="com.dmzlivingworld.world.WorldPowerScaler"/>
+    </Match>
+    <Match>
+        <Bug pattern="DE_MIGHT_IGNORE"/>
+        <Class name="com.dmzlwfusion.DmzRevampFusionCompat"/>
+    </Match>
+    <Match>
+        <Bug pattern="FL_FLOATS_AS_LOOP_COUNTERS"/>
+        <Class name="com.dmzlivingworld.world.FighterAmbientActivityManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="HSM_HIDING_METHOD"/>
+        <Class name="com.dmzlivingworld.entity.AmbientFighterEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="ICAST_IDIV_CAST_TO_DOUBLE"/>
+        <Class name="com.dmzlivingworld.world.FactionRequestManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="ICAST_IDIV_CAST_TO_DOUBLE"/>
+        <Class name="com.kunyo.dbzmeditation.ClientMeditation$ClientForgeEvents"/>
+    </Match>
+    <Match>
+        <Bug pattern="IM_AVERAGE_COMPUTATION_COULD_OVERFLOW"/>
+        <Class name="com.dmzlwfusion.LWFusionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.entity.AmbientFighterEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.network.FighterActionPacket"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.FighterFusionDebugPartnerManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.FighterInstantTransmissionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.FighterPowerSpikeReactionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.FighterTransformationReactionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.NpcPlayerDamageManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.PlayerCreationSafety"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlivingworld.world.WorldMenaceManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlwfusion.LWFusionCommands"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlwfusion.LWFusionEvents"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+        <Class name="com.dmzlwfusion.LWFusionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+        <Class name="com.dmzlivingworld.entity.combat.LivingWorldSagasEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+        <Class name="com.dmzlivingworld.world.FactionRequestManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH"/>
+        <Class name="com.dmzlivingworld.world.FighterMemoryManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH"/>
+        <Class name="com.dmzlivingworld.world.NpcFormConfigBridge"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_PARAM_DEREF"/>
+        <Class name="com.dmzlivingworld.world.FactionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="NP_NULL_PARAM_DEREF"/>
+        <Class name="com.dmzlivingworld.world.FactionRequestManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/>
+        <Class name="com.dmzlivingworld.entity.combat.ai.LWCombatContext"/>
+    </Match>
+    <Match>
+        <Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/>
+        <Class name="com.dmzlivingworld.entity.combat.LivingWorldSagasEntity"/>
+    </Match>
+    <Match>
+        <Bug pattern="RC_REF_COMPARISON_BAD_PRACTICE_BOOLEAN"/>
+        <Class name="com.dmzlivingworld.world.FighterPowerSpikeReactionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlivingworld.client.screen.FactionDossierScreen"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlivingworld.command.LivingWorldCommands"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlivingworld.world.FactionRequestManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlivingworld.world.FighterAfterlifeManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlivingworld.world.FighterScientistManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+        <Class name="com.dmzlwfusion.LWFusionCommands"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NULL_VALUE"/>
+        <Class name="com.dmzlivingworld.world.FighterPowerSpikeReactionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/>
+        <Class name="com.dmzlivingworld.client.screen.FighterProfileScreen"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/>
+        <Class name="com.dmzlivingworld.world.FighterMemoryManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/>
+        <Class name="com.dmzlivingworld.world.FighterNpcSocialManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="SF_SWITCH_NO_DEFAULT"/>
+        <Class name="com.dmzlivingworld.client.screen.WorldSettingsScreen"/>
+    </Match>
+    <Match>
+        <Bug pattern="SF_SWITCH_NO_DEFAULT"/>
+        <Class name="com.dmzlivingworld.entity.combat.helper.LWComboManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="SF_SWITCH_NO_DEFAULT"/>
+        <Class name="com.dmzlivingworld.world.FighterGoalManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="UC_USELESS_CONDITION"/>
+        <Class name="com.dmzlivingworld.world.ReactiveInteractionManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Class name="com.dmzlivingworld.client.screen.FactionRequestTrackerOverlay"/>
+    </Match>
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Class name="com.dmzlivingworld.world.FactionRequestManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Class name="com.dmzlivingworld.world.FighterDailyRoutineManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Class name="com.dmzlivingworld.world.ReactiveWorldManager"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.dmzlivingworld.entity.combat.ai.v2.EnemyBrain$Situation"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.dmzlivingworld.world.FighterAmbientActivityManager$Session"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.dmzlivingworld.world.WorldMenaceManager$WatchSession"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+        <Class name="com.dmzlivingworld.entity.combat.ai.LWCombatContext"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+        <Class name="com.dmzlivingworld.entity.combat.ai.v2.CombatMemory$AttackerProfile"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_FIELD"/>
+        <Class name="com.dmzlivingworld.world.WorldMenaceManager$WatchSession"/>
+    </Match>
+    <Match>
+        <Bug pattern="UUF_UNUSED_PUBLIC_OR_PROTECTED_FIELD"/>
+        <Class name="com.dmzlivingworld.entity.combat.ai.v2.CombatMemory$AttackerProfile"/>
+    </Match>
+</FindBugsFilter>

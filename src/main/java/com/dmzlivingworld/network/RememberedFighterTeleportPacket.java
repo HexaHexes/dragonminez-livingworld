@@ -1,12 +1,11 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.world.FighterInstantTransmissionManager;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.UUID;
-import java.util.function.Supplier;
 
 /** C2S request to use the player's real DMZ Instant Transmission skill on a familiar remembered fighter. */
 public record RememberedFighterTeleportPacket(UUID recordId) {

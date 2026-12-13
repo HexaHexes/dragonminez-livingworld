@@ -1,10 +1,9 @@
 package com.kunyo.dbzmeditation;
 
+import java.lang.reflect.Method;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
-
-import java.lang.reflect.Method;
 
 /**
  * Reads DragonMine Z's effective character/form aura identity without making

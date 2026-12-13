@@ -161,5 +161,3 @@ public final class SkillEconomy {
         return LivingWorldSagasEntity.ComboType.tierOf(comboId);
     }
 }
-
-

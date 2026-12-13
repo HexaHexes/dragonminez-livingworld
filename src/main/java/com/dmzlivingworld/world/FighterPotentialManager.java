@@ -1,10 +1,9 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-
-import java.util.UUID;
 
 /** Persistent natural-development ceiling/aptitude for one Living World fighter. */
 public final class FighterPotentialManager {

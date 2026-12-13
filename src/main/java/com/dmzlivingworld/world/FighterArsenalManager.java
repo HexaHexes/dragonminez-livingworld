@@ -7,6 +7,9 @@ import com.dmzlivingworld.entity.FighterArchetype;
 import com.dmzlivingworld.entity.FighterRank;
 import com.dragonminez.common.init.MainItems;
 import com.dragonminez.common.init.entities.ki.KiBlastEntity;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -22,10 +25,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
 import software.bernie.geckolib.animatable.GeoItem;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 
 /**
  * Living Arsenal: persistent LW fighters own genuine DragonMineZ equipment.

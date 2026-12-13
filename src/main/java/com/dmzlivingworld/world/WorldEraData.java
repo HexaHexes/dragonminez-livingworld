@@ -1,15 +1,14 @@
 package com.dmzlivingworld.world;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /** Persistent numeric world era and the completed saga currently supplying its power anchor. */
 public final class WorldEraData extends SavedData {

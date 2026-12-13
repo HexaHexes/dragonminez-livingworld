@@ -2,13 +2,15 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.config.LivingWorldConfig;
-
-import com.dragonminez.common.util.CuriosUtil;
-import com.dragonminez.common.init.entities.sagas.SagaSaibamanEntity;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.network.FighterProfilePacket;
 import com.dmzlivingworld.network.LWNetwork;
+import com.dragonminez.common.init.entities.sagas.SagaSaibamanEntity;
+import com.dragonminez.common.util.CuriosUtil;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -18,10 +20,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** Builds the server-authoritative Shift+Right-click character panel snapshot. */
 public final class FighterInspectionManager {

@@ -1,20 +1,18 @@
 package com.dmzlivingworld.world;
 
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.compat.MeditationCompat;
 import com.dmzlivingworld.config.LivingWorldConfig;
-
 import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.FighterArchetype;
 import com.dmzlivingworld.entity.FighterRank;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** Procedural organization scenes shared by Earth and Namek. */
 public final class FactionEncounterManager {

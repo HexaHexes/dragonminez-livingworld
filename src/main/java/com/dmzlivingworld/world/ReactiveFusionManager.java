@@ -2,9 +2,8 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlwfusion.NpcFusionManager;
-import net.minecraft.server.level.ServerLevel;
-
 import java.util.Comparator;
+import net.minecraft.server.level.ServerLevel;
 
 /** Rare autonomous faction fusion using the existing full NPC Fusion Dance implementation. */
 public final class ReactiveFusionManager {

@@ -2,6 +2,8 @@ package com.dmzlivingworld.client.screen;
 
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.network.LWNetwork;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,9 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** Player-facing Living World guide using the same card layout as fighter profiles. */
 @OnlyIn(Dist.CLIENT)

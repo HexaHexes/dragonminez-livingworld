@@ -1,6 +1,5 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.compat.MeditationCompat;
@@ -10,6 +9,14 @@ import com.dmzlivingworld.entity.FighterAlignment;
 import com.dmzlivingworld.entity.FighterDialogue;
 import com.dmzlivingworld.entity.FighterPersonality;
 import com.dmzlivingworld.entity.FighterRace;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -20,15 +27,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
 
 /** Context-aware, paced NPC-to-NPC conversations for the Reactive World layer. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -1211,5 +1209,3 @@ public final class FighterNpcSocialManager {
     public static void clearRuntime() { CONVERSATIONS.clear(); }
     public static int runtimeEntries() { return new HashSet<>(CONVERSATIONS.values()).size(); }
 }
-
-

@@ -1,6 +1,5 @@
 package com.dmzlivingworld.entity.combat.ai.v2;
 
-import com.dragonminez.common.combat.clash.BeamClashManager;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.ComboType;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.KiSkill;
@@ -8,6 +7,10 @@ import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.KiSkillType;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.LocomotionMode;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.SkillRole;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.Tier;
+import com.dragonminez.common.combat.clash.BeamClashManager;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -17,10 +20,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 public final class EnemyBrain {
 
@@ -855,5 +854,3 @@ public final class EnemyBrain {
         }
     }
 }
-
-

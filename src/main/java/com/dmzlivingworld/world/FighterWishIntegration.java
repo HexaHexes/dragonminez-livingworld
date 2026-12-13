@@ -6,16 +6,19 @@ import com.dragonminez.common.network.NetworkHandler;
 import com.dragonminez.common.network.S2C.SyncWishesS2C;
 import com.dragonminez.common.wish.DragonWishRegistry;
 import com.dragonminez.common.wish.Wish;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.*;
 
 /** Adds live afterlife records to DMZ's own synced wish registry. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -85,7 +88,7 @@ public final class FighterWishIntegration {
         wishes.add(new ClearWantedWish());
         List<FighterAfterlifeManager.DeadFighter> dead = FighterAfterlifeManager.deadFighters(server.overworld());
         for (FighterAfterlifeManager.DeadFighter fighter : dead) {
-            wishes.add(new FighterRevivalWish(LWLang.speechKey("wish.revive_fighter", "Revive a Fighter — %s", fighter.name()),
+            wishes.add(new FighterRevivalWish(LWLang.speechKey("wish.revive_fighter", "Revive a Fighter ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â %s", fighter.name()),
                     "Bring " + fighter.name() + " back to the living world.", fighter.id(), "ONE"));
         }
         // Porunga can grant several wishes, but Living World only exposes its

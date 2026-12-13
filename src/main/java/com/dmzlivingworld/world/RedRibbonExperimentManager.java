@@ -1,9 +1,18 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.client.LWLang;
-
 import com.dmzlivingworld.LivingWorldMod;
-import com.dmzlivingworld.entity.*;
+import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.entity.FighterAlignment;
+import com.dmzlivingworld.entity.FighterArchetype;
+import com.dmzlivingworld.entity.FighterPersonality;
+import com.dmzlivingworld.entity.FighterRace;
+import com.dmzlivingworld.entity.FighterRank;
+import com.dmzlivingworld.entity.LWEntities;
+import com.dmzlivingworld.entity.WorldMenaceFighterEntity;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -22,10 +31,6 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Red Ribbon Prodigy / Experiment world menace.

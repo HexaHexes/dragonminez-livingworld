@@ -1,9 +1,10 @@
 package com.dmzlivingworld.client.layer;
 
-import com.dragonminez.common.init.armor.DbzArmorItem;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dragonminez.common.init.armor.DbzArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,8 +17,6 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.ItemArmorGeoLayer;
-
-import javax.annotation.Nullable;
 
 public class LWSagaArmorLayer<T extends LivingWorldSagasEntity> extends ItemArmorGeoLayer<T> {
 
@@ -86,4 +85,3 @@ public class LWSagaArmorLayer<T extends LivingWorldSagasEntity> extends ItemArmo
 
 
 }
-

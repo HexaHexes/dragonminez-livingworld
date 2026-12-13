@@ -1,11 +1,21 @@
 package com.dmzlivingworld.entity.combat.helper;
 
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dmzlivingworld.world.FighterCombatTechniquePolicy;
 import com.dragonminez.common.init.MainEffects;
 import com.dragonminez.common.init.MainSounds;
-import com.dragonminez.common.init.entities.ki.*;
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
-import com.dmzlivingworld.world.FighterCombatTechniquePolicy;
+import com.dragonminez.common.init.entities.ki.KiBarrierEntity;
+import com.dragonminez.common.init.entities.ki.KiBlastEntity;
+import com.dragonminez.common.init.entities.ki.KiDiskEntity;
+import com.dragonminez.common.init.entities.ki.KiExplosionEntity;
+import com.dragonminez.common.init.entities.ki.KiLaserEntity;
+import com.dragonminez.common.init.entities.ki.KiWaveEntity;
+import com.dragonminez.common.init.entities.ki.SPBlueHurricaneEntity;
+import com.dragonminez.common.init.entities.ki.SPDragonFistEntity;
+import com.dragonminez.common.init.entities.ki.SPMajinCandyEntity;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -13,9 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class LWSkillManager {
     public static final int KAMEHAMEHA_CAST_TICKS = 37;
@@ -298,4 +305,3 @@ public class LWSkillManager {
         };
     }
 }
-

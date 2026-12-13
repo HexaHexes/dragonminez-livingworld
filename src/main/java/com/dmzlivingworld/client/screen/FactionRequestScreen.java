@@ -1,8 +1,9 @@
 package com.dmzlivingworld.client.screen;
 
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.network.FactionRequestScreenPacket;
 import com.dmzlivingworld.network.LWNetwork;
-import com.dmzlivingworld.client.LWLang;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,8 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-
-import java.util.List;
 
 /** Dedicated faction request board with scrollable text and an in-place trusted-contact shortcut. */
 @OnlyIn(Dist.CLIENT)

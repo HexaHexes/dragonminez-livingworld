@@ -2,15 +2,14 @@ package com.dmzlivingworld.client.screen;
 
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.network.SupplyItemSnapshot;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Client-side inventory read for request presentation.

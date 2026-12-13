@@ -381,5 +381,3 @@ public final class CombatMemory {
         this.timesTargetBlockedUs = other.timesTargetBlockedUs;
     }
 }
-
-

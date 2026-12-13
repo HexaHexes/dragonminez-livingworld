@@ -2,11 +2,10 @@ package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.kunyo.dbzmeditation.MeditationConfig;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 /** C2S settings update. Client-only readability/visual settings are saved locally by the screen. */
 public record WorldSettingsUpdatePacket(LivingWorldConfig.Snapshot world,

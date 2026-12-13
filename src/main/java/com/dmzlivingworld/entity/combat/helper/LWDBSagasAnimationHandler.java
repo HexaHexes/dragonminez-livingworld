@@ -1,9 +1,9 @@
 package com.dmzlivingworld.entity.combat.helper;
 
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
-import com.dragonminez.common.init.entities.sagas.helper.DBSagasAnimations;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.AiTier;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity.LocomotionMode;
+import com.dragonminez.common.init.entities.sagas.helper.DBSagasAnimations;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animation.AnimationController;

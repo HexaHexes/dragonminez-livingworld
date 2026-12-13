@@ -3,12 +3,11 @@ package com.dmzlivingworld.network;
 import com.dmzlivingworld.client.screen.WorldSettingsScreen;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.kunyo.dbzmeditation.MeditationConfig;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 /** Server-authoritative snapshot used by the integrated Living World Settings screen. */
 public record WorldSettingsPacket(LivingWorldConfig.Snapshot world,

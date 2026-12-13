@@ -1,12 +1,11 @@
 package com.dmzlivingworld.network;
 
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 /** Client-selected Fighter Interact modifier; every action is validated again by the server. */
 public record FighterInteractPacket(int entityId, InteractionHand hand) {

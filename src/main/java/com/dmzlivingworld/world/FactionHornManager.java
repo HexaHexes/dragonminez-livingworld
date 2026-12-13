@@ -1,7 +1,8 @@
 package com.dmzlivingworld.world;
 
-import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -12,8 +13,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.UUID;
 
 /** Gives each living faction leader a real Goat Horn and sparse battle-rally behavior. */
 public final class FactionHornManager {

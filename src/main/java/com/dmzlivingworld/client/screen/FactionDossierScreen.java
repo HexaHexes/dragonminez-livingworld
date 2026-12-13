@@ -1,28 +1,27 @@
 package com.dmzlivingworld.client.screen;
 
-import com.dmzlivingworld.network.FactionDossierPacket;
-import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.client.FighterPortraitRenderState;
+import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.LWEntities;
+import com.dmzlivingworld.network.FactionDossierPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.world.RedRibbonExperimentManager;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.Objects;
 
 /** Main Living World interface. Uses the same card language as the fighter character panel. */
 @OnlyIn(Dist.CLIENT)

@@ -1,6 +1,6 @@
 package com.dmzlwfusion;
 
-import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.init.MainEffects;
@@ -12,7 +12,12 @@ import com.dragonminez.common.stats.character.Character;
 import com.dragonminez.common.stats.character.Status;
 import com.dragonminez.common.stats.extras.ActionMode;
 import com.dragonminez.server.util.FusionLogic;
-import com.dmzlivingworld.entity.AmbientFighterEntity;
+import java.awt.Color;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -24,13 +29,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
-
-import java.awt.Color;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Player -> Living World companion Metamoran bridge.
@@ -823,5 +821,3 @@ public final class LWFusionManager {
     }
 
 }
-
-

@@ -1,10 +1,9 @@
 package com.dmzlivingworld.world;
 
-import net.minecraftforge.fml.ModList;
-import net.minecraft.world.entity.LivingEntity;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.fml.ModList;
 
 /** Optional bridge to the active BP formula. No hard dependency on dmzrevamp is introduced. */
 public final class BattlePowerFormula {

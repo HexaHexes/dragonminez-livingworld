@@ -1,14 +1,12 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.client.LWLang;
-
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterRank;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Concrete fighter ambitions. Goals are selected from things this individual can
