@@ -47,9 +47,11 @@ public final class MeditationConfig {
         public final ForgeConfigSpec.BooleanValue damageInterrupts;
         public final ForgeConfigSpec.IntValue damageCooldownSeconds;
 
-        /** Group detection is presentation/integration only; it never changes rewards. */
+        /** Group detection feeds the synchronized visuals and the group reward bonus. */
         public final ForgeConfigSpec.BooleanValue groupMeditation;
         public final ForgeConfigSpec.IntValue groupMeditationRadius;
+        public final ForgeConfigSpec.IntValue groupBonusPercentPerMember;
+        public final ForgeConfigSpec.IntValue groupBonusMaxPercent;
         public final ForgeConfigSpec.BooleanValue livingWorldNpcMeditation;
 
         public final ForgeConfigSpec.BooleanValue statBreakthroughEnabled;
@@ -119,10 +121,14 @@ public final class MeditationConfig {
             builder.pop();
 
             builder.push("sharedMeditation");
-            groupMeditation = builder.comment("Detect nearby meditators for synchronized visuals only. This never multiplies TP/mastery rewards.")
+            groupMeditation = builder.comment("Detect nearby meditators for synchronized visuals and the group reward bonus.")
                     .define("enabled", true);
-            groupMeditationRadius = builder.comment("Maximum distance in blocks for synchronized meditation visuals.")
+            groupMeditationRadius = builder.comment("Maximum distance in blocks for synchronized meditation visuals and the group reward bonus.")
                     .defineInRange("radius", 12, 2, 64);
+            groupBonusPercentPerMember = builder.comment("Extra reward percent per further player meditating within the group radius. 0 = none.")
+                    .defineInRange("groupBonusPercentPerMember", 10, 0, 100);
+            groupBonusMaxPercent = builder.comment("Cap on the group reward bonus in percent. 0 = none.")
+                    .defineInRange("groupBonusMaxPercent", 30, 0, 300);
             livingWorldNpcMeditation = builder.comment("Allow known Living World fighters and ambient faction residents to participate in meditation scenes.")
                     .define("livingWorldNpcMeditation", true);
             builder.pop();
