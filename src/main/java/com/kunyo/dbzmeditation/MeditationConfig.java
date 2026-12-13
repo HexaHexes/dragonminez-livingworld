@@ -62,6 +62,7 @@ public final class MeditationConfig {
         public final ForgeConfigSpec.BooleanValue formMasteryEnabled;
         public final ForgeConfigSpec.DoubleValue deepFormMasteryPerMinute;
         public final ForgeConfigSpec.DoubleValue transcendentFormMasteryPerMinute;
+        public final ForgeConfigSpec.DoubleValue ultraInstinctPerMinute;
 
         public final ForgeConfigSpec.DoubleValue levitationHeight;
         public final ForgeConfigSpec.BooleanValue particles;
@@ -151,6 +152,8 @@ public final class MeditationConfig {
                     .defineInRange("deepPerMinute", 0.050D, 0.0D, 5.0D);
             transcendentFormMasteryPerMinute = builder.comment("Native DMZ form mastery gained per minute while Transcendent.")
                     .defineInRange("transcendentPerMinute", 0.100D, 0.0D, 5.0D);
+            ultraInstinctPerMinute = builder.comment("Ultra Instinct mastery per minute from the Deep stage on, for skill owners who do not wear it. 0 = none.")
+                    .defineInRange("ultraInstinctPerMinute", 0.1, 0.0, 100.0);
             builder.pop();
 
             builder.push("serverVisuals");

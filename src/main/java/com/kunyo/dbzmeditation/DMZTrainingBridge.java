@@ -1,5 +1,7 @@
 package com.kunyo.dbzmeditation;
 
+import com.dragonminez.common.config.ConfigManager;
+import com.dragonminez.common.config.FormConfig;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -26,6 +28,7 @@ public final class DMZTrainingBridge {
     private static boolean attempted;
     private static boolean available;
     private static boolean failureLogged;
+    private static final String UI_GROUP = "ultrainstinct";
 
     private static Capability<?> capability;
     private static Method getResources;
@@ -178,6 +181,44 @@ public final class DMZTrainingBridge {
         } catch (Throwable throwable) {
             logFailureOnce("Could not grant DragonMine Z meditation form mastery.", throwable);
             return FormProgress.none();
+        }
+    }
+
+    /**
+     * Feeds Ultra Instinct mastery to the group's form gated at the
+     * player's current skill level - the same target the DMZ-native
+     * flow feeds when the form is worn. Returns the granted delta.
+     */
+    public static double gainUiFormMastery(ServerPlayer player, int skillLevel, double amount) {
+        if (player == null || amount <= 0.0D || !resolve()) {
+            return 0.0D;
+        }
+        try {
+            Object data = getData(player);
+            if (data == null) return 0.0D;
+            Object character = getCharacter.invoke(data);
+            if (character == null) return 0.0D;
+            FormConfig group = ConfigManager.getStackFormGroup(UI_GROUP);
+            if (group == null || group.getForms() == null) return 0.0D;
+            FormConfig.FormData target = null;
+            for (FormConfig.FormData form : group.getForms().values()) {
+                if (form.getUnlockOnSkillLevel() != null
+                        && form.getUnlockOnSkillLevel() == skillLevel) {
+                    target = form;
+                    break;
+                }
+            }
+            if (target == null) return 0.0D;
+            Object masteries = getFormMasteries.invoke(character);
+            if (masteries == null) return 0.0D;
+            String formName = target.getName();
+            double before = ((Number) getMastery.invoke(masteries, UI_GROUP, formName)).doubleValue();
+            gainMastery.invoke(character, UI_GROUP, formName, amount);
+            double after = ((Number) getMastery.invoke(masteries, UI_GROUP, formName)).doubleValue();
+            return Math.max(0.0D, after - before);
+        } catch (Throwable throwable) {
+            logFailureOnce("Could not grant Ultra Instinct meditation mastery.", throwable);
+            return 0.0D;
         }
     }
 
