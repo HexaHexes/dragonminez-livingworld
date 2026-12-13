@@ -185,14 +185,70 @@ public final class LivingBondManager {
         return companion.hurtTime > 0 && threat == companion.getLastHurtByMob();
     }
 
-    /** Sets one order on every current companion of the player (issue #7 P1). */
+    /** Sets one order on every current companion of the player (issue #7 P1/P2). */
     public static boolean setCompanionOrder(ServerPlayer player, String order) {
-        return writeCompanionTag(player, "CompanionOrders", CompanionOrders.order(order));
+        String normalized = CompanionOrders.order(order);
+        List<UUID> ids = companionIds(player);
+        if (ids.isEmpty()) return false;
+        CompoundTag root = root(player);
+        CompoundTag tags = root.getCompound("CompanionOrders");
+        CompoundTag homes = root.getCompound("CompanionHome");
+        for (UUID id : ids) {
+            tags.putString(id.toString(), normalized);
+            if (CompanionOrders.HOME.equals(normalized)) recordHome(player, homes, id);
+        }
+        root.put("CompanionOrders", tags);
+        root.put("CompanionHome", homes);
+        save(player, root);
+        return true;
+    }
+
+    /**
+     * Orders home record the standing spot - but only when there is no home
+     * yet or the player already stands on it, so ordering home from far away
+     * sends the companion to the stored point instead of re-homing here.
+     */
+    private static void recordHome(ServerPlayer player, CompoundTag homes, UUID id) {
+        CompoundTag existing = homes.getCompound(id.toString());
+        String dim = player.level().dimension().location().toString();
+        if (existing.contains("x")) {
+            double dx = player.getX() - existing.getDouble("x");
+            double dy = player.getY() - existing.getDouble("y");
+            double dz = player.getZ() - existing.getDouble("z");
+            boolean sameSpot = dim.equals(existing.getString("dim"))
+                    && dx * dx + dy * dy + dz * dz <= 4.0D;
+            if (!sameSpot) return;
+        }
+        CompoundTag home = new CompoundTag();
+        home.putString("dim", dim);
+        home.putDouble("x", player.getX());
+        home.putDouble("y", player.getY());
+        home.putDouble("z", player.getZ());
+        homes.put(id.toString(), home);
     }
 
     /** Fight modes gate the existing defense response (issue #7 P1). */
     public static boolean setCompanionFightMode(ServerPlayer player, String mode) {
         return writeCompanionTag(player, "CompanionFightModes", CompanionOrders.mode(mode));
+    }
+
+    /** Walks a companion to its recorded home; holds when there is none. */
+    private static void walkHome(AmbientFighterEntity companion, CompoundTag root, UUID id) {
+        CompoundTag home = root.getCompound("CompanionHome").getCompound(id.toString());
+        if (!home.contains("x")
+                || !companion.level().dimension().location().toString().equals(home.getString("dim"))) {
+            companion.getNavigation().stop();
+            return;
+        }
+        double dx = companion.getX() - home.getDouble("x");
+        double dy = companion.getY() - home.getDouble("y");
+        double dz = companion.getZ() - home.getDouble("z");
+        if (dx * dx + dy * dy + dz * dz <= 4.0D) {
+            companion.getNavigation().stop();
+            return;
+        }
+        companion.getNavigation().moveTo(home.getDouble("x"), home.getDouble("y"),
+                home.getDouble("z"), 1.0D);
     }
 
     private static boolean writeCompanionTag(ServerPlayer player, String key, String value) {
@@ -590,7 +646,9 @@ public final class LivingBondManager {
             }
         } else {
             if (companion.getTarget() != null) companion.setTarget(null);
-            if (CompanionOrders.holdsPosition(order)) {
+            if (CompanionOrders.goesHome(order)) {
+                walkHome(companion, root, id);
+            } else if (CompanionOrders.holdsPosition(order)) {
                 companion.getNavigation().stop();
             } else {
                 followPlayer(player, companion, companionDistance, false);
@@ -636,7 +694,9 @@ public final class LivingBondManager {
                 if (companion.getTarget() != threat) companion.setTarget(threat);
             } else {
                 if (companion.getTarget() != null) companion.setTarget(null);
-                if (CompanionOrders.holdsPosition(order)) {
+                if (CompanionOrders.goesHome(order)) {
+                    walkHome(companion, root(player), extraId);
+                } else if (CompanionOrders.holdsPosition(order)) {
                     companion.getNavigation().stop();
                 } else {
                     followPlayer(player, companion, player.distanceToSqr(companion), false);
@@ -1234,6 +1294,8 @@ public final class LivingBondManager {
         List<UUID> ids = companionIds(player);
         if (!ids.remove(npc.getUUID())) return;
         writeCompanionIds(root, ids);
+        root.getCompound("CompanionHome").remove(npc.getUUID().toString());
+        save(player, root);
         npc.getPersistentData().remove("LWCompanionOwner");
         npc.getNavigation().stop(); npc.setTarget(null); npc.setFlying(false); npc.setFlyingFast(false); npc.setNoGravity(false);
         if (ids.isEmpty()) {
