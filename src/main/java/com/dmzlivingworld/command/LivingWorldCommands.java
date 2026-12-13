@@ -13,6 +13,7 @@ import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.network.WorldSettingsUpdatePacket;
 import com.dmzlivingworld.world.AmbientFighterSpawner;
 import com.dmzlivingworld.world.AntagonistWorldData;
+import com.dmzlivingworld.world.CompanionOrders;
 import com.dmzlivingworld.world.DynamicEncounterManager;
 import com.dmzlivingworld.world.EncounterType;
 import com.dmzlivingworld.world.FactionEncounterManager;
@@ -361,7 +362,14 @@ public final class LivingWorldCommands {
                         .then(Commands.literal("bond")
                                 .then(Commands.literal("status").executes(ctx -> bondStatus(ctx.getSource().getPlayerOrException())))
                                 .then(Commands.literal("meditate").executes(ctx -> bondInviteMeditation(ctx.getSource().getPlayerOrException())))
-                                .then(Commands.literal("companion").executes(ctx -> bondInviteCompanion(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("companion").executes(ctx -> bondInviteCompanion(ctx.getSource().getPlayerOrException()))
+                                        .then(Commands.literal("order")
+                                                .then(Commands.literal("follow").executes(ctx -> companionOrderCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.FOLLOW)))
+                                                .then(Commands.literal("wait").executes(ctx -> companionOrderCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.WAIT))))
+                                        .then(Commands.literal("mode")
+                                                .then(Commands.literal("always").executes(ctx -> companionModeCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.MODE_ALWAYS)))
+                                                .then(Commands.literal("when_hit").executes(ctx -> companionModeCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.MODE_WHEN_HIT)))
+                                                .then(Commands.literal("stay_out").executes(ctx -> companionModeCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.MODE_STAY_OUT)))))
                                 .then(Commands.literal("clear").executes(ctx -> bondClearCompanion(ctx.getSource().getPlayerOrException()))))
                         .then(Commands.literal("world")
                                 .then(Commands.literal("earth").executes(ctx -> worldTeleport(ctx.getSource().getPlayerOrException(), FactionRealm.EARTH)))
@@ -462,6 +470,26 @@ public final class LivingWorldCommands {
                         .then(Commands.literal("settings")
                                 .executes(ctx -> openSettings(ctx.getSource().getPlayerOrException())))
         );
+    }
+
+    /** Companion order command (issue #7 P1): applies to every current companion. */
+    private static int companionOrderCommand(ServerPlayer player, String order) {
+        if (LivingBondManager.setCompanionOrder(player, order)) {
+            player.displayClientMessage(Component.literal("Companion order: " + order), true);
+            return 1;
+        }
+        player.displayClientMessage(Component.literal("You have no companion to order."), true);
+        return 0;
+    }
+
+    /** Companion fight-mode command (issue #7 P1): gates the defense response. */
+    private static int companionModeCommand(ServerPlayer player, String mode) {
+        if (LivingBondManager.setCompanionFightMode(player, mode)) {
+            player.displayClientMessage(Component.literal("Companion fight mode: " + mode), true);
+            return 1;
+        }
+        player.displayClientMessage(Component.literal("You have no companion to set a mode for."), true);
+        return 0;
     }
 
     private static int acceptGodRitual(ServerPlayer player, String ownerText) {
