@@ -58,7 +58,20 @@ jobs:
           # the || github.token fallback covers repos where the PAT is absent.
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
-        run: ./gradlew clean assemble --no-build-cache --no-daemon --stacktrace
+        # --no-build-cache forces javac to run: a FROM-CACHE compileJava runs no
+        # compiler and CodeQL fails with "no source code seen during build".
+        # cursemaven intermittently answers 403 to runner IPs (observed
+        # 2026-12-13) and this job was the only one to hit it - bounded
+        # retries with backoff absorb that.
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew clean assemble --no-build-cache --no-daemon --stacktrace; then
+              exit 0
+            fi
+            echo "::warning::extraction build failed (attempt $attempt)"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4
