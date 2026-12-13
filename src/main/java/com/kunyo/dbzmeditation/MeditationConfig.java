@@ -65,6 +65,7 @@ public final class MeditationConfig {
         public final ForgeConfigSpec.DoubleValue ultraInstinctPerMinute;
 
         public final ForgeConfigSpec.DoubleValue levitationHeight;
+        public final ForgeConfigSpec.IntValue levitationSkillLevel;
         public final ForgeConfigSpec.BooleanValue particles;
         public final ForgeConfigSpec.IntValue particleDensityPercent;
         public final ForgeConfigSpec.BooleanValue milestoneSounds;
@@ -159,6 +160,8 @@ public final class MeditationConfig {
             builder.push("serverVisuals");
             levitationHeight = builder.comment("Maximum levitation height between Deep and Transcendent.")
                     .defineInRange("levitationHeight", 0.35D, 0.0D, 2.0D);
+            levitationSkillLevel = builder.comment("Meditation skill level needed to float. 0 = everyone.")
+                    .defineInRange("levitationSkillLevel", 2, 0, 100);
             particles = builder.comment("Allow meditation particle effects to be emitted by the server.")
                     .define("particles", true);
             particleDensityPercent = builder.comment("Server particle density percentage. 100 = normal; lower values reduce visual/network load.")
