@@ -748,7 +748,8 @@ public final class FactionDossierScreen extends Screen implements LivingWorldScr
                                 LWNetwork.requestFactionAction(action.substring("request_".length()), slot);
                                 return true;
                             }
-                            if ("companion_recall".equals(action) || "meditation_invite".equals(action) || "people_sort".equals(action)) {
+                            if ("companion_recall".equals(action) || "meditation_invite".equals(action) || "people_sort".equals(action)
+                                    || action.startsWith("companion_order_") || action.startsWith("companion_mode_")) {
                                 LWNetwork.peopleMemoryAction(action, null);
                                 return true;
                             }
@@ -810,6 +811,10 @@ public final class FactionDossierScreen extends Screen implements LivingWorldScr
             String action = raw.substring(8, end);
             if ("recall".equals(action)) return "companion_recall";
             if ("end".equals(action)) return "companion_end";
+        }
+        if (raw.startsWith("@companion:") && end > 11) {
+            String action = raw.substring(11, end);
+            if (action.startsWith("order_") || action.startsWith("mode_")) return "companion_" + action;
         }
         if (raw.startsWith("@godritual:") && end > 11) return "god_ritual:" + raw.substring(11, end);
         if (raw.startsWith("@meditation:") && end > 12) {

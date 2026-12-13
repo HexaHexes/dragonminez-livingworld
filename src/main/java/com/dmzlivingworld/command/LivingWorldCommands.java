@@ -473,7 +473,7 @@ public final class LivingWorldCommands {
     }
 
     /** Companion order command (issue #7 P1): applies to every current companion. */
-    private static int companionOrderCommand(ServerPlayer player, String order) {
+    public static int companionOrderCommand(ServerPlayer player, String order) {
         if (LivingBondManager.setCompanionOrder(player, order)) {
             player.displayClientMessage(Component.literal("Companion order: " + order), true);
             return 1;
@@ -483,7 +483,7 @@ public final class LivingWorldCommands {
     }
 
     /** Companion fight-mode command (issue #7 P1): gates the defense response. */
-    private static int companionModeCommand(ServerPlayer player, String mode) {
+    public static int companionModeCommand(ServerPlayer player, String mode) {
         if (LivingBondManager.setCompanionFightMode(player, mode)) {
             player.displayClientMessage(Component.literal("Companion fight mode: " + mode), true);
             return 1;
@@ -909,6 +909,7 @@ public final class LivingWorldCommands {
             lines.add(". " + dossierText("travel.regroup_hint", "If they fall behind, change dimensions, or their chunk unloads, Living World attempts to regroup them automatically."));
             lines.add("@travel:recall|" + dossierText("travel.regroup", "Regroup companion"));
             lines.add("@travel:end|" + dossierText("travel.end", "End travel"));
+            lines.add("@companion:order_follow|" + dossierText("travel.order_follow", "Order: follow"));             lines.add("@companion:order_wait|" + dossierText("travel.order_wait", "Order: wait here"));             lines.add("@companion:order_home|" + dossierText("travel.order_home", "Order: go home"));             lines.add("@companion:mode_always|" + dossierText("travel.mode_always", "Defend: always"));             lines.add("@companion:mode_when_hit|" + dossierText("travel.mode_when_hit", "Defend: when hit"));             lines.add("@companion:mode_stay_out|" + dossierText("travel.mode_stay_out", "Defend: never"));
             UUID ritualCompanion = LivingBondManager.companionId(player);
             if (ritualCompanion != null) lines.add("@godritual:" + ritualCompanion + "|" + dossierText("travel.god_ritual", "Initiate God Ritual"));
         }

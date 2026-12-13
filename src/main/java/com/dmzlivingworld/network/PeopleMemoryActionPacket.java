@@ -1,5 +1,7 @@
 package com.dmzlivingworld.network;
 
+import com.dmzlivingworld.command.LivingWorldCommands;
+import com.dmzlivingworld.world.CompanionOrders;
 import com.dmzlivingworld.world.FighterMemoryManager;
 import com.dmzlivingworld.world.LivingBondManager;
 import java.util.UUID;
@@ -37,6 +39,12 @@ public final class PeopleMemoryActionPacket {
                 case "fallen" -> FighterMemoryManager.clearFallenView(player);
                 case "companion_recall" -> LivingBondManager.regroupCompanion(player);
                 case "companion_end" -> LivingBondManager.clearCompanion(player);
+                case "companion_order_follow" -> LivingWorldCommands.companionOrderCommand(player, CompanionOrders.FOLLOW);
+                case "companion_order_wait" -> LivingWorldCommands.companionOrderCommand(player, CompanionOrders.WAIT);
+                case "companion_order_home" -> LivingWorldCommands.companionOrderCommand(player, CompanionOrders.HOME);
+                case "companion_mode_always" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_ALWAYS);
+                case "companion_mode_when_hit" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_WHEN_HIT);
+                case "companion_mode_stay_out" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_STAY_OUT);
                 case "meditation_invite" -> LivingBondManager.inviteNearestMeditationFriend(player);
                 case "people_sort" -> FighterMemoryManager.cyclePeopleSort(player);
                 default -> { }

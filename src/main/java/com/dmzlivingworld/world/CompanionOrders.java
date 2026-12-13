@@ -10,6 +10,7 @@ public final class CompanionOrders {
 
     public static final String FOLLOW = "follow";
     public static final String WAIT = "wait";
+    public static final String HOME = "home";
     public static final String MODE_ALWAYS = "always";
     public static final String MODE_WHEN_HIT = "when_hit";
     public static final String MODE_STAY_OUT = "stay_out";
@@ -19,7 +20,10 @@ public final class CompanionOrders {
 
     /** Normalizes a stored order; anything unknown rides as follow. */
     public static String order(String stored) {
-        return WAIT.equals(stored) ? WAIT : FOLLOW;
+        if (WAIT.equals(stored) || HOME.equals(stored)) {
+            return stored;
+        }
+        return FOLLOW;
     }
 
     /** Normalizes a stored fight mode; anything unknown rides as always. */
@@ -30,9 +34,15 @@ public final class CompanionOrders {
         return MODE_ALWAYS;
     }
 
-    /** A waiting companion holds position instead of travelling. */
+    /** A waiting or homing companion holds position instead of travelling. */
     public static boolean holdsPosition(String order) {
-        return WAIT.equals(order(order));
+        String normalized = order(order);
+        return WAIT.equals(normalized) || HOME.equals(normalized);
+    }
+
+    /** A homing companion walks back to its recorded home first. */
+    public static boolean goesHome(String order) {
+        return HOME.equals(order(order));
     }
 
     /**

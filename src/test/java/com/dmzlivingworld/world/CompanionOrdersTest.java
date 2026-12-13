@@ -20,6 +20,16 @@ class CompanionOrdersTest {
     }
 
     @Test
+    void homeHoldsAndNavigates() {
+        assertEquals(CompanionOrders.HOME, CompanionOrders.order("home"));
+        assertTrue(CompanionOrders.holdsPosition("home"));
+        assertTrue(CompanionOrders.goesHome("home"));
+        assertFalse(CompanionOrders.goesHome("wait"));
+        assertFalse(CompanionOrders.goesHome("follow"));
+        assertEquals(CompanionOrders.FOLLOW, CompanionOrders.order("somewhere"));
+    }
+
+    @Test
     void unknownModesRideAsAlways() {
         assertEquals(CompanionOrders.MODE_ALWAYS, CompanionOrders.mode(null));
         assertEquals(CompanionOrders.MODE_ALWAYS, CompanionOrders.mode("bogus"));
