@@ -53,7 +53,10 @@ public final class FighterWishIntegration {
         Map<String, List<Wish>> updated = new LinkedHashMap<>();
         DragonWishRegistry.getServerWishes().forEach((dragon, wishes) -> {
             List<Wish> clean = new ArrayList<>();
-            for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish)) clean.add(wish);
+            // DMZ's native revive wish retires here (issue #2): LW's CHOICE
+            // wish is the single revive entry, and Sparking's reviveListed
+            // mixin accepts it for the resident-persistence rule.
+            for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish) && !(wish instanceof com.dragonminez.common.wish.wishes.ReviveWish)) clean.add(wish);
             if (supportsLivingWorldWishes(dragon)) append(clean, server, isPorunga(dragon));
             updated.put(dragon, List.copyOf(clean));
         });
@@ -86,11 +89,13 @@ public final class FighterWishIntegration {
 
     private static void append(List<Wish> wishes, MinecraftServer server, boolean porunga) {
         wishes.add(new ClearWantedWish());
+        // One choice wish, always listed (issue #2): resident persistence
+        // keys to a revive wish being listed; the grant mints the kept
+        // credit and opens the merged offer list.
+        wishes.add(new FighterRevivalWish(LWLang.speechKey("wish.revive_choice", "Revive a Fallen NPC"),
+                "Choose a fallen fighter or resident and spend a kept wish on them.",
+                null, "CHOICE", porunga ? "porunga" : "shenron"));
         List<FighterAfterlifeManager.DeadFighter> dead = FighterAfterlifeManager.deadFighters(server.overworld());
-        for (FighterAfterlifeManager.DeadFighter fighter : dead) {
-            wishes.add(new FighterRevivalWish(LWLang.speechKey("wish.revive_fighter", "Revive a Fighter ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â %s", fighter.name()),
-                    "Bring " + fighter.name() + " back to the living world.", fighter.id(), "ONE"));
-        }
         // Porunga can grant several wishes, but Living World only exposes its
         // individual fighter revivals there. Collective revivals are Shenron-only.
         if (porunga) return;
