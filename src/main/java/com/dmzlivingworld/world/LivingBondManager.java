@@ -1174,12 +1174,13 @@ public final class LivingBondManager {
         }
         int relationship = npc.isRememberedFor(player) ? npc.getMemoryRelationship() : Integer.MIN_VALUE;
         boolean factionFriend = npc.isFactionMember() && FactionManager.getReputation(player, npc.getFactionId()) >= FactionManager.FRIENDLY_REP;
-        if (relationship < 15 && !factionFriend) {
+        int required = LivingWorldConfig.companionRecruitScore();
+        if (relationship < required && !factionFriend) {
             npc.speakKey("dialogue.bond.travel.not_close", 82);
             return false;
         }
         // Familiar fighters are willing sometimes; established friends generally say yes unless busy.
-        if (relationship >= 15 && relationship < 35) {
+        if (relationship >= required && relationship < 35) {
             float accept = switch (npc.getPersonality()) {
                 case HEROIC -> 0.78F;
                 case CALM -> 0.68F;
