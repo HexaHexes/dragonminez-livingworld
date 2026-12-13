@@ -2383,6 +2383,7 @@
     "dmzlivingworld.value.empty":  "(empty)",
     "dmzlivingworld.value.speech.chat_only":  "Chat only",
     "dmzlivingworld.value.speech.chat_overhead":  "Chat + overhead",
+  "dmzlivingworld.value.speech.overhead":  "Overhead only",
     "dmzlivingworld.value.activity.off":  "Off",
     "dmzlivingworld.value.activity.low":  "Low",
     "dmzlivingworld.value.activity.normal":  "Normal",
