@@ -3,6 +3,9 @@
 build/
 out/
 
+# Eclipse
+bin/
+
 # IntelliJ IDEA
 .idea/
 *.iml
