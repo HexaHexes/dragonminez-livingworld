@@ -31,6 +31,7 @@ public final class MeditationConfig {
         public final ForgeConfigSpec.IntValue sessionRewardMinutes;
         public final ForgeConfigSpec.IntValue sessionCooldownMinutes;
         public final ForgeConfigSpec.IntValue rewardDayTicks;
+        public final ForgeConfigSpec.IntValue placeBonusPercent;
         public final ForgeConfigSpec.IntValue focusedSeconds;
         public final ForgeConfigSpec.IntValue centeredSeconds;
         public final ForgeConfigSpec.IntValue deepSeconds;
@@ -89,6 +90,8 @@ public final class MeditationConfig {
                     .defineInRange("sessionCooldownMinutes", 5, 0, 1440);
             rewardDayTicks = builder.comment("Length of a reward day in ticks (24000 = one Minecraft day).")
                     .defineInRange("rewardDayTicks", 24000, 1200, 720000);
+            placeBonusPercent = builder.comment("Extra TP, form mastery and breakthrough points in percent at Kami's Lookout and on Other World, the Sacred Kai Planet, Beerus' planet and Sacred World U10. 0 = none.")
+                    .defineInRange("placeBonusPercent", 25, 0, 300);
             focusedSeconds = builder.comment("Seconds required to reach Focused.")
                     .defineInRange("focusedSeconds", 60, 5, 3600);
             centeredSeconds = builder.comment("Seconds required to reach Centered. Keep this above Focused for natural progression.")
