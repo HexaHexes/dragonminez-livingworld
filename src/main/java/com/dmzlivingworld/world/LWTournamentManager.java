@@ -1,5 +1,6 @@
 package com.dmzlivingworld.world;
 
+import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
@@ -11,10 +12,15 @@ import com.dmzlivingworld.world.LWTournamentData.Phase;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Living World's tournament core (issue #14 A1): signup brackets whose
@@ -27,7 +33,12 @@ import net.minecraft.world.entity.Entity;
  * <p>Restart safety is the parity bar: all state lives in
  * {@link LWTournamentData}; a restart mid-round resumes with fresh spawn
  * attempts because a pairing whose spar vanished resets to WAITING.</p>
+ *
+ * <p>Venue (issue #14 A2): each side's ring anchors where its spar started -
+ * ring-out loses the pairing, and live rings reject block breaks, builds, and
+ * fighter ki (event-scoped subscribers below; no tick handler).</p>
  */
+@Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LWTournamentManager {
 
     /** One side's window: spawn retries plus a spar that itself caps at 3 minutes. */
@@ -269,6 +280,7 @@ public final class LWTournamentManager {
             if (SparManager.request(player, fighter)) {
                 setFighter(pairing, sideA, fighter.getUUID());
                 setSide(pairing, sideA, LWTournamentData.SIDE_SPARING, 0L);
+                recordRing(pairing, sideA, player);
                 data.setDirty();
             } else {
                 fighter.discard();
@@ -280,6 +292,14 @@ public final class LWTournamentManager {
         // SPARING: the match must stay live, or this side forfeits its window.
         AmbientFighterEntity fighter = find(server, sideA ? pairing.aFighter : pairing.bFighter);
         if (fighter == null || !fighter.isAlive()) {
+            setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
+            data.setDirty();
+            return;
+        }
+        if (LivingWorldConfig.tournamentRingOut()
+                && outsideRing(pairing, sideA, sideA ? player : fighter)) {
+            String who = sideA ? player.getGameProfile().getName() : fighter.getFighterName();
+            broadcast(server, who + " left the ring.");
             setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
             data.setDirty();
             return;
@@ -417,6 +437,81 @@ public final class LWTournamentManager {
     }
 
     // --------------------------------------------------------------- helpers
+
+    /** Anchors this side's ring where its spar started (issue #14 A2). */
+    private static void recordRing(Pairing pairing, boolean sideA, ServerPlayer player) {
+        String dim = player.level().dimension().location().toString();
+        if (sideA) {
+            if (pairing.aRingDim.isEmpty()) {
+                pairing.aRingDim = dim;
+                pairing.aRingX = player.getBlockX();
+                pairing.aRingY = player.getBlockY();
+                pairing.aRingZ = player.getBlockZ();
+            }
+        } else if (pairing.bRingDim.isEmpty()) {
+            pairing.bRingDim = dim;
+            pairing.bRingX = player.getBlockX();
+            pairing.bRingY = player.getBlockY();
+            pairing.bRingZ = player.getBlockZ();
+        }
+    }
+
+    private static boolean outsideRing(Pairing pairing, boolean sideA, Entity subject) {
+        String dim = sideA ? pairing.aRingDim : pairing.bRingDim;
+        if (dim.isEmpty()) return false;
+        if (!subject.level().dimension().location().toString().equals(dim)) return true;
+        double cx = (sideA ? pairing.aRingX : pairing.bRingX) + 0.5D;
+        double cy = (sideA ? pairing.aRingY : pairing.bRingY);
+        double cz = (sideA ? pairing.aRingZ : pairing.bRingZ) + 0.5D;
+        double dx = subject.getX() - cx;
+        double dy = subject.getY() - cy;
+        double dz = subject.getZ() - cz;
+        double radius = LivingWorldConfig.tournamentRingRadius();
+        return dx * dx + dy * dy + dz * dz > radius * radius;
+    }
+
+    /** True while a live pairing's ring covers the position (issue #14 A2). */
+    public static boolean isInsideActiveRing(ServerLevel level, BlockPos pos) {
+        if (level == null || pos == null) return false;
+        LWTournamentData data = LWTournamentData.of(level.getServer().overworld());
+        if (data.phase != Phase.RUNNING || data.pairings.isEmpty()) return false;
+        String dim = level.dimension().location().toString();
+        double radius = LivingWorldConfig.tournamentRingRadius();
+        for (Pairing pairing : data.pairings) {
+            if (insideRing(pairing.aRingDim, pairing.aRingX, pairing.aRingY, pairing.aRingZ,
+                    dim, pos, radius)
+                    || insideRing(pairing.bRingDim, pairing.bRingX, pairing.bRingY,
+                    pairing.bRingZ, dim, pos, radius)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean insideRing(String ringDim, int x, int y, int z, String dim,
+            BlockPos pos, double radius) {
+        if (ringDim.isEmpty() || !ringDim.equals(dim)) return false;
+        double dx = pos.getX() + 0.5D - x;
+        double dy = pos.getY() + 0.5D - y;
+        double dz = pos.getZ() + 0.5D - z;
+        return dx * dx + dy * dy + dz * dz <= radius * radius;
+    }
+
+    /** Arena protection: no breaking blocks inside a live ring. */
+    @SubscribeEvent
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (!LivingWorldConfig.tournamentRingProtection()) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (isInsideActiveRing(level, event.getPos())) event.setCanceled(true);
+    }
+
+    /** Arena protection: no building inside a live ring. */
+    @SubscribeEvent
+    public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!LivingWorldConfig.tournamentRingProtection()) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (isInsideActiveRing(level, event.getPos())) event.setCanceled(true);
+    }
 
     private static LWTournamentData data(ServerPlayer player) {
         return LWTournamentData.of(player.serverLevel());

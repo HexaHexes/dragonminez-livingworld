@@ -50,6 +50,15 @@ public final class LWTournamentData extends SavedData {
         public long startedAt;
         public long aNext;
         public long bNext;
+        /** Per-side ring: where that side's spar started (issue #14 A2). Empty dim = unset. */
+        public String aRingDim = "";
+        public int aRingX;
+        public int aRingY;
+        public int aRingZ;
+        public String bRingDim = "";
+        public int bRingX;
+        public int bRingY;
+        public int bRingZ;
 
         public Pairing(UUID aId, UUID bId, long now) {
             this.aId = aId;
@@ -109,6 +118,14 @@ public final class LWTournamentData extends SavedData {
             pairing.bWonAt = entry.getLong("bWonAt");
             pairing.aNext = entry.getLong("aNext");
             pairing.bNext = entry.getLong("bNext");
+            pairing.aRingDim = entry.getString("aRingDim");
+            pairing.aRingX = entry.getInt("aRingX");
+            pairing.aRingY = entry.getInt("aRingY");
+            pairing.aRingZ = entry.getInt("aRingZ");
+            pairing.bRingDim = entry.getString("bRingDim");
+            pairing.bRingX = entry.getInt("bRingX");
+            pairing.bRingY = entry.getInt("bRingY");
+            pairing.bRingZ = entry.getInt("bRingZ");
             data.pairings.add(pairing);
         }
         return data;
@@ -146,6 +163,14 @@ public final class LWTournamentData extends SavedData {
             entry.putLong("startedAt", pairing.startedAt);
             entry.putLong("aNext", pairing.aNext);
             entry.putLong("bNext", pairing.bNext);
+            entry.putString("aRingDim", pairing.aRingDim);
+            entry.putInt("aRingX", pairing.aRingX);
+            entry.putInt("aRingY", pairing.aRingY);
+            entry.putInt("aRingZ", pairing.aRingZ);
+            entry.putString("bRingDim", pairing.bRingDim);
+            entry.putInt("bRingX", pairing.bRingX);
+            entry.putInt("bRingY", pairing.bRingY);
+            entry.putInt("bRingZ", pairing.bRingZ);
             pairingList.add(entry);
         }
         tag.put("pairings", pairingList);

@@ -88,6 +88,12 @@ public final class KiSafetyManager {
             }
         }
 
+        // Venue rule (issue #14 A2): explosions spare live tournament rings,
+        // whatever set them off (ki impact, TNT, a stray creeper).
+        if (LivingWorldConfig.tournamentRingProtection()) {
+            event.getAffectedBlocks().removeIf(pos -> LWTournamentManager.isInsideActiveRing(level, pos));
+        }
+
         // Any blocks still in Forge's final affected list are about to be destroyed. Forget
         // tracked placements even for TNT/creepers so stale coordinates do not become immortal.
         PlayerPlacedBlockData placed = PlayerPlacedBlockData.get(level);
@@ -134,7 +140,16 @@ public final class KiSafetyManager {
 
     /** Called by the DMZ projectile mixin before DMZ decides whether one block may be destroyed. */
     public static boolean shouldProtectBlock(AbstractKiProjectile projectile, BlockPos pos) {
-        if (projectile == null || pos == null || !markAndCheckLivingWorldOwned(projectile)) return false;
+        if (projectile == null || pos == null) return false;
+        // Venue rule (issue #14 A2): live tournament rings reject every ki source,
+        // native and LW-owned alike - the one deliberate carve-out from this
+        // class's "player-fired ki is untouched" charter, behind its own switch.
+        if (LivingWorldConfig.tournamentRingProtection()
+                && projectile.level() instanceof ServerLevel level
+                && LWTournamentManager.isInsideActiveRing(level, pos)) {
+            return true;
+        }
+        if (!markAndCheckLivingWorldOwned(projectile)) return false;
         int mode = LivingWorldConfig.npcKiMode();
         if (mode == 1 || mode == 2) return true;
         if (mode != 3 || projectile instanceof KiLaserEntity || !(projectile.level() instanceof ServerLevel level)) return false;
