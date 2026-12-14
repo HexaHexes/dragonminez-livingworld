@@ -1,0 +1,521 @@
+package com.dmzlivingworld.world;
+
+import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.entity.FighterAlignment;
+import com.dmzlivingworld.entity.FighterPersonality;
+import com.dmzlivingworld.entity.FighterRank;
+import com.dmzlivingworld.world.LWTournamentData.Entrant;
+import com.dmzlivingworld.world.LWTournamentData.Pairing;
+import com.dmzlivingworld.world.LWTournamentData.Phase;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * Living World's tournament core (issue #14 A1): signup brackets whose
+ * pairings race identical round fighters through the existing sanctioned
+ * spar funnel - first win takes the pairing, the slower side is out, odd
+ * fields get a bye. Mechanics parity with Sparking's brackets on LW's own
+ * rails: no new tick handler (rides {@link SparManager}'s), no terrain
+ * building, presentation is chat.
+ *
+ * <p>Restart safety is the parity bar: all state lives in
+ * {@link LWTournamentData}; a restart mid-round resumes with fresh spawn
+ * attempts because a pairing whose spar vanished resets to WAITING.</p>
+ */
+public final class LWTournamentManager {
+
+    /** One side's window: spawn retries plus a spar that itself caps at 3 minutes. */
+    private static final long SIDE_TIMEOUT = 10L * 60L * 20L;
+    private static final long SPAWN_RETRY = 20L * 20L;
+    private static long lastTick;
+
+    private LWTournamentManager() {
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    public static int open(ServerPlayer player, int size) {
+        if (!LivingWorldConfig.tournamentEnabled()) {
+            message(player, "The tournament system is disabled (tournamentEnabled = false).", ChatFormatting.RED);
+            return 0;
+        }
+        LWTournamentData data = data(player);
+        if (data.phase == Phase.SIGNUP || data.phase == Phase.RUNNING) {
+            message(player, "A tournament is already " + phaseWord(data.phase)
+                    + "; finish or abort it first.", ChatFormatting.RED);
+            return 0;
+        }
+        int target = Integer.highestOneBit(Math.max(2, Math.min(16, size)));
+        data.reset();
+        data.phase = Phase.SIGNUP;
+        data.hostId = player.getUUID();
+        data.hostName = player.getGameProfile().getName();
+        data.targetSize = target;
+        data.setDirty();
+        broadcast(player.getServer(), "Tournament signup open by " + data.hostName
+                + " (field of " + target + "). Enter with: /livingworld tournament enter");
+        return 1;
+    }
+
+    public static int enter(ServerPlayer player) {
+        LWTournamentData data = data(player);
+        if (data.phase != Phase.SIGNUP) {
+            message(player, "Signup is not open right now.", ChatFormatting.RED);
+            return 0;
+        }
+        if (data.entrant(player.getUUID()) != null) {
+            message(player, "You are already in this tournament.", ChatFormatting.GRAY);
+            return 0;
+        }
+        if (data.entrants.size() >= data.targetSize) {
+            message(player, "The field is full.", ChatFormatting.RED);
+            return 0;
+        }
+        data.entrants.add(new Entrant(player.getUUID(), player.getGameProfile().getName()));
+        data.setDirty();
+        message(player, "You entered the tournament (" + data.entrants.size()
+                + "/" + data.targetSize + ").", ChatFormatting.GREEN);
+        if (data.entrants.size() == data.targetSize) {
+            broadcast(player.getServer(), "The field is full. Host "
+                    + data.hostName + " may begin: /livingworld tournament begin");
+        }
+        return 1;
+    }
+
+    public static int leave(ServerPlayer player) {
+        LWTournamentData data = data(player);
+        Entrant entrant = data.entrant(player.getUUID());
+        if (entrant == null) {
+            message(player, "You are not in a tournament.", ChatFormatting.GRAY);
+            return 0;
+        }
+        if (data.phase == Phase.SIGNUP) {
+            data.entrants.remove(entrant);
+            data.setDirty();
+            message(player, "You left the signup.", ChatFormatting.GRAY);
+            return 1;
+        }
+        if (data.phase == Phase.RUNNING) {
+            Pairing pairing = pairingFor(data, player.getUUID());
+            if (pairing != null) {
+                // Mark this side out first so resolveReadyPairings can hand the
+                // round to the opponent instead of waiting on a fighter gone with them.
+                setSide(pairing, pairing.onSide(player.getUUID()),
+                        LWTournamentData.SIDE_OUT, player.serverLevel().getGameTime());
+            }
+            eliminate(player.getServer(), data, entrant, "withdrew");
+            resolveReadyPairings(player.getServer(), data);
+            return 1;
+        }
+        message(player, "Nothing to leave.", ChatFormatting.GRAY);
+        return 0;
+    }
+
+    public static int begin(ServerPlayer player) {
+        LWTournamentData data = data(player);
+        if (data.phase != Phase.SIGNUP) {
+            message(player, "No signup is open.", ChatFormatting.RED);
+            return 0;
+        }
+        if (data.hostId != null && !data.hostId.equals(player.getUUID())
+                && !player.hasPermissions(2)) {
+            message(player, "Only the host (" + data.hostName + ") or an operator may begin.",
+                    ChatFormatting.RED);
+            return 0;
+        }
+        List<Entrant> entrants = data.entrants;
+        if (entrants.size() < 2) {
+            message(player, "At least two entrants are needed.", ChatFormatting.RED);
+            return 0;
+        }
+        shuffle(entrants, player);
+        data.phase = Phase.RUNNING;
+        data.round = 1;
+        data.setDirty();
+        startRound(player.getServer(), data);
+        return 1;
+    }
+
+    public static int status(ServerPlayer player) {
+        LWTournamentData data = data(player);
+        if (data.phase == Phase.NONE) {
+            message(player, "No tournament has been held. Start one with:"
+                    + " /livingworld tournament open <2-16>.", ChatFormatting.GRAY);
+            return 0;
+        }
+        StringBuilder line = new StringBuilder("Tournament " + phaseWord(data.phase));
+        if (data.phase != Phase.NONE) {
+            line.append(", host ").append(data.hostName);
+        }
+        if (data.phase == Phase.SIGNUP) {
+            line.append(", entrants ").append(data.entrants.size())
+                    .append("/").append(data.targetSize);
+        }
+        if (data.phase == Phase.RUNNING) {
+            line.append(", round ").append(data.round)
+                    .append(", survivors ").append(data.alive().size())
+                    .append(", live pairings ").append(data.pairings.size());
+        }
+        if (data.phase == Phase.DONE) {
+            line.append(", winner ").append(data.winnerName);
+        }
+        message(player, line.toString(), ChatFormatting.AQUA);
+        return 1;
+    }
+
+    public static int abort(ServerPlayer player) {
+        LWTournamentData data = data(player);
+        if (data.phase != Phase.SIGNUP && data.phase != Phase.RUNNING) {
+            message(player, "No tournament is running.", ChatFormatting.GRAY);
+            return 0;
+        }
+        if (data.hostId != null && !data.hostId.equals(player.getUUID())
+                && !player.hasPermissions(2)) {
+            message(player, "Only the host or an operator may abort.", ChatFormatting.RED);
+            return 0;
+        }
+        discardTournamentFighters(player.getServer(), data);
+        data.reset();
+        data.setDirty();
+        broadcast(player.getServer(), "Tournament aborted by "
+                + player.getGameProfile().getName() + ".");
+        return 1;
+    }
+
+    // ----------------------------------------------------------- lifecycle
+
+    /** Rides SparManager's tick (no new global handler - census gate #3). */
+    public static void tick(MinecraftServer server) {
+        if (server == null) return;
+        LWTournamentData data = LWTournamentData.of(server.overworld());
+        if (data.phase != Phase.RUNNING) return;
+        long now = server.overworld().getGameTime();
+        if (now == lastTick) return;
+        lastTick = now;
+        for (Pairing pairing : List.copyOf(data.pairings)) {
+            tickSide(server, data, pairing, true, now);
+            tickSide(server, data, pairing, false, now);
+        }
+        resolveReadyPairings(server, data);
+    }
+
+    /** Every sanctioned spar outcome funnels through SparManager.end. */
+    public static void onSparEnd(MinecraftServer server, UUID playerId, boolean playerWon,
+            boolean decisive) {
+        if (server == null || playerId == null) return;
+        LWTournamentData data = LWTournamentData.of(server.overworld());
+        if (data.phase != Phase.RUNNING) return;
+        Pairing pairing = pairingFor(data, playerId);
+        if (pairing == null) return;
+        boolean sideA = pairing.onSide(playerId);
+        int state = sideA ? pairing.aState : pairing.bState;
+        if (state != LWTournamentData.SIDE_SPARING) return;
+        long now = server.overworld().getGameTime();
+        if (!decisive) {
+            // A draw or safety-limit end restarts this side with a fresh fighter.
+            setSide(pairing, sideA, LWTournamentData.SIDE_WAITING, 0L);
+            if (sideA) {
+                pairing.aFighter = null;
+                pairing.aNext = now + SPAWN_RETRY;
+            } else {
+                pairing.bFighter = null;
+                pairing.bNext = now + SPAWN_RETRY;
+            }
+        } else if (playerWon) {
+            setSide(pairing, sideA, LWTournamentData.SIDE_WON, now);
+        } else {
+            setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
+        }
+        data.setDirty();
+        resolveReadyPairings(server, data);
+    }
+
+    // ------------------------------------------------------------- internals
+
+    private static void tickSide(MinecraftServer server, LWTournamentData data,
+            Pairing pairing, boolean sideA, long now) {
+        UUID entrantId = sideA ? pairing.aId : pairing.bId;
+        int state = sideA ? pairing.aState : pairing.bState;
+        long next = sideA ? pairing.aNext : pairing.bNext;
+        if (state == LWTournamentData.SIDE_WON || state == LWTournamentData.SIDE_OUT) return;
+        ServerPlayer player = server.getPlayerList().getPlayer(entrantId);
+        if (player == null) {
+            setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
+            data.setDirty();
+            return;
+        }
+        if (state == LWTournamentData.SIDE_WAITING) {
+            if (now < next) return;
+            if (SparManager.isPlayerInSpar(player)) {
+                // Some other spar owns them; try again shortly.
+                setNext(pairing, sideA, now + SPAWN_RETRY);
+                data.setDirty();
+                return;
+            }
+            AmbientFighterEntity fighter = AmbientFighterSpawner.spawnAroundAnchor(player,
+                    player.blockPosition(), FighterAlignment.NEUTRAL, roundRank(data.round),
+                    FighterPersonality.PROUD, 3, 8);
+            if (fighter == null) {
+                setNext(pairing, sideA, now + SPAWN_RETRY);
+                data.setDirty();
+                return;
+            }
+            if (SparManager.request(player, fighter)) {
+                setFighter(pairing, sideA, fighter.getUUID());
+                setSide(pairing, sideA, LWTournamentData.SIDE_SPARING, 0L);
+                data.setDirty();
+            } else {
+                fighter.discard();
+                setNext(pairing, sideA, now + SPAWN_RETRY);
+                data.setDirty();
+            }
+            return;
+        }
+        // SPARING: the match must stay live, or this side forfeits its window.
+        AmbientFighterEntity fighter = find(server, sideA ? pairing.aFighter : pairing.bFighter);
+        if (fighter == null || !fighter.isAlive()) {
+            setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
+            data.setDirty();
+            return;
+        }
+        if (now - pairing.startedAt > SIDE_TIMEOUT) {
+            setSide(pairing, sideA, LWTournamentData.SIDE_OUT, now);
+            data.setDirty();
+        }
+    }
+
+    /**
+     * A pairing resolves when both sides have spoken: the earlier win takes
+     * it, a side that fell out hands the round to the other, and two outs
+     * (a double timeout) replay with a fresh window.
+     */
+    private static void resolveReadyPairings(MinecraftServer server, LWTournamentData data) {
+        if (data.phase != Phase.RUNNING) return;
+        long now = server.overworld().getGameTime();
+        for (Pairing pairing : List.copyOf(data.pairings)) {
+            boolean aDone = pairing.aState == LWTournamentData.SIDE_WON
+                    || pairing.aState == LWTournamentData.SIDE_OUT;
+            boolean bDone = pairing.bState == LWTournamentData.SIDE_WON
+                    || pairing.bState == LWTournamentData.SIDE_OUT;
+            // One side fell: the other takes the pairing whether it was still
+            // waiting for its fighter or mid-spar - the fight is moot now.
+            if (pairing.aState == LWTournamentData.SIDE_OUT
+                    && (pairing.bState == LWTournamentData.SIDE_SPARING
+                    || pairing.bState == LWTournamentData.SIDE_WAITING)) {
+                pairing.bState = LWTournamentData.SIDE_WON;
+                pairing.bWonAt = now;
+                bDone = true;
+            }
+            if (pairing.bState == LWTournamentData.SIDE_OUT
+                    && (pairing.aState == LWTournamentData.SIDE_SPARING
+                    || pairing.aState == LWTournamentData.SIDE_WAITING)) {
+                pairing.aState = LWTournamentData.SIDE_WON;
+                pairing.aWonAt = now;
+                aDone = true;
+            }
+            if (!aDone || !bDone) continue;
+            if (pairing.aState == LWTournamentData.SIDE_OUT
+                    && pairing.bState == LWTournamentData.SIDE_OUT) {
+                // Both timed out together: replay, new window, fresh spawns.
+                pairing.aState = LWTournamentData.SIDE_WAITING;
+                pairing.bState = LWTournamentData.SIDE_WAITING;
+                pairing.aFighter = null;
+                pairing.bFighter = null;
+                pairing.startedAt = now;
+                pairing.aNext = now;
+                pairing.bNext = now;
+                data.setDirty();
+                continue;
+            }
+            UUID winnerId = pairing.aState == LWTournamentData.SIDE_WON
+                    && (pairing.bState != LWTournamentData.SIDE_WON
+                    || pairing.aWonAt <= pairing.bWonAt)
+                    ? pairing.aId : pairing.bId;
+            UUID loserId = winnerId.equals(pairing.aId) ? pairing.bId : pairing.aId;
+            discardPairingFighters(server, pairing);
+            data.pairings.remove(pairing);
+            Entrant loser = data.entrant(loserId);
+            if (loser != null && !loser.eliminated) {
+                eliminate(server, data, loser, "lost the pairing");
+            }
+            Entrant winner = data.entrant(winnerId);
+            if (winner != null) {
+                message(server, winner.name + " takes the round "
+                        + data.round + " pairing.", ChatFormatting.GOLD);
+            }
+            data.setDirty();
+        }
+        checkRoundEnd(server, data);
+    }
+
+    private static void checkRoundEnd(MinecraftServer server, LWTournamentData data) {
+        if (data.phase != Phase.RUNNING) return;
+        List<Entrant> survivors = data.alive();
+        if (survivors.size() == 1) {
+            finish(server, data, survivors.get(0));
+            return;
+        }
+        if (survivors.isEmpty()) {
+            discardTournamentFighters(server, data);
+            data.phase = Phase.DONE;
+            data.winnerName = "";
+            data.setDirty();
+            broadcast(server, "The tournament ended with no survivor.");
+            return;
+        }
+        if (data.pairings.isEmpty()) {
+            data.round++;
+            startRound(server, data);
+        }
+    }
+
+    private static void startRound(MinecraftServer server, LWTournamentData data) {
+        List<Entrant> survivors = data.alive();
+        if (survivors.isEmpty()) {
+            checkRoundEnd(server, data);
+            return;
+        }
+        data.pairings.clear();
+        long now = server.overworld().getGameTime();
+        int index = 0;
+        if (survivors.size() % 2 == 1) {
+            Entrant bye = survivors.get(0);
+            index = 1;
+            message(server, bye.name + " sits out round " + data.round + " (bye).",
+                    ChatFormatting.GRAY);
+        }
+        for (; index + 1 < survivors.size(); index += 2) {
+            data.pairings.add(new Pairing(survivors.get(index).id,
+                    survivors.get(index + 1).id, now));
+        }
+        data.setDirty();
+        broadcast(server, "Round " + data.round + ": " + survivors.size()
+                + " fighters remain, " + data.pairings.size() + " pairings set.");
+    }
+
+    private static void finish(MinecraftServer server, LWTournamentData data, Entrant winner) {
+        discardTournamentFighters(server, data);
+        data.phase = Phase.DONE;
+        data.winnerName = winner.name;
+        data.round++;
+        data.setDirty();
+        broadcast(server, winner.name + " wins the tournament!");
+    }
+
+    private static void eliminate(MinecraftServer server, LWTournamentData data,
+            Entrant entrant, String reason) {
+        entrant.eliminated = true;
+        entrant.eliminatedRound = Math.max(1, data.round);
+        broadcast(server, entrant.name + " is out (" + reason + ").");
+        data.setDirty();
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private static LWTournamentData data(ServerPlayer player) {
+        return LWTournamentData.of(player.serverLevel());
+    }
+
+    private static Pairing pairingFor(LWTournamentData data, UUID entrant) {
+        for (Pairing pairing : data.pairings) {
+            if (pairing.aId.equals(entrant) || pairing.bId.equals(entrant)) return pairing;
+        }
+        return null;
+    }
+
+    private static void setSide(Pairing pairing, boolean sideA, int state, long wonAt) {
+        if (sideA) {
+            pairing.aState = state;
+            if (wonAt > 0L) pairing.aWonAt = wonAt;
+        } else {
+            pairing.bState = state;
+            if (wonAt > 0L) pairing.bWonAt = wonAt;
+        }
+    }
+
+    private static void setNext(Pairing pairing, boolean sideA, long next) {
+        if (sideA) {
+            pairing.aNext = next;
+        } else {
+            pairing.bNext = next;
+        }
+    }
+
+    private static void setFighter(Pairing pairing, boolean sideA, UUID fighterId) {
+        if (sideA) {
+            pairing.aFighter = fighterId;
+        } else {
+            pairing.bFighter = fighterId;
+        }
+    }
+
+    private static FighterRank roundRank(int round) {
+        if (round <= 1) return FighterRank.ROOKIE;
+        return round == 2 ? FighterRank.TRAINED : FighterRank.VETERAN;
+    }
+
+    private static AmbientFighterEntity find(MinecraftServer server, UUID id) {
+        if (server == null || id == null) return null;
+        for (var level : server.getAllLevels()) {
+            Entity entity = level.getEntity(id);
+            if (entity instanceof AmbientFighterEntity fighter) return fighter;
+        }
+        return null;
+    }
+
+    private static void discardPairingFighters(MinecraftServer server, Pairing pairing) {
+        for (UUID id : new UUID[] {pairing.aFighter, pairing.bFighter}) {
+            AmbientFighterEntity fighter = find(server, id);
+            if (fighter != null && fighter.isAlive()) {
+                fighter.endSanctionedMatch();
+                fighter.discard();
+            }
+        }
+    }
+
+    private static void discardTournamentFighters(MinecraftServer server, LWTournamentData data) {
+        for (Pairing pairing : data.pairings) {
+            discardPairingFighters(server, pairing);
+        }
+        data.pairings.clear();
+    }
+
+    private static void shuffle(List<Entrant> entrants, ServerPlayer player) {
+        for (int i = entrants.size() - 1; i > 0; i--) {
+            int j = player.getRandom().nextInt(i + 1);
+            Entrant swap = entrants.get(i);
+            entrants.set(i, entrants.get(j));
+            entrants.set(j, swap);
+        }
+    }
+
+    private static String phaseWord(Phase phase) {
+        return switch (phase) {
+            case NONE -> "not held";
+            case SIGNUP -> "in signup";
+            case RUNNING -> "running";
+            case DONE -> "finished";
+        };
+    }
+
+    private static void message(ServerPlayer player, String text, ChatFormatting color) {
+        player.displayClientMessage(Component.literal("[Living World] " + text)
+                .withStyle(color), false);
+    }
+
+    private static void message(MinecraftServer server, String text, ChatFormatting color) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            message(player, text, color);
+        }
+    }
+
+    private static void broadcast(MinecraftServer server, String text) {
+        message(server, text, ChatFormatting.YELLOW);
+    }
+}

@@ -166,6 +166,8 @@ public final class SparManager {
 
         tickPendingResumes(server, now);
         tickX7(server, now);
+        // The tournament rides this existing handler - no new global tick (#3).
+        LWTournamentManager.tick(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);
@@ -397,10 +399,9 @@ public final class SparManager {
         SESSIONS.remove(session.playerId);
         PENDING_RESUMES.remove(session.playerId);
         if (player != null) clearReconnectState(player);
-        // Fire is a vanilla lingering damage state, not a potion effect. A sanctioned spar
-        // ending must not leave either participant burning and allow the next fire tick to
-        // turn a non-lethal result into a real death. Keep cleanup narrow: do not strip DMZ
-        // forms, buffs, or unrelated effects.
+        // Fire is a vanilla lingering state, not a potion: a sanctioned spar must
+        // not leave either participant burning into a real death. Keep cleanup
+        // narrow - do not strip DMZ forms, buffs, or unrelated effects.
         if (player != null) player.clearFire();
         if (fighter != null) {
             fighter.clearFire();
@@ -442,6 +443,9 @@ public final class SparManager {
             SENZU_WARNED.remove(player.getUUID());
             message(player, summary, ChatFormatting.GOLD);
         }
+        // Every regular spar outcome lands here; the tournament resolves its own
+        // pairings and ignores spars it does not own (issue #14 A1).
+        LWTournamentManager.onSparEnd(server, session.playerId, playerWon, decisive);
     }
 
     private static Session sessionForFighter(UUID fighterId) {

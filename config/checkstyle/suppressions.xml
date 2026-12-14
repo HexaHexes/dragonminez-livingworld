@@ -28,7 +28,6 @@
     <suppress checks="RegexpMultilineCheck" files="LivingWorldGodRitualManager\.java" lines="63"/>
     <suppress checks="RegexpMultilineCheck" files="PhysicalContinuityManager\.java" lines="261"/>
     <suppress checks="RegexpMultilineCheck" files="RedRibbonExperimentManager\.java" lines="197"/>
-    <suppress checks="RegexpMultilineCheck" files="SparManager\.java" lines="400"/>
     <suppress checks="RegexpMultilineCheck" files="StrikeClashCompat\.java" lines="64"/>
     <suppress checks="RegexpMultilineCheck" files="WorldMenaceManager\.java" lines="380,546"/>
     <suppress checks="RegexpMultilineCheck" files="WorldPowerScaler\.java" lines="65,504"/>
