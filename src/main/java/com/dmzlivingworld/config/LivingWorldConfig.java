@@ -57,6 +57,7 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.BooleanValue POPO_HAIRCUT;
     public static final ForgeConfigSpec.IntValue COMPANION_GROWTH_CAP_SHARE;
     public static final ForgeConfigSpec.BooleanValue SPARKING_COMPANIONS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue TOURNAMENT_ENABLED;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -267,6 +268,9 @@ public final class LivingWorldConfig {
         SPARKING_COMPANIONS_ENABLED = builder.comment(
                         "Sparking's companion system. Living World is the pack standard (issue #7 P6), so this defaults to false and the stand-down mixins idle Sparking's recruitment and companion tick. Set true to bring Sparking's companions back.")
                 .define("sparkingCompanionsEnabled", false);
+        TOURNAMENT_ENABLED = builder.comment(
+                        "Living World's tournament system (issue #14): signup brackets where each pairing races identical round fighters through sanctioned spars.")
+                .define("tournamentEnabled", true);
         EARTH_GUARDIAN_RESPONSE_PERCENT = builder.comment(
                         "How frequently the Earth Guardian Corps responds to violence, crime and player-targeted emergencies when its existing response rules otherwise qualify.",
                         "100 = the established normal response frequency; 0 disables optional Corps response rolls; higher values make eligible responses more likely without changing faction reputation requirements or authored conflicts.")
@@ -391,6 +395,7 @@ public final class LivingWorldConfig {
     public static boolean popoHaircut() { return POPO_HAIRCUT.get(); }
     public static int companionGrowthCapShare() { return COMPANION_GROWTH_CAP_SHARE.get(); }
     public static boolean sparkingCompanionsEnabled() { return SPARKING_COMPANIONS_ENABLED.get(); }
+    public static boolean tournamentEnabled() { return TOURNAMENT_ENABLED.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }
