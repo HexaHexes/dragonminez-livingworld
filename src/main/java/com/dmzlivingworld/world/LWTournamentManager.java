@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,7 +52,7 @@ public final class LWTournamentManager {
 
     // ---------------------------------------------------------------- commands
 
-    public static int open(ServerPlayer player, int size) {
+    public static int open(ServerPlayer player, int size, int minutes) {
         if (!LivingWorldConfig.tournamentEnabled()) {
             message(player, "The tournament system is disabled (tournamentEnabled = false).", ChatFormatting.RED);
             return 0;
@@ -68,9 +69,15 @@ public final class LWTournamentManager {
         data.hostId = player.getUUID();
         data.hostName = player.getGameProfile().getName();
         data.targetSize = target;
+        if (minutes > 0) {
+            data.signupDeadline = player.serverLevel().getGameTime() + minutes * 60L * 20L;
+            data.signupWarned = false;
+        }
         data.setDirty();
+        String deadline = minutes > 0 ? " Closing in " + minutes + " min (auto-begin)." : "";
         broadcast(player.getServer(), "Tournament signup open by " + data.hostName
-                + " (field of " + target + "). Enter with: /livingworld tournament enter");
+                + " (field of " + target + ")." + deadline
+                + " Enter with: /livingworld tournament enter");
         return 1;
     }
 
@@ -145,12 +152,19 @@ public final class LWTournamentManager {
             message(player, "At least two entrants are needed.", ChatFormatting.RED);
             return 0;
         }
-        shuffle(entrants, player);
+        beginNow(player.getServer(), data, player.getRandom());
+        return 1;
+    }
+
+    /** Shuffles the field and opens round 1 - host begin and the signup timer share it. */
+    private static void beginNow(MinecraftServer server, LWTournamentData data,
+            RandomSource random) {
+        shuffle(data.entrants, random);
         data.phase = Phase.RUNNING;
         data.round = 1;
         data.setDirty();
-        startRound(player.getServer(), data);
-        return 1;
+        broadcast(server, "Tournament beginning with " + data.entrants.size() + " entrants.");
+        startRound(server, data);
     }
 
     public static int status(ServerPlayer player) {
@@ -171,13 +185,57 @@ public final class LWTournamentManager {
         if (data.phase == Phase.RUNNING) {
             line.append(", round ").append(data.round)
                     .append(", survivors ").append(data.alive().size())
-                    .append(", live pairings ").append(data.pairings.size());
+                    .append("/").append(data.entrants.size());
         }
         if (data.phase == Phase.DONE) {
             line.append(", winner ").append(data.winnerName);
         }
         message(player, line.toString(), ChatFormatting.AQUA);
+        if (data.phase == Phase.SIGNUP) {
+            if (data.signupDeadline > 0) {
+                long left = data.signupDeadline - player.serverLevel().getGameTime();
+                message(player, left > 0
+                        ? "Signup closes in " + ((left + 19L) / 20L) + "s (auto-begin)."
+                        : "Signup is closing now.", ChatFormatting.GRAY);
+            }
+            message(player, "Field: " + joinNames(data.entrants, false), ChatFormatting.GRAY);
+        }
+        if (data.phase == Phase.RUNNING) {
+            for (Pairing pairing : data.pairings) {
+                message(player, "  " + nameOf(data, pairing.aId) + " [" + sideWord(pairing.aState)
+                        + "] vs " + nameOf(data, pairing.bId) + " [" + sideWord(pairing.bState)
+                        + "]", ChatFormatting.GRAY);
+            }
+            message(player, "  Field: " + joinNames(data.alive(), false), ChatFormatting.GRAY);
+            String out = joinNames(data.entrants, true);
+            if (!out.isEmpty()) message(player, "  Out: " + out, ChatFormatting.DARK_GRAY);
+        }
         return 1;
+    }
+
+    private static String nameOf(LWTournamentData data, UUID id) {
+        Entrant entrant = data.entrant(id);
+        return entrant == null ? "?" : entrant.name;
+    }
+
+    private static String sideWord(int state) {
+        return switch (state) {
+            case LWTournamentData.SIDE_WAITING -> "readying";
+            case LWTournamentData.SIDE_SPARING -> "fighting";
+            case LWTournamentData.SIDE_WON -> "through";
+            default -> "out";
+        };
+    }
+
+    private static String joinNames(List<Entrant> entrants, boolean onlyOut) {
+        StringBuilder out = new StringBuilder();
+        for (Entrant entrant : entrants) {
+            if (onlyOut != entrant.eliminated) continue;
+            if (out.length() > 0) out.append(", ");
+            out.append(entrant.name);
+            if (onlyOut) out.append(" (r").append(entrant.eliminatedRound).append(')');
+        }
+        return out.toString();
     }
 
     public static int abort(ServerPlayer player) {
@@ -205,15 +263,40 @@ public final class LWTournamentManager {
     public static void tick(MinecraftServer server) {
         if (server == null) return;
         LWTournamentData data = LWTournamentData.of(server.overworld());
-        if (data.phase != Phase.RUNNING) return;
         long now = server.overworld().getGameTime();
         if (now == lastTick) return;
         lastTick = now;
+        if (data.phase == Phase.SIGNUP) {
+            tickSignup(server, data, now);
+            return;
+        }
+        if (data.phase != Phase.RUNNING) return;
         for (Pairing pairing : List.copyOf(data.pairings)) {
             tickSide(server, data, pairing, true, now);
             tickSide(server, data, pairing, false, now);
         }
         resolveReadyPairings(server, data);
+    }
+
+    /** The signup timer: warns once, then auto-begins or cancels (issue #14 A3). */
+    private static void tickSignup(MinecraftServer server, LWTournamentData data, long now) {
+        if (data.signupDeadline <= 0L) return;
+        long remaining = data.signupDeadline - now;
+        if (remaining <= 0L) {
+            if (data.entrants.size() >= 2) {
+                beginNow(server, data, server.overworld().getRandom());
+            } else {
+                data.reset();
+                data.setDirty();
+                broadcast(server, "Signup closed without enough entrants.");
+            }
+            return;
+        }
+        if (!data.signupWarned && remaining <= 1200L) {
+            data.signupWarned = true;
+            data.setDirty();
+            broadcast(server, "Signup closes in " + ((remaining + 19L) / 20L) + " seconds.");
+        }
     }
 
     /** Every sanctioned spar outcome funnels through SparManager.end. */
@@ -581,9 +664,9 @@ public final class LWTournamentManager {
         data.pairings.clear();
     }
 
-    private static void shuffle(List<Entrant> entrants, ServerPlayer player) {
+    private static void shuffle(List<Entrant> entrants, RandomSource random) {
         for (int i = entrants.size() - 1; i > 0; i--) {
-            int j = player.getRandom().nextInt(i + 1);
+            int j = random.nextInt(i + 1);
             Entrant swap = entrants.get(i);
             entrants.set(i, entrants.get(j));
             entrants.set(j, swap);

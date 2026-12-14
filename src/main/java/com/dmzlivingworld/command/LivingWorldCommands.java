@@ -45,6 +45,7 @@ import com.dmzlivingworld.world.FighterRelationshipManager;
 import com.dmzlivingworld.world.FighterScientistManager;
 import com.dmzlivingworld.world.FighterSpecialItemManager;
 import com.dmzlivingworld.world.FighterTechniqueManager;
+import com.dmzlivingworld.world.LWTournamentManager;
 import com.dmzlivingworld.world.LivingBondManager;
 import com.dmzlivingworld.world.LivingWorldDimensions;
 import com.dmzlivingworld.world.LivingWorldGodRitualManager;
@@ -375,6 +376,17 @@ public final class LivingWorldCommands {
                         .then(Commands.literal("world")
                                 .then(Commands.literal("earth").executes(ctx -> worldTeleport(ctx.getSource().getPlayerOrException(), FactionRealm.EARTH)))
                                 .then(Commands.literal("namek").executes(ctx -> worldTeleport(ctx.getSource().getPlayerOrException(), FactionRealm.NAMEK))))
+                        .then(Commands.literal("tournament")
+                                .then(Commands.literal("open")
+                                        .then(Commands.argument("size", IntegerArgumentType.integer(2, 16))
+                                                .executes(ctx -> LWTournamentManager.open(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "size"), 0))
+                                                .then(Commands.argument("minutes", IntegerArgumentType.integer(0, 60))
+                                                        .executes(ctx -> LWTournamentManager.open(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "size"), IntegerArgumentType.getInteger(ctx, "minutes"))))))
+                                .then(Commands.literal("enter").executes(ctx -> LWTournamentManager.enter(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("leave").executes(ctx -> LWTournamentManager.leave(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("begin").executes(ctx -> LWTournamentManager.begin(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("status").executes(ctx -> LWTournamentManager.status(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("abort").executes(ctx -> LWTournamentManager.abort(ctx.getSource().getPlayerOrException()))))
                         .then(Commands.literal("sense").executes(ctx -> sense(ctx.getSource().getPlayerOrException())))
                         .then(Commands.literal("fight")
                                 .then(Commands.literal("clash").executes(ctx -> fightStyles(ctx.getSource().getPlayerOrException(), "ki", "ki")))
