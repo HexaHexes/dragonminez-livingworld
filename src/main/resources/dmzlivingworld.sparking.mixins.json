@@ -7,7 +7,13 @@
     "SparkingRevivalMixin",
     "SparkingReviveNetMixin",
     "SparkingCompanionRecruitMixin",
-    "SparkingCompanionTickMixin"
+    "SparkingCompanionTickMixin",
+    "SparkingTournamentStandDownMixin",
+    "SparkingSpectatorStandDownMixin",
+    "SparkingArenaEventStandDownMixin",
+    "SparkingArenaGuardStandDownMixin",
+    "SparkingV2ActionStandDownMixin",
+    "SparkingLobbyActionStandDownMixin"
   ],
   "injectors": {
     "defaultRequire": 1

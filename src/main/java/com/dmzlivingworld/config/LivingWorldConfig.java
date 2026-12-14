@@ -57,6 +57,7 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.BooleanValue POPO_HAIRCUT;
     public static final ForgeConfigSpec.IntValue COMPANION_GROWTH_CAP_SHARE;
     public static final ForgeConfigSpec.BooleanValue SPARKING_COMPANIONS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue SPARKING_TOURNAMENTS_ENABLED;
     public static final ForgeConfigSpec.BooleanValue TOURNAMENT_ENABLED;
     public static final ForgeConfigSpec.BooleanValue TOURNAMENT_RING_OUT;
     public static final ForgeConfigSpec.IntValue TOURNAMENT_RING_RADIUS;
@@ -272,6 +273,9 @@ public final class LivingWorldConfig {
         SPARKING_COMPANIONS_ENABLED = builder.comment(
                         "Sparking's companion system. Living World is the pack standard (issue #7 P6), so this defaults to false and the stand-down mixins idle Sparking's recruitment and companion tick. Set true to bring Sparking's companions back.")
                 .define("sparkingCompanionsEnabled", false);
+        SPARKING_TOURNAMENTS_ENABLED = builder.comment(
+                        "Sparking's arena and tournament system. Living World's tournament is the pack standard (issue #14 A5), so this defaults to false and the stand-down mixins refuse its actions and stop its four tick drivers. Set true to bring Sparking's arena back.")
+                .define("sparkingTournamentsEnabled", false);
         TOURNAMENT_ENABLED = builder.comment(
                         "Living World's tournament system (issue #14): signup brackets where each pairing races identical round fighters through sanctioned spars.")
                 .define("tournamentEnabled", true);
@@ -411,6 +415,7 @@ public final class LivingWorldConfig {
     public static boolean popoHaircut() { return POPO_HAIRCUT.get(); }
     public static int companionGrowthCapShare() { return COMPANION_GROWTH_CAP_SHARE.get(); }
     public static boolean sparkingCompanionsEnabled() { return SPARKING_COMPANIONS_ENABLED.get(); }
+    public static boolean sparkingTournamentsEnabled() { return SPARKING_TOURNAMENTS_ENABLED.get(); }
     public static boolean tournamentEnabled() { return TOURNAMENT_ENABLED.get(); }
     public static boolean tournamentRingOut() { return TOURNAMENT_RING_OUT.get(); }
     public static int tournamentRingRadius() { return TOURNAMENT_RING_RADIUS.get(); }
