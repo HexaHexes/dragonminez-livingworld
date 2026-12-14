@@ -81,6 +81,9 @@ public final class LWTournamentData extends SavedData {
     int targetSize = 4;
     int round;
     String winnerName = "";
+    /** Signup closes at this game time; 0 = manual begin only (issue #14 A3). */
+    long signupDeadline;
+    boolean signupWarned;
     public final List<Entrant> entrants = new ArrayList<>();
     public final List<Pairing> pairings = new ArrayList<>();
 
@@ -97,6 +100,8 @@ public final class LWTournamentData extends SavedData {
         data.targetSize = tag.getInt("targetSize");
         data.round = tag.getInt("round");
         data.winnerName = tag.getString("winner");
+        data.signupDeadline = tag.getLong("signupDeadline");
+        data.signupWarned = tag.getBoolean("signupWarned");
         ListTag entrantList = tag.getList("entrants", Tag.TAG_COMPOUND);
         for (int i = 0; i < entrantList.size(); i++) {
             CompoundTag entry = entrantList.getCompound(i);
@@ -139,6 +144,8 @@ public final class LWTournamentData extends SavedData {
         tag.putInt("targetSize", targetSize);
         tag.putInt("round", round);
         tag.putString("winner", winnerName);
+        tag.putLong("signupDeadline", signupDeadline);
+        tag.putBoolean("signupWarned", signupWarned);
         ListTag entrantList = new ListTag();
         for (Entrant entrant : entrants) {
             CompoundTag entry = new CompoundTag();
@@ -184,6 +191,8 @@ public final class LWTournamentData extends SavedData {
         targetSize = 4;
         round = 0;
         winnerName = "";
+        signupDeadline = 0L;
+        signupWarned = false;
         entrants.clear();
         pairings.clear();
     }
