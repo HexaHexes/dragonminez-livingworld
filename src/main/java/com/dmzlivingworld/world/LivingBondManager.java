@@ -31,9 +31,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -193,12 +197,14 @@ public final class LivingBondManager {
         CompoundTag root = root(player);
         CompoundTag tags = root.getCompound("CompanionOrders");
         CompoundTag homes = root.getCompound("CompanionHome");
+        CompoundTag beds = root.getCompound("CompanionBed");
         for (UUID id : ids) {
             tags.putString(id.toString(), normalized);
-            if (CompanionOrders.HOME.equals(normalized)) recordHome(player, homes, id);
+            if (CompanionOrders.HOME.equals(normalized)) recordHome(player, homes, beds, id);
         }
         root.put("CompanionOrders", tags);
         root.put("CompanionHome", homes);
+        root.put("CompanionBed", beds);
         save(player, root);
         return true;
     }
@@ -208,7 +214,7 @@ public final class LivingBondManager {
      * yet or the player already stands on it, so ordering home from far away
      * sends the companion to the stored point instead of re-homing here.
      */
-    private static void recordHome(ServerPlayer player, CompoundTag homes, UUID id) {
+    private static void recordHome(ServerPlayer player, CompoundTag homes, CompoundTag beds, UUID id) {
         CompoundTag existing = homes.getCompound(id.toString());
         String dim = player.level().dimension().location().toString();
         if (existing.contains("x")) {
@@ -225,6 +231,38 @@ public final class LivingBondManager {
         home.putDouble("y", player.getY());
         home.putDouble("z", player.getZ());
         homes.put(id.toString(), home);
+        recordBed(player, beds, id);
+    }
+
+    /**
+     * Remembers the bed beside the standing spot (issue #7 P4b); a home
+     * recorded without one in reach clears the previous entry instead.
+     */
+    private static void recordBed(ServerPlayer player, CompoundTag beds, UUID id) {
+        BlockPos feet = BlockPos.containing(player.getX(), player.getY(), player.getZ());
+        ServerLevel level = player.serverLevel();
+        String dim = level.dimension().location().toString();
+        boolean found = false;
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 2, 2))) {
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD) {
+                continue;
+            }
+            BlockPos stand = pos.relative(state.getValue(BedBlock.FACING).getClockWise());
+            CompoundTag bed = new CompoundTag();
+            bed.putString("dim", dim);
+            bed.putDouble("hx", pos.getX());
+            bed.putDouble("hy", pos.getY());
+            bed.putDouble("hz", pos.getZ());
+            bed.putDouble("sx", stand.getX());
+            bed.putDouble("sy", stand.getY());
+            bed.putDouble("sz", stand.getZ());
+            bed.putFloat("yaw", state.getValue(BedBlock.FACING).toYRot());
+            beds.put(id.toString(), bed);
+            found = true;
+            break;
+        }
+        if (!found) beds.remove(id.toString());
     }
 
     /** Fight modes gate the existing defense response (issue #7 P1). */
@@ -266,8 +304,60 @@ public final class LivingBondManager {
         if (changed) save(player, root);
     }
 
+    /**
+     * Night at the recorded bed (issue #7 P4b): walks to the beside-bed spot,
+     * then lies on the bed until dawn, a threat, or an order change. Returns
+     * true while the night is claimed by the bed.
+     */
+    private static boolean bedSleepTick(AmbientFighterEntity companion, CompoundTag root, UUID id) {
+        if (!LivingWorldConfig.companionBedtime() || !companion.level().isNight()) {
+            releaseBedSleep(companion);
+            return false;
+        }
+        CompoundTag bed = root.getCompound("CompanionBed").getCompound(id.toString());
+        String dim = companion.level().dimension().location().toString();
+        BlockPos head = bed.contains("hx")
+                ? BlockPos.containing(bed.getDouble("hx"), bed.getDouble("hy"), bed.getDouble("hz"))
+                : null;
+        if (head == null || !dim.equals(bed.getString("dim"))
+                || !(companion.level().getBlockState(head).getBlock() instanceof BedBlock)) {
+            releaseBedSleep(companion);
+            return false;
+        }
+        double lx = head.getX() + 0.5D;
+        double ly = head.getY();
+        double lz = head.getZ() + 0.5D;
+        double dx = companion.getX() - lx;
+        double dy = companion.getY() - ly;
+        double dz = companion.getZ() - lz;
+        if (dx * dx + dy * dy + dz * dz <= 2.25D) {
+            companion.getNavigation().stop();
+            if (companion.getPose() != Pose.SLEEPING) {
+                companion.teleportTo(lx, ly, lz);
+                float yaw = bed.getFloat("yaw");
+                companion.setYRot(yaw);
+                companion.yRotO = yaw;
+                companion.setYBodyRot(yaw);
+                companion.yBodyRotO = yaw;
+                companion.setLivingWorldSleepingPoseLock(true, yaw);
+            }
+            return true;
+        }
+        companion.getNavigation().moveTo(bed.getDouble("sx") + 0.5D, bed.getDouble("sy"),
+                bed.getDouble("sz") + 0.5D, 1.0D);
+        return true;
+    }
+
+    /** Wakes a companion the bed put to sleep (issue #7 P4b). */
+    private static void releaseBedSleep(AmbientFighterEntity companion) {
+        if (companion.getPose() == Pose.SLEEPING) {
+            companion.setLivingWorldSleepingPoseLock(false, 0.0F);
+        }
+    }
+
     /** Walks a companion to its recorded home; holds when there is none. */
     private static void walkHome(AmbientFighterEntity companion, CompoundTag root, UUID id) {
+        if (bedSleepTick(companion, root, id)) return;
         CompoundTag home = root.getCompound("CompanionHome").getCompound(id.toString());
         if (!home.contains("x")
                 || !companion.level().dimension().location().toString().equals(home.getString("dim"))) {
@@ -589,6 +679,7 @@ public final class LivingBondManager {
 
         if (!companion.isAlive()) { removeCompanion(player, companion); return; }
         if (!companion.level().dimension().equals(player.level().dimension())) {
+            releaseBedSleep(companion);
             // A waiting companion stays in this world; the player can regroup it later.
             if (CompanionOrders.holdsPosition(order)) return;
             // Dead-soul projections are tied to their assigned afterlife and cannot travel.
@@ -648,6 +739,7 @@ public final class LivingBondManager {
 
         if (companion.getHealth() < companion.getMaxHealth() * 0.18F) {
             companion.setTarget(null);
+            releaseBedSleep(companion);
             if (CompanionOrders.holdsPosition(order)) {
                 companion.getNavigation().stop();
             } else {
@@ -665,6 +757,7 @@ public final class LivingBondManager {
         if (threat != null && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)
                 && CompanionOrders.fights(mode, recentlyHurtBy(companion, threat))) {
             if (companion.isMeditating() || companion.isPreparingMeditation()) companion.stopMeditation(false);
+            releaseBedSleep(companion);
             FighterAmbientActivityManager.cancel(companion);
             companion.setSocialLifeActivity(false);
             if (companion.getTarget() != threat) {
@@ -684,8 +777,10 @@ public final class LivingBondManager {
                 walkHome(companion, root, id);
             } else if (CompanionOrders.holdsPosition(order)) {
                 companion.getNavigation().stop();
+                releaseBedSleep(companion);
             } else {
                 followPlayer(player, companion, companionDistance, false);
+                releaseBedSleep(companion);
             }
         }
         maybeCompanionChatter(player, companion, root, now);
@@ -703,6 +798,7 @@ public final class LivingBondManager {
             String mode = CompanionOrders.mode(
                     storedCompanionTag(root(player), extraId, "CompanionFightModes", CompanionOrders.MODE_ALWAYS));
             if (!companion.level().dimension().equals(level.dimension())) {
+                releaseBedSleep(companion);
                 if (CompanionOrders.holdsPosition(order)) continue;
                 if (companion.isDeadSoul()) continue;
                 if (companionDimensionBlocked(level)) continue;
@@ -725,6 +821,7 @@ public final class LivingBondManager {
             if (validCompanionThreat(player, companion, threat, 96.0D)
                     && !loyaltyConflict(companion, threat) && sagaHelpAllowed(threat)
                     && CompanionOrders.fights(mode, recentlyHurtBy(companion, threat))) {
+                releaseBedSleep(companion);
                 if (companion.getTarget() != threat) companion.setTarget(threat);
             } else {
                 if (companion.getTarget() != null) companion.setTarget(null);
@@ -732,8 +829,10 @@ public final class LivingBondManager {
                     walkHome(companion, root(player), extraId);
                 } else if (CompanionOrders.holdsPosition(order)) {
                     companion.getNavigation().stop();
+                    releaseBedSleep(companion);
                 } else {
                     followPlayer(player, companion, player.distanceToSqr(companion), false);
+                    releaseBedSleep(companion);
                 }
             }
         }
@@ -1330,9 +1429,11 @@ public final class LivingBondManager {
         if (!ids.remove(npc.getUUID())) return;
         writeCompanionIds(root, ids);
         root.getCompound("CompanionHome").remove(npc.getUUID().toString());
+        root.getCompound("CompanionBed").remove(npc.getUUID().toString());
         save(player, root);
         npc.getPersistentData().remove("LWCompanionOwner");
         npc.getNavigation().stop(); npc.setTarget(null); npc.setFlying(false); npc.setFlyingFast(false); npc.setNoGravity(false);
+        releaseBedSleep(npc);
         if (ids.isEmpty()) {
             clearCompanionState(player, root, npc);
         } else {
