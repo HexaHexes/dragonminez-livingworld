@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "SparkingRevivalMixin",
-    "SparkingReviveNetMixin"
+    "SparkingReviveNetMixin",
+    "SparkingCompanionRecruitMixin",
+    "SparkingCompanionTickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
