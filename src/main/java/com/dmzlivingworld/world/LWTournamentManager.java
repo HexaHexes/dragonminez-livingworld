@@ -9,6 +9,11 @@ import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.world.LWTournamentData.Entrant;
 import com.dmzlivingworld.world.LWTournamentData.Pairing;
 import com.dmzlivingworld.world.LWTournamentData.Phase;
+import com.dragonminez.common.config.ConfigManager;
+import com.dragonminez.common.config.TpSource;
+import com.dragonminez.common.network.NetworkHandler;
+import com.dragonminez.common.network.S2C.StatsSyncS2C;
+import com.dragonminez.common.stats.StatsCapability;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -509,6 +514,50 @@ public final class LWTournamentManager {
         data.round++;
         data.setDirty();
         broadcast(server, winner.name + " wins the tournament!");
+        awardPurse(server, winner);
+    }
+
+    /**
+     * The winner's purse (issue #14 A4): paid at once when they are online,
+     * recorded as a scale-debt when they were away - settled by
+     * {@link LWTournamentDebts} on their next login.
+     */
+    private static void awardPurse(MinecraftServer server, Entrant winner) {
+        double scale = LivingWorldConfig.tournamentPrizeScale();
+        if (scale <= 0.0D) return;
+        ServerPlayer player = server.getPlayerList().getPlayer(winner.id);
+        if (player != null) {
+            int purse = grantPurse(player, scale);
+            if (purse > 0) {
+                message(player, "Tournament purse: " + purse + " training points.",
+                        ChatFormatting.GOLD);
+            }
+            return;
+        }
+        LWTournamentDebts.owe(server, winner.id, scale);
+        broadcast(server, winner.name + "'s purse waits for their next login.");
+    }
+
+    /**
+     * Training points on the spar-reward formula minus the matched-power factor
+     * (there is no single opponent at tournament scale). Returns 0 when the
+     * recipient's stats cannot take more.
+     */
+    static int grantPurse(ServerPlayer player, double scale) {
+        int[] granted = {0};
+        player.getCapability(StatsCapability.INSTANCE).ifPresent(data -> {
+            int maxStats = ConfigManager.getServerConfig().getGameplay().getMaxValue();
+            int onePointCost = data.calculateRecursiveCost(1, maxStats);
+            if (onePointCost <= 0 || onePointCost == Integer.MAX_VALUE) return;
+            double releaseRatio = Math.max(0, data.getResources().getPowerRelease()) / 100.0D;
+            int base = (int) Math.min(Integer.MAX_VALUE, onePointCost * 60.0D * scale * releaseRatio);
+            int reward = data.applyTpBoosts(TpSource.TRAINING, Math.max(0, base));
+            if (reward <= 0) return;
+            data.getResources().addTrainingPoints(reward, false);
+            granted[0] = reward;
+            NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+        });
+        return granted[0];
     }
 
     private static void eliminate(MinecraftServer server, LWTournamentData data,
