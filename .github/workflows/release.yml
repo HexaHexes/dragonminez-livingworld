@@ -6,12 +6,14 @@ name: Release
 # version comes straight from gradle.properties, and the notes are GitHub's
 # auto-generated changelog (.github/release.yml).
 #
-# Deliberately not wired yet, each blocked on an owner action:
-#   - CurseForge / Modrinth / GitHub Packages publishing: needs the platform
-#     project listings and their secrets (none exist for this repo today).
-#   - version-bump machinery: waits on the version-scheme call in issue #10
-#     (upstream 2.5.1-HOTFIX vs the org -alpha slot).
-# When those land, this workflow is the dispatch point they hook into.
+# Wiring status:
+#   - CurseForge / Modrinth / GitHub Packages publishing: still needs the
+#     platform project listings and their secrets (none exist for this repo
+#     today) - this workflow is the dispatch point they hook into.
+#   - version bumps: landed (issue #10, org scheme). The post-merge alpha
+#     train (version-bump-post-merge.yml) advances -alpha.N on every real
+#     change and this workflow publishes each slot as a prerelease; stable
+#     cuts come from the version-bump dispatch.
 
 on:
   push:
