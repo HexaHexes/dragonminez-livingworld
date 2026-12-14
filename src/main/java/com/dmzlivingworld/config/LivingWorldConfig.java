@@ -51,6 +51,8 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.IntValue NPC_GROWTH_PERCENT;
     public static final ForgeConfigSpec.BooleanValue ATTACK_MINECRAFT_MOBS;
     public static final ForgeConfigSpec.BooleanValue COMPANION_SAGA_HELP;
+    public static final ForgeConfigSpec.BooleanValue IT_CARRIES_COMPANIONS;
+    public static final ForgeConfigSpec.BooleanValue SENZU_SHARES_WITH_COMPANIONS;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -247,6 +249,10 @@ public final class LivingWorldConfig {
                         "Allow a fighter travelling with the player to help against Dragon Mine Z saga enemies.",
                         "When disabled, companions still protect the player from Living World fighters and ordinary Minecraft threats.")
                 .define("companionSagaHelp", true);
+                IT_CARRIES_COMPANIONS = builder.comment("Instant Transmission brings travelling companions along immediately instead of waiting for the regroup catch-up.")
+                .define("itCarriesCompanions", true);
+                SENZU_SHARES_WITH_COMPANIONS = builder.comment("Right-clicking your travelling companion with a senzu bean heals them.")
+                .define("senzuSharesWithCompanions", true);
         EARTH_GUARDIAN_RESPONSE_PERCENT = builder.comment(
                         "How frequently the Earth Guardian Corps responds to violence, crime and player-targeted emergencies when its existing response rules otherwise qualify.",
                         "100 = the established normal response frequency; 0 disables optional Corps response rolls; higher values make eligible responses more likely without changing faction reputation requirements or authored conflicts.")
@@ -365,6 +371,8 @@ public final class LivingWorldConfig {
     public static int maxRememberedDeadFighters() { return MAX_REMEMBERED_DEAD_FIGHTERS.get(); }
     public static int maxCompanions() { return MAX_COMPANIONS.get(); }
     public static int companionRecruitScore() { return COMPANION_RECRUIT_SCORE.get(); }
+    public static boolean itCarriesCompanions() { return IT_CARRIES_COMPANIONS.get(); }
+    public static boolean senzuSharesWithCompanions() { return SENZU_SHARES_WITH_COMPANIONS.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }

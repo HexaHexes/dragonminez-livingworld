@@ -1,6 +1,7 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.LivingWorldMod;
+import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dragonminez.common.init.MainSounds;
 import com.dragonminez.common.network.NetworkHandler;
@@ -173,6 +174,9 @@ public final class FighterInstantTransmissionManager {
         double dZ = center.getZ() - safePos.getZ();
         float yaw = (float)(Math.atan2(dZ, dX) * (180D / Math.PI)) - 90.0F;
         player.teleportTo(targetLevel, safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D, yaw, player.getXRot());
+        if (LivingWorldConfig.itCarriesCompanions()) {
+            LivingBondManager.carryCompanionsTo(player);
+        }
         player.playNotifySound(MainSounds.TP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
@@ -204,10 +208,9 @@ public final class FighterInstantTransmissionManager {
         AmbientFighterEntity restored = findLoadedIdentity(player, recordId, record);
         if (restored != null) return restored;
 
-        // A persistent entity can cross a chunk edge between the last whereabouts write and the
-        // chunk becoming unloaded. For this explicit IT action only, probe the eight adjacent
-        // chunks as a bounded recovery ring, then re-check exact/stable identity. No chunk ticket
-        // is retained and ordinary ambient simulation still never force-loads remote areas.
+        // A persistent entity can cross a chunk edge between the last whereabouts write and unload;
+        // this IT action alone probes the eight adjacent chunks as a bounded recovery ring, then
+        // re-checks identity - no ticket is kept and ambient simulation still never force-loads.
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             if (dx == 0 && dz == 0) continue;
             level.getChunkAt(life.offset(dx * 16, 0, dz * 16));
@@ -297,11 +300,9 @@ public final class FighterInstantTransmissionManager {
                     record.getBoolean("Rescued"), life);
             if (spawned == null) return null;
 
-            // Do not refresh the newly materialized UUID before reconciling identities. The
-            // remembered LifeEntityUUID still points at the genuine persistent actor and is the
-            // strongest signal if its chunk finished loading during materialization. Re-resolving
-            // here keeps that actor and discards the temporary copy; if no old actor exists, the
-            // spawned entity is rebound and becomes the sole canonical instance.
+            // Do not refresh the new UUID before reconciling: the remembered LifeEntityUUID still
+            // points at the genuine actor (strongest signal if its chunk finished loading), so re-
+            // resolving keeps it and discards the temporary copy; otherwise the spawned one binds.
             AmbientFighterEntity canonical = findLoadedIdentity(player, recordId, record);
             PENDING_RECONCILIATIONS.put(pendingKey(player.getUUID(), recordId),
                     new PendingReconciliation(player.getUUID(), recordId, 40));

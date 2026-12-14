@@ -232,6 +232,40 @@ public final class LivingBondManager {
         return writeCompanionTag(player, "CompanionFightModes", CompanionOrders.mode(mode));
     }
 
+    /**
+     * Brings travelling companions to the player right after an IT hop
+     * (issue #7 P4a): same-world arrivals are placed beside the player,
+     * other-world arrivals take the profile move the tick would do, and
+     * unloaded companions are left to the grace recovery - never force-load.
+     */
+    public static void carryCompanionsTo(ServerPlayer player) {
+        List<UUID> ids = companionIds(player);
+        if (ids.isEmpty()) return;
+        CompoundTag root = root(player);
+        boolean changed = false;
+        for (int i = 0; i < ids.size(); i++) {
+            AmbientFighterEntity companion = findLoadedCompanion(player, ids.get(i));
+            if (companion == null || !companion.isAlive()) continue;
+            if (companion.level().dimension().equals(player.level().dimension())) {
+                companion.getNavigation().stop();
+                companion.teleportTo(player.getX() + 1.0D, player.getY(), player.getZ());
+                continue;
+            }
+            if (companion.isDeadSoul()) continue;
+            if (companionDimensionBlocked(player.serverLevel())) continue;
+            CompoundTag profile = companion.writeMemoryProfile();
+            companion.discard();
+            AmbientFighterEntity moved = AmbientFighterSpawner.spawnCompanionByPlayer(player, profile);
+            if (moved == null) continue;
+            ids.set(i, moved.getUUID());
+            moved.getPersistentData().putUUID("LWCompanionOwner", player.getUUID());
+            writeCompanionIds(root, ids);
+            rememberCompanionState(player, root, moved);
+            changed = true;
+        }
+        if (changed) save(player, root);
+    }
+
     /** Walks a companion to its recorded home; holds when there is none. */
     private static void walkHome(AmbientFighterEntity companion, CompoundTag root, UUID id) {
         CompoundTag home = root.getCompound("CompanionHome").getCompound(id.toString());

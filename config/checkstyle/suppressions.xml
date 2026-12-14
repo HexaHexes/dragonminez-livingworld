@@ -19,7 +19,6 @@
     <suppress checks="RegexpMultilineCheck" files="FighterCombatDirector\.java" lines="456"/>
     <suppress checks="RegexpMultilineCheck" files="FighterFullPowerManager\.java" lines="90"/>
     <suppress checks="RegexpMultilineCheck" files="FighterInspectionManager\.java" lines="258"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterInstantTransmissionManager\.java" lines="207,300"/>
     <suppress checks="RegexpMultilineCheck" files="FighterMemoryManager\.java" lines="897,1044"/>
     <suppress checks="RegexpMultilineCheck" files="FighterNpcSocialManager\.java" lines="529"/>
     <suppress checks="RegexpMultilineCheck" files="FighterPowerStatScaler\.java" lines="41,102"/>
