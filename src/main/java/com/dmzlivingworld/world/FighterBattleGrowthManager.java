@@ -432,9 +432,28 @@ public final class FighterBattleGrowthManager {
      * Apply an earned percentage against canonical base BP. Fractional gains are persisted so
      * valid low-power jogging/training/spar gains cannot be lost to integer rounding.
      */
+    /**
+     * Companion earned growth stops at capShare percent of the owner's
+     * battle power (issue #7 P5); non-companions and an offline owner
+     * keep the world ceiling alone.
+     */
+    private static double companionGrowthCeiling(AmbientFighterEntity fighter) {
+        var persistent = fighter.getPersistentData();
+        if (!persistent.hasUUID("LWCompanionOwner")) return Double.POSITIVE_INFINITY;
+        if (!(fighter.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return Double.POSITIVE_INFINITY;
+        }
+        ServerPlayer owner = level.getServer().getPlayerList()
+                .getPlayer(persistent.getUUID("LWCompanionOwner"));
+        if (owner == null) return Double.POSITIVE_INFINITY;
+        return PlayerWorldManager.playerBattlePower(owner)
+                * LivingWorldConfig.companionGrowthCapShare() / 100.0D;
+    }
+
     public static int applyFractionalEarnedGrowth(AmbientFighterEntity fighter, double fraction,
                                                    double ceiling, boolean refreshOnNoWholeGain) {
         if (fighter == null || fighter.level().isClientSide) return fighter == null ? 0 : fighter.getPermanentBattlePower();
+        ceiling = Math.min(ceiling, companionGrowthCeiling(fighter));
         double baseEffective = Math.max(1.0D, FighterPowerStatScaler.effectiveStatBudget(fighter));
         int currentBp = fighter.getPermanentBattlePower();
         double capEffective = Math.max(baseEffective,
