@@ -1,12 +1,14 @@
 package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.LivingWorldMod;
+import com.dmzlivingworld.compat.DmzMasterSafeZoneCompat;
 import com.dmzlivingworld.compat.MeditationCompat;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
 import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.entity.combat.LivingWorldSagasEntity;
+import com.dragonminez.common.hair.HairManager;
 import com.dragonminez.common.init.entities.sagas.DBSagasEntity;
 import com.dragonminez.common.quest.PartyManager;
 import com.dragonminez.common.stats.StatsCapability;
@@ -263,6 +265,50 @@ public final class LivingBondManager {
             break;
         }
         if (!found) beds.remove(id.toString());
+    }
+
+    /**
+     * Popo's barber chair (issue #7 P4c): re-rolls the companion's hair
+     * while Mr. Popo stands near - the parity gate on LW's own cosmetic
+     * surface instead of Sparking's look recipes.
+     */
+    public static int haircutCompanion(ServerPlayer player) {
+        if (player == null) return 0;
+        if (!LivingWorldConfig.popoHaircut()) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Living World] The barber chair is closed (popoHaircut = false).")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return 0;
+        }
+        if (!DmzMasterSafeZoneCompat.isPopoNearby(player, 8.0D)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Living World] Mr. Popo must be within 8 blocks to cut hair.")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return 0;
+        }
+        UUID id = companionId(player);
+        AmbientFighterEntity companion = id == null ? null : findLoadedCompanion(player, id);
+        if (companion == null || !companion.isAlive()) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Living World] You have no travelling companion to groom.")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return 0;
+        }
+        if (!companion.level().dimension().equals(player.level().dimension())
+                || companion.distanceToSqr(player) > 64.0D) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Living World] Your companion must share your world within 8 blocks.")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return 0;
+        }
+        int max = Math.max(1, HairManager.getPresetCount());
+        int next = 1 + companion.getRandom().nextInt(max);
+        if (max > 1 && next == companion.getHairId()) next = next % max + 1;
+        companion.setHairIdForLivingWorld(next);
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                "[Living World] Mr. Popo trims your companion's hair.")
+                .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        return 1;
     }
 
     /** Fight modes gate the existing defense response (issue #7 P1). */

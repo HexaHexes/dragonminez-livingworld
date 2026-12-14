@@ -35,6 +35,23 @@ public final class DmzMasterSafeZoneCompat {
         return false;
     }
 
+    /** True when Mr. Popo himself stands within range of the observer (issue #7 P4c). */
+    public static boolean isPopoNearby(LivingEntity observer, double range) {
+        if (observer == null || !ModList.get().isLoaded("dragonminez")) return false;
+        Class<?> type = resolveMastersClass();
+        if (type == null || !(observer.level() instanceof ServerLevel level)) return false;
+        AABB box = observer.getBoundingBox().inflate(range);
+        for (LivingEntity master : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> type.isInstance(e) && e.isAlive())) {
+            try {
+                if ("popo".equals(type.getMethod("getMasterName").invoke(master))) return true;
+            } catch (ReflectiveOperationException | SecurityException gone) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     private static Class<?> resolveMastersClass() {
         if (resolved) return mastersClass;
         synchronized (DmzMasterSafeZoneCompat.class) {

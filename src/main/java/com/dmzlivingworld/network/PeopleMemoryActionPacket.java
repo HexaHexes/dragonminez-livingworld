@@ -45,6 +45,7 @@ public final class PeopleMemoryActionPacket {
                 case "companion_mode_always" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_ALWAYS);
                 case "companion_mode_when_hit" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_WHEN_HIT);
                 case "companion_mode_stay_out" -> LivingWorldCommands.companionModeCommand(player, CompanionOrders.MODE_STAY_OUT);
+        case "companion_haircut" -> LivingWorldCommands.companionHaircutCommand(player);
                 case "meditation_invite" -> LivingBondManager.inviteNearestMeditationFriend(player);
                 case "people_sort" -> FighterMemoryManager.cyclePeopleSort(player);
                 default -> { }

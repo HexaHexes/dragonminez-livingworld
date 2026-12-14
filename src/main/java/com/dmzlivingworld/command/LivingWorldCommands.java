@@ -366,6 +366,7 @@ public final class LivingWorldCommands {
                                         .then(Commands.literal("order")
                                                 .then(Commands.literal("follow").executes(ctx -> companionOrderCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.FOLLOW)))
                                                 .then(Commands.literal("wait").executes(ctx -> companionOrderCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.WAIT))))
+                                        .then(Commands.literal("haircut").executes(ctx -> companionHaircutCommand(ctx.getSource().getPlayerOrException())))
                                         .then(Commands.literal("mode")
                                                 .then(Commands.literal("always").executes(ctx -> companionModeCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.MODE_ALWAYS)))
                                                 .then(Commands.literal("when_hit").executes(ctx -> companionModeCommand(ctx.getSource().getPlayerOrException(), CompanionOrders.MODE_WHEN_HIT)))
@@ -490,6 +491,11 @@ public final class LivingWorldCommands {
         }
         player.displayClientMessage(Component.literal("You have no companion to set a mode for."), true);
         return 0;
+    }
+
+    /** Popo barber chair (issue #7 P4c); shared by command and dossier button. */
+    public static int companionHaircutCommand(ServerPlayer player) {
+        return LivingBondManager.haircutCompanion(player) > 0 ? Command.SINGLE_SUCCESS : 0;
     }
 
     private static int acceptGodRitual(ServerPlayer player, String ownerText) {
@@ -910,6 +916,7 @@ public final class LivingWorldCommands {
             lines.add("@travel:recall|" + dossierText("travel.regroup", "Regroup companion"));
             lines.add("@travel:end|" + dossierText("travel.end", "End travel"));
             lines.add("@companion:order_follow|" + dossierText("travel.order_follow", "Order: follow"));             lines.add("@companion:order_wait|" + dossierText("travel.order_wait", "Order: wait here"));             lines.add("@companion:order_home|" + dossierText("travel.order_home", "Order: go home"));             lines.add("@companion:mode_always|" + dossierText("travel.mode_always", "Defend: always"));             lines.add("@companion:mode_when_hit|" + dossierText("travel.mode_when_hit", "Defend: when hit"));             lines.add("@companion:mode_stay_out|" + dossierText("travel.mode_stay_out", "Defend: never"));
+            lines.add("@companion:haircut|" + dossierText("travel.haircut", "Haircut (needs Mr. Popo)"));
             UUID ritualCompanion = LivingBondManager.companionId(player);
             if (ritualCompanion != null) lines.add("@godritual:" + ritualCompanion + "|" + dossierText("travel.god_ritual", "Initiate God Ritual"));
         }
