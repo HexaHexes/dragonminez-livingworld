@@ -814,7 +814,8 @@ public final class FactionDossierScreen extends Screen implements LivingWorldScr
         }
         if (raw.startsWith("@companion:") && end > 11) {
             String action = raw.substring(11, end);
-            if (action.startsWith("order_") || action.startsWith("mode_")) return "companion_" + action;
+            if (action.startsWith("order_") || action.startsWith("mode_")
+                    || "haircut".equals(action)) return "companion_" + action;
         }
         if (raw.startsWith("@godritual:") && end > 11) return "god_ritual:" + raw.substring(11, end);
         if (raw.startsWith("@meditation:") && end > 12) {
