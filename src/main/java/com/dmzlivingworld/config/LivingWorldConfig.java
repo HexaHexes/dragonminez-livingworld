@@ -64,6 +64,9 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.BooleanValue TOURNAMENT_RING_PROTECTION;
     public static final ForgeConfigSpec.DoubleValue TOURNAMENT_PRIZE_SCALE;
     public static final ForgeConfigSpec.BooleanValue LW_QUEST_TRACKER_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue LW_TRAINING_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue LW_TRAINING_CHAMBER_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue LW_TRAINING_CHAMBER_MULTIPLIER;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -316,6 +319,18 @@ public final class LivingWorldConfig {
                 .defineInRange("npcKiMode", 1, 0, 3);
         builder.pop();
 
+        builder.push("training");
+        LW_TRAINING_ENABLED = builder.comment(
+                        "Master switch for Living World's training parity system (issue #16): time chamber, lessons, god ki and trials stand in for Sparking's overlapping training features.")
+                .define("lwTrainingEnabled", true);
+        LW_TRAINING_CHAMBER_ENABLED = builder.comment(
+                        "Time chamber mastery accrual (issue #16 T3): while a player stands in dragonminez:time_chamber, grant the configured multiple of DragonMine Z's native passive form mastery rate; the base 1x rate keeps being granted everywhere.")
+                .define("lwTrainingChamberEnabled", true);
+        LW_TRAINING_CHAMBER_MULTIPLIER = builder.comment(
+                        "Total in-chamber passive mastery rate as a multiple of the native rate; 10.0 = parity value (the chamber adds rate * (multiplier - 1) on top of the everywhere base).")
+                .defineInRange("lwTrainingChamberMultiplier", 10.0, 1.0, 10.0);
+        builder.pop();
+
         builder.pop();
         SPEC = builder.build();
     }
@@ -426,6 +441,9 @@ public final class LivingWorldConfig {
     public static boolean tournamentRingProtection() { return TOURNAMENT_RING_PROTECTION.get(); }
     public static double tournamentPrizeScale() { return TOURNAMENT_PRIZE_SCALE.get(); }
     public static boolean lwQuestTrackerEnabled() { return LW_QUEST_TRACKER_ENABLED.get(); }
+    public static boolean lwTrainingEnabled() { return LW_TRAINING_ENABLED.get(); }
+    public static boolean lwTrainingChamberEnabled() { return LW_TRAINING_CHAMBER_ENABLED.get(); }
+    public static double lwTrainingChamberMultiplier() { return LW_TRAINING_CHAMBER_MULTIPLIER.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }
