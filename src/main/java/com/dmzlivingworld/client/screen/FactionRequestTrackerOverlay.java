@@ -5,9 +5,16 @@ import com.dmzlivingworld.client.ClientModEvents;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.config.LivingWorldClientConfig;
 import com.dmzlivingworld.network.FactionRequestTrackerPacket;
+import com.dragonminez.common.quest.PlayerQuestData;
+import com.dragonminez.common.quest.Quest;
+import com.dragonminez.common.quest.QuestRegistry;
+import com.dragonminez.common.stats.StatsCapability;
+import com.dragonminez.common.stats.StatsData;
+import com.dragonminez.common.stats.StatsProvider;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
@@ -75,6 +82,18 @@ public final class FactionRequestTrackerOverlay {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
         float scale = LivingWorldClientConfig.hudScale() * LivingWorldClientConfig.factionQuestHudScale();
+        // Q2b: the HUD's quest record line reads the exact store the Now menu
+        // reads (PlayerQuestData) and the synced quest registry for its title.
+        String recordKey = data.recordKey();
+        Quest recordQuest = recordKey.isBlank() ? null : QuestRegistry.getClientQuest(recordKey);
+        int recordPercent = -1;
+        if (recordQuest != null) {
+            PlayerQuestData recordData = StatsProvider.get(StatsCapability.INSTANCE, mc.player)
+                    .resolve().map(StatsData::getPlayerQuestData).orElse(null);
+            if (recordData != null)
+                recordPercent = Math.max(0, Math.min(100, recordData.getObjectiveProgress(recordKey, 0)));
+        }
+        boolean showRecord = recordQuest != null && recordPercent >= 0;
         g.pose().pushPose();
         g.pose().translate(screenW, screenH, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
@@ -90,7 +109,7 @@ public final class FactionRequestTrackerOverlay {
             g.pose().popPose();
             return;
         }
-        int w = 390, h = 120, x = screenW - w - 10;
+        int w = 390, h = showRecord ? 134 : 120, x = screenW - w - 10;
         int totalH = h + (data.stepTotal() > 0 ? 70 : 0);
         // R38: active quest HUD lives in the bottom-right, above the screen edge as one compact block.
         int y = Math.max(8, screenH - totalH - 10);
@@ -111,6 +130,12 @@ public final class FactionRequestTrackerOverlay {
         String liveProgress = cachedLiveProgress;
         if (!liveProgress.isBlank())
             drawWrappedLimited(g, mc, liveProgress, x + 10, y + 79, textWidth, LivingWorldGuiStyle.MUTED, 2);
+
+        if (showRecord) {
+            String record = LWLang.string("hud.faction_request.record",
+                    Component.translatable(recordQuest.getTitle()).getString(), recordPercent + "%");
+            drawWrappedLimited(g, mc, record, x + 10, y + h - 28, textWidth, LivingWorldGuiStyle.MUTED, 1);
+        }
 
         double dx = data.targetX() - mc.player.getX(), dz = data.targetZ() - mc.player.getZ();
         int liveDistance = (int)Math.round(Math.sqrt(dx * dx + dz * dz));
