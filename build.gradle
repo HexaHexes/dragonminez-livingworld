@@ -181,7 +181,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 // expectedTests in sync with the @GameTest methods. The empty template also
 // goes into the level's generated folder - the template manager's
 // unconditional source - because run/ is gitignored.
-def expectedTests = 4
+def expectedTests = 5
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def startedAt = 0L
     doFirst {

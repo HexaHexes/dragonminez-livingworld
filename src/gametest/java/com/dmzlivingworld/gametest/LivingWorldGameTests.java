@@ -2,9 +2,13 @@ package com.dmzlivingworld.gametest;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.LWEntities;
+import com.dmzlivingworld.quest.LWProgressObjective;
+import com.dmzlivingworld.quest.LWQuestBridge;
 import com.dmzlivingworld.world.ClearWantedWish;
 import com.dmzlivingworld.world.FighterRevivalWish;
 import com.dmzlivingworld.world.FighterWishIntegration;
+import com.dragonminez.common.quest.Quest;
+import com.dragonminez.common.quest.QuestRegistry;
 import com.dragonminez.common.wish.DragonWishRegistry;
 import com.dragonminez.common.wish.Wish;
 import com.dragonminez.common.wish.wishes.ReviveWish;
@@ -24,7 +28,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 /**
  * Release-gate smoke suite: the mod loads on a live GameTestServer, every
  * registered entity type constructs, the ambient fighter joins a world, and
- * the merged revive wish (issue #2) retires DMZ's native one idempotently.
+ * the merged revive wish (issue #2) retires DMZ's native one idempotently, and
+ * the faction-request quest records (issue #15 Q2) install into the world and
+ * load through DragonMineZ's real quest parser.
  *
  * <p>Keep the {@code expectedTests} count in {@code build.gradle} in sync
  * with the number of {@code @GameTest} methods here, or the harness fails
@@ -112,6 +118,34 @@ public final class LivingWorldGameTests {
                     dragon + ": choice wish count " + choice + " after two syncs");
             helper.assertTrue(clear == 1,
                     dragon + ": clear-wanted count " + clear + " after two syncs");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Issue #15 Q2: the faction-request archetypes install into the world and
+     * load through DragonMineZ's real quest parser - required fields, the inert
+     * objective and the manual-start lock all survive the engine's load.
+     */
+    @GameTest(template = "empty")
+    public static void lw_quest_bridge_records_load(final GameTestHelper helper) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        LWQuestBridge.install(server);
+        QuestRegistry.loadAll(server);
+        for (final String key : List.of("lw_provisions", "lw_materials",
+                "lw_war_stockpile", "lw_reparations", "lw_patrol")) {
+            final Quest quest = QuestRegistry.getQuest(key);
+            helper.assertTrue(quest != null,
+                    "quest record missing from engine registry: " + key);
+            helper.assertTrue(quest.hasPrerequisites(),
+                    key + ": manual-start lock missing");
+            helper.assertTrue(quest.getObjectives().size() == 1,
+                    key + ": expected one inert objective, got " + quest.getObjectives().size());
+            final var objective = quest.getObjectives().get(0);
+            helper.assertTrue(!objective.isPlaceholder(),
+                    key + ": objective must be registered, not a placeholder");
+            helper.assertTrue(LWProgressObjective.TYPE_KEY.equals(objective.getTypeKey()),
+                    key + ": unexpected objective type " + objective.getTypeKey());
         }
         helper.succeed();
     }

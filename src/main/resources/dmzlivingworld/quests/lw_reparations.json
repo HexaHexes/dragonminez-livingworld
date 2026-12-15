@@ -1,0 +1,27 @@
+{
+  "id": "lw_reparations",
+  "title": "quest.dmzlivingworld.lw_reparations.name",
+  "description": "quest.dmzlivingworld.lw_reparations.desc",
+  "type": "SIDEQUEST",
+  "category": "livingworld",
+  "parallel_objectives": false,
+  "party_scaling": false,
+  "secret": false,
+  "claim_mode": "TREE_OR_NPC",
+  "prerequisites": {
+    "operator": "AND",
+    "conditions": [
+      {
+        "type": "QUEST",
+        "questId": "lw_manual_lock"
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "type": "LW_PROGRESS",
+      "count": 1
+    }
+  ],
+  "rewards": []
+}
