@@ -42,9 +42,11 @@ class LWQuestResourcesTest {
             // One inert objective: unknown types become PlaceholderObjective,
             // which the engine never advances on its own.
             assertEquals(1, quest.getAsJsonArray("objectives").size(), key + ": objective count");
-            assertEquals("LW_PROGRESS",
-                    quest.getAsJsonArray("objectives").get(0).getAsJsonObject().get("type").getAsString(),
+            final JsonObject objective = quest.getAsJsonArray("objectives").get(0).getAsJsonObject();
+            assertEquals("LW_PROGRESS", objective.get("type").getAsString(),
                     key + ": objective type must stay inert");
+            assertEquals(100, objective.get("count").getAsInt(),
+                    key + ": percent scale - the mirror writes 0-100 into this required count");
 
             // Never-met QUEST prerequisite: pqd.isQuestCompleted("lw_manual_lock")
             // is always false, so the tree renders but cannot start the record.

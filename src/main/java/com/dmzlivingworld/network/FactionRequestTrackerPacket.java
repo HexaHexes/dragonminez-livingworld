@@ -17,7 +17,8 @@ import net.minecraftforge.network.NetworkEvent;
 public record FactionRequestTrackerPacket(boolean active, String title, String progress, String direction, int distance,
                                           double targetX, double targetZ, int stepIndex, int stepTotal,
                                           String stepLabel, String nextStep, int arrivalRadius,
-                                          String actionPrompt, int secondsRemaining, List<SupplyItemSnapshot> supplyItems) {
+                                          String actionPrompt, int secondsRemaining, List<SupplyItemSnapshot> supplyItems,
+                                          String recordKey) {
     public FactionRequestTrackerPacket {
         title = safe(title); progress = safe(progress); direction = safe(direction); distance = Math.max(0, distance);
         if (!Double.isFinite(targetX)) targetX = 0.0D;
@@ -29,6 +30,7 @@ public record FactionRequestTrackerPacket(boolean active, String title, String p
         actionPrompt = safe(actionPrompt);
         secondsRemaining = Math.max(-1, Math.min(3600, secondsRemaining));
         supplyItems = supplyItems == null ? List.of() : List.copyOf(supplyItems);
+        recordKey = safe(recordKey);
     }
 
     /** R27 compatibility constructor retained for old call sites while R28 migrates the tracker. */
@@ -36,21 +38,21 @@ public record FactionRequestTrackerPacket(boolean active, String title, String p
                                        double targetX, double targetZ, int stepIndex, int stepTotal,
                                        String stepLabel, String nextStep) {
         this(active, title, progress, direction, distance, targetX, targetZ,
-                stepIndex, stepTotal, stepLabel, nextStep, 4, "", -1, List.of());
+                stepIndex, stepTotal, stepLabel, nextStep, 4, "", -1, List.of(), "");
     }
 
     /** R26 source-compatibility constructor. */
     public FactionRequestTrackerPacket(boolean active, String title, String progress, String direction, int distance,
                                        double targetX, double targetZ) {
         this(active, title, progress, direction, distance, targetX, targetZ,
-                0, 0, "", "", 4, "", -1, List.of());
+                0, 0, "", "", 4, "", -1, List.of(), "");
     }
 
     private static String safe(String s) { return s == null ? "" : s; }
 
     public static FactionRequestTrackerPacket clear() {
         return new FactionRequestTrackerPacket(false, "", "", "", 0, 0.0D, 0.0D,
-                0, 0, "", "", 4, "", -1, List.of());
+                0, 0, "", "", 4, "", -1, List.of(), "");
     }
 
     public static void encode(FactionRequestTrackerPacket msg, FriendlyByteBuf buf) {
@@ -62,6 +64,7 @@ public record FactionRequestTrackerPacket(boolean active, String title, String p
         buf.writeVarInt(msg.arrivalRadius); buf.writeUtf(msg.actionPrompt, 384); buf.writeVarInt(msg.secondsRemaining);
         buf.writeVarInt(Math.min(8, msg.supplyItems.size()));
         for (int i = 0; i < Math.min(8, msg.supplyItems.size()); i++) SupplyItemSnapshot.encode(msg.supplyItems.get(i), buf);
+        buf.writeUtf(msg.recordKey, 64);
     }
 
     public static FactionRequestTrackerPacket decode(FriendlyByteBuf buf) {
@@ -71,8 +74,9 @@ public record FactionRequestTrackerPacket(boolean active, String title, String p
         int radius = buf.readVarInt(); String prompt = buf.readUtf(384); int seconds = buf.readVarInt();
         int supplyCount = Math.max(0, Math.min(8, buf.readVarInt())); List<SupplyItemSnapshot> supplyItems = new ArrayList<>(supplyCount);
         for (int i = 0; i < supplyCount; i++) supplyItems.add(SupplyItemSnapshot.decode(buf));
+        String recordKey = buf.readUtf(64);
         return new FactionRequestTrackerPacket(active, title, progress, direction, distance, targetX, targetZ,
-                stepIndex, stepTotal, stepLabel, nextStep, radius, prompt, seconds, supplyItems);
+                stepIndex, stepTotal, stepLabel, nextStep, radius, prompt, seconds, supplyItems, recordKey);
     }
 
     public static void handle(FactionRequestTrackerPacket msg, Supplier<NetworkEvent.Context> supplier) {

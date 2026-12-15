@@ -3207,7 +3207,9 @@ public final class FactionRequestManager {
         LWNetwork.sendFactionRequestTracker(player, new FactionRequestTrackerPacket(true, requestTitleView(req),
                 objective.status(), direction, blocks, objective.targetX(), objective.targetZ(),
                 step.index(), step.total(), step.label(), step.next(), objective.arrivalRadius(),
-                objective.actionPrompt(), objective.secondsRemaining(), isSupplyRequest(req) ? supplyItemSnapshots(req) : List.of()));
+                objective.actionPrompt(), objective.secondsRemaining(), isSupplyRequest(req) ? supplyItemSnapshots(req) : List.of(),
+                LWQuestBridge.recordKey(req)));
+        LWQuestBridge.onRequestProgress(player, req);
     }
 
     private record ObjectiveSnapshot(MissionStep step, String status, double targetX, double targetZ,

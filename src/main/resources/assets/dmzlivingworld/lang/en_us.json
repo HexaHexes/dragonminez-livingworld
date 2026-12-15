@@ -16,6 +16,7 @@
     "dmzlivingworld.hud.faction_request.close":  "Press %s to close",
     "dmzlivingworld.hud.faction_request.title":  "FACTION REQUEST",
     "dmzlivingworld.hud.faction_request.current_objective":  "CURRENT OBJECTIVE",
+    "dmzlivingworld.hud.faction_request.record":  "%s · quest record %s",
     "dmzlivingworld.dialogue.fighter.enough":  "Enough.",
     "dmzlivingworld.dialogue.fighter.training_complete":  "I\u0027ve come a long way.",
     "dmzlivingworld.dialogue.fighter.training_progress":  "I\u0027m getting stronger.",

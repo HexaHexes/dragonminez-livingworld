@@ -18,6 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -156,6 +158,7 @@ public final class LWQuestBridge {
             req.putString(PREV_TRACKED_TAG, prev);
         }
         pqd.acceptQuest(key);
+        pqd.setObjectiveProgress(key, 0, 0);
         pqd.setQuestAcceptedGameTime(key, player.serverLevel().getGameTime());
         pqd.setAcceptedDimension(key, player.level().dimension().location().toString());
         pqd.setObjectiveSignature(key, QuestService.objectiveSignature(quest));
@@ -177,10 +180,60 @@ public final class LWQuestBridge {
         if (key == null) return;
         PlayerQuestData pqd = questData(player);
         if (pqd == null || !pqd.isQuestAccepted(key) || pqd.isQuestCompleted(key)) return;
+        pqd.setObjectiveProgress(key, 0, 100);
         pqd.completeQuest(key);
         restoreTracked(pqd, req, key);
         QuestService.claimRewards(player, key);
         QuestService.syncQuestState(player);
+    }
+
+    /**
+     * Live progress mirror (Q2b): called from LW's per-request tracker tick
+     * while a supported request is open. Writes the request's percent into the
+     * engine record's objective progress - the store the Now menu and quest
+     * tree read - and syncs only when the value actually moved.
+     */
+    public static void onRequestProgress(ServerPlayer player, CompoundTag req) {
+        if (player == null || req == null || !LivingWorldConfig.lwQuestTrackerEnabled()) return;
+        String key = recordKey(req);
+        if (key == null) return;
+        int percent = requestPercent(req);
+        if (percent < 0) return;
+        PlayerQuestData pqd = questData(player);
+        if (pqd == null || !pqd.isQuestAccepted(key) || pqd.isQuestCompleted(key)) return;
+        if (pqd.getObjectiveProgress(key, 0) == percent) return;
+        pqd.setObjectiveProgress(key, 0, percent);
+        QuestService.syncQuestState(player);
+    }
+
+    /**
+     * The engine-record percent for a live request tag, 0-100, or -1 when the
+     * type has no record. Supply requests measure gathered against needed
+     * across the exact basket; patrol measures route legs against route
+     * length - the same numbers the Active Quest HUD renders, so both views
+     * agree on one source.
+     */
+    public static int requestPercent(CompoundTag req) {
+        if (req == null) return -1;
+        String type = req.getString("Type");
+        if (questKey(type) == null) return -1;
+        if ("PATROL".equals(type)) {
+            if (!req.getBoolean("Started")) return 0;
+            int total = req.contains("PatrolRoute", Tag.TAG_LIST)
+                    ? Math.max(1, req.getList("PatrolRoute", Tag.TAG_COMPOUND).size()) : 5;
+            int leg = Math.min(total, Math.max(1, req.getInt("PatrolLeg") + 1));
+            return Math.min(100, leg * 100 / total);
+        }
+        ListTag items = req.getList("SupplyItems", Tag.TAG_COMPOUND);
+        int need = 0;
+        int have = 0;
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag line = items.getCompound(i);
+            int lineNeed = Math.max(0, line.getInt("Need"));
+            need += lineNeed;
+            have += Math.min(lineNeed, Math.max(0, line.getInt("Progress")));
+        }
+        return need <= 0 ? 0 : Math.min(100, have * 100 / need);
     }
 
     /**
@@ -214,7 +267,7 @@ public final class LWQuestBridge {
     }
 
     /** The record key stored in the tag, falling back to the live request type. */
-    private static String recordKey(CompoundTag tag) {
+    public static String recordKey(CompoundTag tag) {
         String key = tag.getString(QUEST_KEY_TAG);
         if (key.isBlank()) {
             String mapped = questKey(tag.getString("Type"));

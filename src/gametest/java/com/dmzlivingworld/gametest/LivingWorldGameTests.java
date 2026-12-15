@@ -146,6 +146,8 @@ public final class LivingWorldGameTests {
                     key + ": objective must be registered, not a placeholder");
             helper.assertTrue(LWProgressObjective.TYPE_KEY.equals(objective.getTypeKey()),
                     key + ": unexpected objective type " + objective.getTypeKey());
+            helper.assertTrue(objective.getRequired() == 100,
+                    key + ": record must sit on the percent scale, got " + objective.getRequired());
         }
         helper.succeed();
     }

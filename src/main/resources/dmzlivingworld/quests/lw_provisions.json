@@ -20,7 +20,7 @@
   "objectives": [
     {
       "type": "LW_PROGRESS",
-      "count": 1
+      "count": 100
     }
   ],
   "rewards": []
