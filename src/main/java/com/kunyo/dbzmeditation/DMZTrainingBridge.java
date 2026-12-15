@@ -64,6 +64,7 @@ public final class DMZTrainingBridge {
     private static Method gainMastery;
     private static Method getMastery;
     private static Method getMaxMastery;
+    private static Method getPassiveMasteryEveryFiveSeconds;
 
     private static Constructor<?> statsSyncCtor;
     private static Method sendToTrackingAndSelf;
@@ -155,14 +156,70 @@ public final class DMZTrainingBridge {
         if (player == null || amount <= 0.0D || !resolve()) {
             return getFormProgress(player);
         }
+        return grantFormMastery(
+            player,
+            amount,
+            true,
+            "Could not grant DragonMine Z meditation form mastery."
+        );
+    }
 
+    /**
+     * Issue #16 T3 - the native passive mastery rate of the base active form
+     * ({@code passiveMasteryEveryFiveSeconds}); 0 when the form has no rate
+     * or the DragonMine Z APIs are unavailable.
+     */
+    public static double passiveMasteryRate(ServerPlayer player) {
+        if (player == null || !resolve()) return 0.0;
+        try {
+            Object data = getData(player);
+            if (data == null) return 0.0;
+            Object character = getCharacter.invoke(data);
+            if (character == null) return 0.0;
+            Object formData = getActiveFormData.invoke(character);
+            if (formData == null) return 0.0;
+            Object raw = getPassiveMasteryEveryFiveSeconds.invoke(formData);
+            if (raw instanceof Number n) {
+                double rate = n.doubleValue();
+                return rate > 0.0 && Double.isFinite(rate) ? rate : 0.0;
+            }
+            return 0.0;
+        } catch (Throwable throwable) {
+            logFailureOnce("Could not read DragonMine Z passive mastery rate.", throwable);
+            return 0.0;
+        }
+    }
+
+    /**
+     * Issue #16 T3 - grants mastery to the base active form only, never the
+     * stack track: the parity target always trained {@code getActiveForm}
+     * even while a stack form was worn, and Living World keeps that target.
+     */
+    public static FormProgress gainBaseActiveFormMastery(ServerPlayer player, double amount) {
+        if (player == null || amount <= 0.0D || !resolve()) {
+            return FormProgress.none();
+        }
+        return grantFormMastery(
+            player,
+            amount,
+            false,
+            "Could not grant DragonMine Z chamber form mastery."
+        );
+    }
+
+    private static FormProgress grantFormMastery(
+        ServerPlayer player,
+        double amount,
+        boolean preferStack,
+        String failure
+    ) {
         try {
             Object data = getData(player);
             if (data == null) return FormProgress.none();
             Object character = getCharacter.invoke(data);
             if (character == null) return FormProgress.none();
 
-            FormContext ctx = activeFormContext(character);
+            FormContext ctx = activeFormContext(character, preferStack);
             if (ctx == null) return FormProgress.none();
 
             double before = masteryValue(ctx.masteries(), ctx.group(), ctx.form());
@@ -179,7 +236,7 @@ public final class DMZTrainingBridge {
                 Math.max(0.0D, after - before)
             );
         } catch (Throwable throwable) {
-            logFailureOnce("Could not grant DragonMine Z meditation form mastery.", throwable);
+            logFailureOnce(failure, throwable);
             return FormProgress.none();
         }
     }
@@ -233,7 +290,7 @@ public final class DMZTrainingBridge {
             Object character = getCharacter.invoke(data);
             if (character == null) return FormProgress.none();
 
-            FormContext ctx = activeFormContext(character);
+            FormContext ctx = activeFormContext(character, true);
             if (ctx == null) return FormProgress.none();
 
             return new FormProgress(
@@ -507,8 +564,8 @@ public final class DMZTrainingBridge {
         Object formData
     ) {}
 
-    private static FormContext activeFormContext(Object character) throws Exception {
-        boolean stack = asBoolean(hasActiveStackForm.invoke(character));
+    private static FormContext activeFormContext(Object character, boolean preferStack) throws Exception {
+        boolean stack = preferStack && asBoolean(hasActiveStackForm.invoke(character));
         if (stack) {
             String group = asString(getActiveStackFormGroup.invoke(character));
             String form = asString(getActiveStackForm.invoke(character));
@@ -654,6 +711,8 @@ public final class DMZTrainingBridge {
 
             Class<?> formDataClass = getActiveFormData.getReturnType();
             getMaxMastery = formDataClass.getMethod("getMaxMastery");
+            getPassiveMasteryEveryFiveSeconds =
+                formDataClass.getMethod("getPassiveMasteryEveryFiveSeconds");
 
             Class<?> syncClass = Class.forName("com.dragonminez.common.network.S2C.StatsSyncS2C");
             for (Constructor<?> ctor : syncClass.getConstructors()) {

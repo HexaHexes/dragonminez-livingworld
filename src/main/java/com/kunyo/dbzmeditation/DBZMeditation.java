@@ -1,5 +1,6 @@
 package com.kunyo.dbzmeditation;
 
+import com.dmzlivingworld.training.LWTrainingBridge;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsProvider;
@@ -589,6 +590,10 @@ public final class DBZMeditation {
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
+
+        // Chamber accrual rides this existing cadence so issue #16 T3 adds no
+        // new global tick handler (census #3).
+        LWTrainingBridge.tickChamber(player);
 
         CompoundTag data = player.getPersistentData();
 
