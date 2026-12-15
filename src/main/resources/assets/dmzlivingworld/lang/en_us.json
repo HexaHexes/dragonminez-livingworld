@@ -4912,5 +4912,16 @@
     "dmzlivingworld.message.god_ritual.accepted":  "You agreed to help with the God Ritual.",
     "dmzlivingworld.message.god_ritual.invalid":  "This God Ritual request is no longer valid.",
     "dmzlivingworld.message.god_ritual.no_helpers":  "There were not enough willing Saiyans for the ritual.",
-    "dmzlivingworld.screen.dossier.content.travel.god_ritual":  "Initiate God Ritual"
+    "dmzlivingworld.screen.dossier.content.travel.god_ritual":  "Initiate God Ritual",
+    "quest.dmzlivingworld.lw_provisions.name":  "Faction Supply Run: Provisions",
+    "quest.dmzlivingworld.lw_provisions.desc":  "A Living World faction needs food and provisions delivered. Accept the faction's request to open and track this record.",
+    "quest.dmzlivingworld.lw_materials.name":  "Faction Supply Run: Materials",
+    "quest.dmzlivingworld.lw_materials.desc":  "A Living World faction needs raw materials delivered. Accept the faction's request to open and track this record.",
+    "quest.dmzlivingworld.lw_war_stockpile.name":  "Faction Supply Run: War Stockpile",
+    "quest.dmzlivingworld.lw_war_stockpile.desc":  "A Living World faction needs its war stockpile moved. Accept the faction's request to open and track this record.",
+    "quest.dmzlivingworld.lw_reparations.name":  "Faction Supply Run: Reparations",
+    "quest.dmzlivingworld.lw_reparations.desc":  "A Living World faction is collecting reparations. Accept the faction's request to open and track this record.",
+    "quest.dmzlivingworld.lw_patrol.name":  "Faction Patrol",
+    "quest.dmzlivingworld.lw_patrol.desc":  "A Living World faction has assigned you a patrol route. Accept the faction's request to open and track this record.",
+    "quest.dmzlivingworld.objective.progress":  "Carry out the faction request"
 }

@@ -6,6 +6,7 @@ import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.network.LWNetwork;
+import com.dmzlivingworld.quest.LWQuestBridge;
 import com.dmzlwfusion.network.FusionAnimationNetwork;
 import com.kunyo.dbzmeditation.DBZMeditation;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -54,6 +55,7 @@ public final class LivingWorldMod {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            LWQuestBridge.registerObjective();
             LWNetwork.register();
             FusionAnimationNetwork.register();
             DBZMeditation.commonSetup();

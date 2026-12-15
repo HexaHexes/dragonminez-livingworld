@@ -8,6 +8,7 @@ import com.dmzlivingworld.network.FactionRequestCompletePacket;
 import com.dmzlivingworld.network.FactionRequestTrackerPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.network.SupplyItemSnapshot;
+import com.dmzlivingworld.quest.LWQuestBridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -1298,10 +1299,9 @@ public final class FactionRequestManager {
             if (score > bestScore) { bestScore = score; best = candidate; }
         }
         if (best != null) return best;
-        // Never degrade into spawning directly on the rendezvous in front of the player. If the
-        // persisted meeting itself already happens to be safely behind them, it is an acceptable
-        // natural arrival point; otherwise fail this materialization attempt and let the request
-        // retry/rebind instead of visibly popping an NPC into existence.
+        // Never degrade into spawning directly on the rendezvous in front of the player: if the
+        // persisted meeting is safely behind them it is an acceptable natural arrival point,
+        // otherwise fail this materialization attempt and let the request retry/rebind.
         Vec3 toMeet = Vec3.atCenterOf(meet).subtract(player.position());
         Vec3 flatMeet = new Vec3(toMeet.x, 0.0D, toMeet.z);
         double meetDist = Math.sqrt(flatMeet.lengthSqr());
@@ -1328,10 +1328,9 @@ public final class FactionRequestManager {
                     FactionRequestMissionManager.SIDE_ALLY, FactionRequestMissionManager.ROLE_CONTACT,
                     f -> !f.isCaptive() && !f.isDefeated());
         }
-        // R40 hard contract: an Intelligence request cannot become active in a nameless "go to the
-        // site and hope somebody appears" state. If the faction currently exists only through its
-        // abstract population / stale unloaded roster, materialize ONE normal persistent regional
-        // member at the real faction site. That person remains part of the faction after the request.
+        // R40 hard contract: an Intelligence request cannot become active in a nameless "go to
+        // the site and hope somebody appears" state - if the faction exists only through abstract
+        // population, materialize ONE persistent regional member at the real site for this request.
         if (giver == null) giver = materializeIntelMissionGiver(player, level, req, employer, meeting);
         if (giver == null) {
             notifyKey(player, "intel.unavailable", employer.name());
@@ -3962,6 +3961,7 @@ public final class FactionRequestManager {
         CompoundTag root=root(player), req=new CompoundTag(); req.putString("Type",type); req.putString("Source",source.id()); req.putString("Target",target.id());
         req.putString("Prisoner",prisoner==null?"":prisoner); req.putLong("Expires",expires); FactionRequestMissionManager.requestId(req); initializeRequirements(req, type, player.getRandom()); root.put("Active",req); save(player,root);
         PlayerWorldManager.discoverFaction(player,source); PlayerWorldManager.discoverFaction(player,target);
+        LWQuestBridge.onRequestAccepted(player, type, req);
     }
 
     private static void initializeRequirements(CompoundTag req, String type) {
@@ -4527,6 +4527,7 @@ public final class FactionRequestManager {
                 : LWLang.speechKey("faction_request.complete.reward_none", "No direct material payout");
         LWNetwork.sendFactionRequestComplete(player, new FactionRequestCompletePacket(
                 requestTitleView(req), source == null ? "" : source.name(), summary, reward, worldImpact));
+        LWQuestBridge.onRequestCompleted(player, req);
         clearRequest(player);
     }
 
@@ -4541,6 +4542,7 @@ public final class FactionRequestManager {
 
     private static void clearRequest(ServerPlayer p){
         CompoundTag active = request(p);
+        LWQuestBridge.onRequestRemoved(p, active);
         FactionRequestMissionManager.releaseRequestParticipants(p, active);
         if (p.level() instanceof ServerLevel level) {
             for (AmbientFighterEntity fighter : level.getEntitiesOfClass(AmbientFighterEntity.class, p.getBoundingBox().inflate(96.0D),
