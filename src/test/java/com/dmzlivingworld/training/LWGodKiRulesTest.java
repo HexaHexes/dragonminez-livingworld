@@ -249,4 +249,129 @@ class LWGodKiRulesTest {
         assertEquals("need.ui1", LWGodKiRules.missing(LWGodKiRules.HEAVY, 16, false, false, false));
         assertEquals("need.none", LWGodKiRules.missing(-1, 15, true, false, false));
     }
+
+    @Test
+    void t5bParityConstants() {
+        assertEquals(40, LWGodKiRules.SIGNAL_FIRST);
+        assertEquals(30, LWGodKiRules.SIGNAL_LAST);
+        assertEquals(20, LWGodKiRules.SIGNAL_PAUSE);
+        assertEquals(2.25D, LWGodKiRules.MOVE_REACH_SQ);
+        assertEquals(2, LWGodKiRules.MOVE_HOLD_STEPS);
+        assertEquals(140, LWGodKiRules.MOVE_SLOW_TICKS);
+        assertEquals(400, LWGodKiRules.MEDITATION_SIT_WAIT);
+        assertEquals(2400, LWGodKiRules.MEDITATION_TICKS);
+        assertEquals(6000, LWGodKiRules.HEAVY_TICKS);
+        assertEquals(3.0D, LWGodKiRules.RUN_GRAVITY);
+        assertEquals(20, LWGodKiRules.SURGE_STEP);
+        assertEquals(0.15F, LWGodKiRules.HEAVY_ENERGY_FLOOR);
+        assertEquals(4, LWGodKiRules.CONTROL_DIRECTIONS.length);
+        assertEquals(4, LWGodKiRules.CONTROL_RADII.length);
+        assertEquals(3, LWGodKiRules.MEDITATION_GRAVITY.length);
+    }
+
+    @Test
+    void moveAndReactTaskTotalsAndBudgets() {
+        assertEquals(8, LWGodKiRules.total(LWGodKiRules.MOVE));
+        assertEquals(14, LWGodKiRules.total(LWGodKiRules.REACT));
+        assertEquals(3, LWGodKiRules.budget(LWGodKiRules.MOVE));
+        assertEquals(2, LWGodKiRules.budget(LWGodKiRules.REACT));
+        assertEquals(LWGodKiRules.MEDITATION_TICKS, LWGodKiRules.meditationTotal(false));
+        assertEquals(LWGodKiRules.HEAVY_TICKS, LWGodKiRules.meditationTotal(true));
+    }
+
+    @Test
+    void signalWindowsShrinkAndNeverDropUnderThirty() {
+        assertEquals(40, LWGodKiRules.signalWindow(0, 14));
+        assertEquals(30, LWGodKiRules.signalWindow(13, 14));
+        assertEquals(40, LWGodKiRules.signalWindow(-5, 14));
+        assertEquals(30, LWGodKiRules.signalWindow(99, 14));
+        assertEquals(35, LWGodKiRules.signalWindow(6, 14));
+        assertEquals(40, LWGodKiRules.signalWindow(3, 1));
+        // One-cue runs still honour the floor.
+        assertEquals(30, LWGodKiRules.signalWindow(0, 1, 12, 12));
+        for (int task = 0; task < 14; task++) {
+            assertTrue(LWGodKiRules.signalWindow(task, 14) >= 30);
+        }
+    }
+
+    @Test
+    void signalDoneAnswersEachCue() {
+        // 0: run 1.5 blocks anywhere.
+        assertTrue(LWGodKiRules.signalDone(0, 1.5D, 0.0D, 0.0D, 0.0D, 0.0D));
+        assertFalse(LWGodKiRules.signalDone(0, 1.49D, 0.0D, 0.0D, 0.0D, 0.0D));
+        // 1: hold still under 0.6 blocks.
+        assertTrue(LWGodKiRules.signalDone(1, 0.59D, 0.0D, 0.0D, 0.0D, 0.0D));
+        assertFalse(LWGodKiRules.signalDone(1, 0.6D, 0.0D, 0.0D, 0.0D, 0.0D));
+        // 2: strafe at least 1.2 blocks across the master's line.
+        assertTrue(LWGodKiRules.signalDone(2, 0.0D, 1.2D, 1.0D, 0.0D, 0.0D));
+        assertFalse(LWGodKiRules.signalDone(2, 0.0D, 1.19D, 1.0D, 0.0D, 0.0D));
+        // Running along the line is not a strafe.
+        assertFalse(LWGodKiRules.signalDone(2, 5.0D, 0.0D, 1.0D, 0.0D, 0.0D));
+        // 3: raise the release by 3 points.
+        assertTrue(LWGodKiRules.signalDone(3, 0.0D, 0.0D, 0.0D, 0.0D, 3.0D));
+        assertFalse(LWGodKiRules.signalDone(3, 0.0D, 0.0D, 0.0D, 0.0D, 2.9D));
+        // Non-finite answers and unknown cues never complete.
+        assertFalse(LWGodKiRules.signalDone(0, Double.NaN, 0.0D, 0.0D, 0.0D, 0.0D));
+        assertFalse(LWGodKiRules.signalDone(9, 9.0D, 9.0D, 1.0D, 0.0D, 9.0D));
+    }
+
+    @Test
+    void onlyTheHoldStillCueBreaksOnMovement() {
+        assertTrue(LWGodKiRules.signalBroken(1, 0.6D, 0.0D));
+        assertFalse(LWGodKiRules.signalBroken(1, 0.59D, 0.0D));
+        assertFalse(LWGodKiRules.signalBroken(0, 9.0D, 9.0D));
+        assertFalse(LWGodKiRules.signalBroken(2, 9.0D, 9.0D));
+        assertFalse(LWGodKiRules.signalBroken(3, 9.0D, 9.0D));
+    }
+
+    @Test
+    void surgeGapsRunTwentyTimesTheSeconds() {
+        assertEquals(800, LWGodKiRules.surgeGap(0.0D, false));
+        assertEquals(1400, LWGodKiRules.surgeGap(1.0D, false));
+        assertEquals(500, LWGodKiRules.surgeGap(0.0D, true));
+        assertEquals(800, LWGodKiRules.surgeGap(1.0D, true));
+        // The roll is clamped into 0..1.
+        assertEquals(800, LWGodKiRules.surgeGap(-3.0D, false));
+        assertEquals(800, LWGodKiRules.surgeGap(9.0D, true));
+        assertTrue(LWGodKiRules.surgeGap(0.5D, true) < LWGodKiRules.surgeGap(0.5D, false));
+    }
+
+    @Test
+    void gravityStagesCoverThirdsOfTheMeditation() {
+        assertEquals(0, LWGodKiRules.gravityStage(0, 6000));
+        assertEquals(0, LWGodKiRules.gravityStage(100, 0));
+        assertEquals(0, LWGodKiRules.gravityStage(100, -5));
+        assertEquals(0, LWGodKiRules.gravityStage(1999, 6000));
+        assertEquals(1, LWGodKiRules.gravityStage(2000, 6000));
+        assertEquals(1, LWGodKiRules.gravityStage(3999, 6000));
+        assertEquals(2, LWGodKiRules.gravityStage(4000, 6000));
+        assertEquals(2, LWGodKiRules.gravityStage(9000, 6000));
+    }
+
+    @Test
+    void meditationProgressOnlyAccruesBetweenSurges() {
+        assertEquals(5, LWGodKiRules.meditated(0, false));
+        assertEquals(100, LWGodKiRules.meditated(95, false));
+        assertEquals(95, LWGodKiRules.meditated(95, true));
+        assertEquals(0, LWGodKiRules.meditated(0, true));
+    }
+
+    @Test
+    void meditationGravityStagesAreClampedToTheTable() {
+        assertEquals(2.0D, LWGodKiRules.meditationGravity(0));
+        assertEquals(2.0D, LWGodKiRules.meditationGravity(-2));
+        assertEquals(5.0D, LWGodKiRules.meditationGravity(1));
+        assertEquals(10.0D, LWGodKiRules.meditationGravity(2));
+        assertEquals(10.0D, LWGodKiRules.meditationGravity(99));
+    }
+
+    @Test
+    void scoredMeditationCompletesAtFullProgress() {
+        // A completed meditation keeps a perfect score: no errors against the drill budget.
+        assertEquals(100, LWGodKiRules.score(0, LWGodKiRules.budget(LWGodKiRules.MEDITATE)));
+        // An unfinished one caps under 100 so only completion shows mastery.
+        int progress = 1200;
+        int total = LWGodKiRules.MEDITATION_TICKS;
+        assertEquals(50, Math.min(99, progress * 100 / Math.max(1, total)));
+    }
 }

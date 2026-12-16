@@ -2,6 +2,7 @@ package com.dmzlivingworld.training;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.client.particle.LWKiTrainingParticles;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.network.LWGodKiActionPacket;
@@ -11,24 +12,41 @@ import com.dmzlivingworld.network.LWGodKiMenuPacket.Row;
 import com.dmzlivingworld.network.LWLessonBoardPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.world.SparManager;
+import com.dragonminez.common.config.ConfigManager;
+import com.dragonminez.common.network.NetworkHandler;
+import com.dragonminez.common.network.S2C.StatsSyncS2C;
 import com.dragonminez.common.racial.impl.GlindDivinity;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
 import com.dragonminez.common.util.TransformationsHelper;
+import com.dragonminez.server.util.GravityDeviceManager;
+import com.dragonminez.server.util.GravityLogic;
+import com.kunyo.dbzmeditation.MeditationIntegrationApi;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -58,8 +76,9 @@ public final class LWGodKiManager {
     private static final String DIVINE_SKILL = "divineki";
     private static final String APPLICATION_SKILL = "godkienhancement";
 
-    /** Sub-phases land behind this set: T5a runs the contain drill only. */
-    private static final Set<Integer> SUPPORTED = Set.of(LWGodKiRules.CONTAIN);
+    /** Sub-phases land behind this set: T5b adds move, react and both meditations. */
+    private static final Set<Integer> SUPPORTED = Set.of(LWGodKiRules.CONTAIN, LWGodKiRules.MOVE,
+            LWGodKiRules.REACT, LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY);
 
     private static final Map<UUID, Panel> PANELS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new HashMap<>();
@@ -132,8 +151,10 @@ public final class LWGodKiManager {
             send(player, true, why.copy().withStyle(ChatFormatting.RED));
             return;
         }
-        if (!start(player, data, module)) {
-            send(player, true, LWLang.text("godki.failed.spawn").copy().withStyle(ChatFormatting.RED));
+        String failure = start(player, data, module);
+        if (failure != null) {
+            send(player, true, LWLang.text("godki.failed." + failure)
+                    .copy().withStyle(ChatFormatting.RED));
             return;
         }
         send(player, false, Component.empty());
@@ -157,7 +178,7 @@ public final class LWGodKiManager {
             return LWLang.text(LWGodKiRules.missing(module, mask, divine, application, false));
         }
         if (!SUPPORTED.contains(module)) return LWLang.text("godki.not_ready");
-        // Drills run in base form on the ground; T5b moves this check under its own modules.
+        // Every exercise runs in base form on the ground (the tick loop re-checks it too).
         if (!baseForm(data) || !player.onGround()) return LWLang.text("godki.base");
         return null;
     }
@@ -297,19 +318,33 @@ public final class LWGodKiManager {
 
     // ------------------------------------------------------------------ exercises
 
-    private static boolean start(ServerPlayer player, StatsData data, int module) {
-        if (!(player.level() instanceof ServerLevel level)) return false;
+    /** Starts an exercise; returns the failure key suffix, or null when it started. */
+    private static String start(ServerPlayer player, StatsData data, int module) {
+        if (!(player.level() instanceof ServerLevel level)) return "spawn";
         AmbientFighterEntity proctor = LWLessonManager.spawnTeacher(player, level);
-        if (proctor == null) return false;
+        if (proctor == null) return "spawn";
+        boolean placed = module != LWGodKiRules.CONTAIN && module != LWGodKiRules.MEDITATE
+                && module != LWGodKiRules.HEAVY;
+        List<Vec3> points = placed ? controlPoints(player, proctor) : List.of();
+        if (placed && points.size() != LWGodKiRules.CONTROL_DIRECTIONS.length) {
+            proctor.discard();
+            return "ground";
+        }
         Exercise run = new Exercise(player.getUUID(), proctor.getUUID(), module,
-                LWGodKiRules.total(module), LWGodKiRules.budget(module));
+                LWGodKiRules.total(module), LWGodKiRules.budget(module), points);
+        run.originalRelease = data.getResources().getPowerRelease();
         // Register before the marker lands so the join guard recognises this entity (T4 parity).
         RUNS.put(player.getUUID(), run);
         proctor.getPersistentData().putUUID(LWLessonManager.TEACHER_MARKER, player.getUUID());
         LWLessonManager.freeze(proctor, player);
-        player.displayClientMessage(LWLang.text("godki.started"), false);
+        if (module == LWGodKiRules.MOVE) {
+            applyRunGravity(player, run, level, proctor.blockPosition());
+        }
+        boolean meditation = module == LWGodKiRules.MEDITATE || module == LWGodKiRules.HEAVY;
+        player.displayClientMessage(
+                LWLang.text(meditation ? "godki.started.meditate" : "godki.started"), false);
         hud(player, run);
-        return true;
+        return null;
     }
 
     /** Cancels the caller's active exercise without reward (menu pause and {@code lesson stop}). */
@@ -350,6 +385,7 @@ public final class LWGodKiManager {
         if (LWGodKiRules.away(true, player.distanceToSqr(teacher))) {
             if (!run.away) {
                 run.away = true;
+                clearGravity(player.getServer(), run);
                 player.displayClientMessage(LWLang.text("godki.away"), true);
             }
             return;
@@ -359,10 +395,14 @@ public final class LWGodKiManager {
             run.cued = -1;
             run.held = 0;
             run.elapsed = 0;
+            run.signal = -1;
+            if (run.module == LWGodKiRules.MOVE) {
+                applyRunGravity(player, run, level, teacher.blockPosition());
+            }
             player.displayClientMessage(LWLang.text("godki.resumed"), true);
         }
         if (now % STEP_INTERVAL_TICKS != 0L) return;
-        int result = step(player, data, run);
+        int result = step(player, data, run, teacher);
         if (result < 0) {
             end(player, run, false, "retry");
             return;
@@ -374,21 +414,41 @@ public final class LWGodKiManager {
         if (now % HUD_INTERVAL_TICKS == 0L) hud(player, run);
     }
 
-    private static int step(ServerPlayer player, StatsData data, Exercise run) {
+    private static int step(ServerPlayer player, StatsData data, Exercise run, Entity proctor) {
         return switch (run.module) {
-            case LWGodKiRules.CONTAIN -> drill(player, data, run);
+            case LWGodKiRules.CONTAIN, LWGodKiRules.MOVE, LWGodKiRules.REACT
+                    -> drill(player, data, run, proctor);
+            case LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY -> meditate(player, data, run);
             default -> -1;
         };
     }
 
-    private static int drill(ServerPlayer player, StatsData data, Exercise run) {
+    /** -1 blown budget, 1 all tasks done, 0 continue (Sparking's drillStep tail). */
+    private static int evaluate(Exercise run) {
+        if (run.errors > run.budget) return -1;
+        return run.task >= run.total ? 1 : 0;
+    }
+
+    private static int drill(ServerPlayer player, StatsData data, Exercise run, Entity proctor) {
         int before = run.errors;
-        int result = drillStep(player, data, run);
+        int result = drillStep(player, data, run, proctor);
         if (run.errors > before) {
-            player.displayClientMessage(LWLang.text("godki.mistake.release", run.errors,
+            String why = run.mistake.isEmpty() ? "release" : run.mistake;
+            player.displayClientMessage(LWLang.text("godki.mistake." + why, run.errors,
                     run.budget + 1).copy().withStyle(ChatFormatting.RED), true);
+            run.mistake = "";
         }
         return result;
+    }
+
+    private static int drillStep(ServerPlayer player, StatsData data, Exercise run,
+            Entity proctor) {
+        run.elapsed += 5;
+        return switch (run.module) {
+            case LWGodKiRules.CONTAIN -> containStep(player, data, run);
+            case LWGodKiRules.MOVE -> moveStep(player, data, run);
+            default -> signalStep(player, data, run, proctor);
+        };
     }
 
     /**
@@ -396,8 +456,7 @@ public final class LWGodKiManager {
      * hold span, inside a shared mistake budget. Cues settle first; leaving the window after
      * the grace span costs one mistake (Sparking's drillStep, 5-tick granularity).
      */
-    private static int drillStep(ServerPlayer player, StatsData data, Exercise run) {
-        run.elapsed += 5;
+    private static int containStep(ServerPlayer player, StatsData data, Exercise run) {
         double release = data.getResources().getPowerRelease();
         int target = LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length];
         boolean correct = LWGodKiRules.controlled(release, target, true, player.onGround());
@@ -415,14 +474,215 @@ public final class LWGodKiManager {
             run.held = 0;
             run.elapsed = 0;
         }
-        if (run.errors > run.budget) return -1;
-        return run.task >= run.total ? 1 : 0;
+        return evaluate(run);
+    }
+
+    /**
+     * Move drill: keep each table target while walking to the marked control point - two
+     * grounded steps inside the reach complete a leg, dawdling past the span costs a
+     * mistake (Sparking's run under load, 5-tick granularity, run gravity applied outside).
+     */
+    private static int moveStep(ServerPlayer player, StatsData data, Exercise run) {
+        double release = data.getResources().getPowerRelease();
+        Vec3 target = run.points.get(run.task % LWGodKiRules.CONTROL_DIRECTIONS.length);
+        markPoint(player, target);
+        int releaseTarget = LWGodKiRules.MOVE_RELEASES[
+                run.task % LWGodKiRules.MOVE_RELEASES.length];
+        boolean held = LWGodKiRules.controlled(release, releaseTarget, true, true);
+        if (run.cued != run.task) {
+            run.cued = run.task;
+            run.hold.cue(LWGodKiRules.settle(release, releaseTarget));
+        }
+        if (run.hold.slipped(held, 5, LWGodKiRules.RELEASE_GRACE)) {
+            run.errors++;
+            run.hold.cue(LWGodKiRules.settle(release, releaseTarget));
+        }
+        boolean correct = held && player.onGround()
+                && player.position().distanceToSqr(target) <= LWGodKiRules.MOVE_REACH_SQ;
+        if (correct && ++run.held >= LWGodKiRules.MOVE_HOLD_STEPS) {
+            run.task++;
+            run.elapsed = 0;
+            run.held = 0;
+        } else if (!correct) {
+            run.held = 0;
+        }
+        if (run.elapsed > LWGodKiRules.MOVE_SLOW_TICKS) {
+            run.errors++;
+            run.mistake = "slow";
+            run.elapsed = 0;
+            run.held = 0;
+        }
+        return evaluate(run);
+    }
+
+    /**
+     * React drill: the master cues one of four signals and the window shrinks over the run -
+     * run away, hold still, strafe across his line, or raise the release. A late answer is
+     * uncounted, breaking the hold-still costs a mistake (Sparking's signal, 5-tick steps).
+     */
+    private static int signalStep(ServerPlayer player, StatsData data, Exercise run,
+            Entity proctor) {
+        double release = data.getResources().getPowerRelease();
+        if (run.signal < 0) {
+            if (run.elapsed < LWGodKiRules.SIGNAL_PAUSE) return 0;
+            Random random = new Random(player.getRandom().nextLong());
+            int next;
+            do {
+                next = random.nextInt(4);
+            } while (next == run.lastSignal || next == 3 && release > 80.0D);
+            run.signal = next;
+            run.lastSignal = next;
+            run.cuePos = player.position();
+            run.cueRelease = (int) release;
+            run.elapsed = 0;
+            run.window = LWGodKiRules.signalWindow(run.task, run.total);
+            cueSignal(player, proctor, next);
+            return 0;
+        }
+        if (run.signal == 1 && run.elapsed <= LWGodKiRules.SIGNAL_RECALIBRATE) {
+            run.cuePos = player.position();
+            return 0;
+        }
+        double dx = player.getX() - run.cuePos.x;
+        double dz = player.getZ() - run.cuePos.z;
+        double towardX = run.cuePos.x - proctor.getX();
+        double towardZ = run.cuePos.z - proctor.getZ();
+        boolean done = LWGodKiRules.signalDone(run.signal, dx, dz, towardX, towardZ,
+                release - run.cueRelease);
+        if (LWGodKiRules.signalBroken(run.signal, dx, dz)) {
+            run.errors++;
+            run.mistake = "signal_moved";
+            run.signal = -1;
+            run.elapsed = 0;
+            return evaluate(run);
+        }
+        if (done && run.signal != 1) {
+            run.task++;
+            run.signal = -1;
+            run.elapsed = 0;
+            return evaluate(run);
+        }
+        if (run.elapsed >= run.window) {
+            if (done) {
+                run.task++;
+            } else {
+                player.displayClientMessage(LWLang.text("godki.uncounted." + run.signal)
+                        .copy().withStyle(ChatFormatting.GOLD), true);
+            }
+            run.signal = -1;
+            run.elapsed = 0;
+        }
+        return evaluate(run);
+    }
+
+    /** The cue announces itself at the master: one of four particles plus a pitched bell. */
+    private static void cueSignal(ServerPlayer player, Entity proctor, int signal) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        var particle = switch (signal) {
+            case 0 -> ParticleTypes.END_ROD;
+            case 1 -> ParticleTypes.SNOWFLAKE;
+            case 2 -> ParticleTypes.SWEEP_ATTACK;
+            default -> ParticleTypes.FLAME;
+        };
+        level.sendParticles(particle, proctor.getX(), proctor.getY() + proctor.getBbHeight() * 0.7D,
+                proctor.getZ(), 12, 0.4D, 0.4D, 0.4D, 0.02D);
+        float[] pitches = {1.4F, 0.7F, 1.0F, 1.8F};
+        level.playSound(null, proctor.getX(), proctor.getY(), proctor.getZ(),
+                SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.0F, pitches[signal]);
+    }
+
+    /** Rings the active control point so the run has a visible target (LW particle). */
+    private static void markPoint(ServerPlayer player, Vec3 at) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        double turn = player.tickCount * 0.15D;
+        for (int i = 0; i < 3; i++) {
+            double angle = turn + Math.PI * 2.0D * i / 3.0D;
+            level.sendParticles(player, LWKiTrainingParticles.FOCUS.get(), false,
+                    at.x + Math.cos(angle) * 0.6D, at.y + 0.1D, at.z + Math.sin(angle) * 0.6D,
+                    0, 0.55D, 0.8D, 1.0D, 1.0D);
+        }
+    }
+
+    /**
+     * Meditation: sit within the wait span, then hold a calm release through surges that
+     * push it 20 points off; the heavy lesson stacks gravity stages while seated (Sparking's
+     * meditate, 5-tick steps). Standing up or running dry ends the lesson with the progress
+     * remembered.
+     */
+    private static int meditate(ServerPlayer player, StatsData data, Exercise run) {
+        boolean heavy = run.module == LWGodKiRules.HEAVY;
+        int total = LWGodKiRules.meditationTotal(heavy);
+        boolean sitting = MeditationIntegrationApi.isMeditating(player);
+        if (!run.seated) {
+            if (sitting) {
+                run.seated = true;
+                run.calm = data.getResources().getPowerRelease();
+                run.nextSurge = LWGodKiRules.surgeGap(player.getRandom().nextDouble(), heavy);
+            } else if ((run.elapsed += 5) > LWGodKiRules.MEDITATION_SIT_WAIT) {
+                return -1;
+            }
+            return 0;
+        }
+        if (!sitting) {
+            recordMeditation(player, run, total);
+            endNotice(player, run, "godki.notice.stood");
+            return 0;
+        }
+        if (heavy && data.getMaxEnergy() > 0.0F && data.getResources().getCurrentEnergy()
+                / data.getMaxEnergy() < LWGodKiRules.HEAVY_ENERGY_FLOOR) {
+            recordMeditation(player, run, total);
+            endNotice(player, run, "godki.notice.spent");
+            return 0;
+        }
+        run.progress = LWGodKiRules.meditated(run.progress, run.surgeAge >= 0);
+        if (heavy) {
+            applyMeditationGravity(player, run,
+                    LWGodKiRules.meditationGravity(LWGodKiRules.gravityStage(run.progress, total)));
+        }
+        int release = data.getResources().getPowerRelease();
+        if (run.surgeAge < 0 && run.progress >= run.nextSurge) {
+            surge(player, data, run);
+        } else if (run.surgeAge >= 0) {
+            run.surgeAge += 5;
+            if (Math.abs(release - run.calm) <= LWGodKiRules.RELEASE_TOLERANCE) {
+                run.surgeAge = -1;
+                run.nextSurge = run.progress
+                        + LWGodKiRules.surgeGap(player.getRandom().nextDouble(), heavy);
+                player.serverLevel().playSound(null, player.blockPosition(),
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.2F);
+            } else if (run.surgeAge % 60 == 0) {
+                player.displayClientMessage(LWLang.text("godki.surge_wait", run.calm)
+                        .copy().withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+        run.task = run.progress * 100 / Math.max(1, total);
+        return run.progress >= total ? 1 : 0;
+    }
+
+    /** A surge kicks the release off the calm value and shows itself (Sparking parity). */
+    private static void surge(ServerPlayer player, StatsData data, Exercise run) {
+        int max = data.getMaxPowerRelease();
+        int surge = run.calm + LWGodKiRules.SURGE_STEP <= max
+                ? run.calm + LWGodKiRules.SURGE_STEP
+                : Math.max(0, run.calm - LWGodKiRules.SURGE_STEP);
+        data.getResources().setPowerRelease(surge);
+        NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+        run.surgeAge = 0;
+        player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(),
+                player.getY() + 1.0D, player.getZ(), 20, 0.5D, 0.6D, 0.5D, 0.05D);
+        player.serverLevel().playSound(null, player.blockPosition(),
+                SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.8F);
+    }
+
+    /** Best score for an unfinished meditation: progress percent, capped under 100. */
+    private static void recordMeditation(ServerPlayer player, Exercise run, int total) {
+        rememberBest(record(player), run.module,
+                Math.min(99, run.progress * 100 / Math.max(1, total)));
     }
 
     private static void end(ServerPlayer player, Exercise run, boolean goal, String failKey) {
         if (!RUNS.remove(run.player, run)) return;
-        cleanup(player.getServer(), run);
-        boardClear(player);
+        finish(player, run);
         if (goal) {
             CompoundTag saved = record(player);
             int mask = saved.getInt(MASK);
@@ -443,15 +703,155 @@ public final class LWGodKiManager {
         send(player, false, Component.empty());
     }
 
+    /** Meditation ends without completion when the player stands or runs out of energy. */
+    private static void endNotice(ServerPlayer player, Exercise run, String key) {
+        if (!RUNS.remove(run.player, run)) return;
+        finish(player, run);
+        player.displayClientMessage(LWLang.text(key), false);
+        send(player, false, Component.empty());
+    }
+
+    /** Shared teardown: proctor, board, gravity zone and the meditation release restore. */
+    private static void finish(ServerPlayer player, Exercise run) {
+        MinecraftServer server = player.getServer();
+        cleanup(server, run);
+        boardClear(player);
+        clearGravity(server, run);
+        if ((run.module == LWGodKiRules.MEDITATE || run.module == LWGodKiRules.HEAVY)
+                && run.originalRelease >= 0) {
+            StatsData data = data(player);
+            if (data != null && data.getResources().getPowerRelease() != run.originalRelease) {
+                data.getResources().setPowerRelease(run.originalRelease);
+                NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+            }
+        }
+    }
+
     private static void cleanup(MinecraftServer server, Exercise run) {
         Entity proctor = LWLessonManager.findEntity(server, run.teacher);
         if (proctor != null) proctor.discard();
     }
 
+    // ------------------------------------------------------------------ gravity
+
+    private static AABB zone(BlockPos center, double x, double y, double z) {
+        return new AABB(center).inflate(x, y, z);
+    }
+
+    private static void applyRunGravity(ServerPlayer player, Exercise run, ServerLevel level,
+            BlockPos center) {
+        applyGravity(player, run, level, center, zone(center, 12.0D, 8.0D, 12.0D),
+                LWGodKiRules.RUN_GRAVITY);
+    }
+
+    private static void applyMeditationGravity(ServerPlayer player, Exercise run, double lesson) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        BlockPos center = player.blockPosition();
+        if (run.zoneDim != null
+                && (run.zoneDim != level.dimension() || !run.zonePos.equals(center))) {
+            clearGravity(player.getServer(), run);
+        }
+        applyGravity(player, run, level, center, zone(center, 8.0D, 4.0D, 8.0D), lesson);
+    }
+
+    /**
+     * Registers a temporary zone whose value makes DragonMineZ' effective gravity equal
+     * {@code lesson}: Sparking takes the heavier of ambient and lesson gravity, and the zone
+     * path adds machine gravity on top of ambient, so the zone value is lesson - ambient + 1.
+     * Our own zone is cleared first so it never inflates the ambient reading.
+     */
+    private static void applyGravity(ServerPlayer player, Exercise run, ServerLevel level,
+            BlockPos center, AABB box, double lesson) {
+        if (lesson <= 1.0D) return;
+        Boolean enabled = ConfigManager.getServerConfig().getGravity().isEnabled();
+        if (enabled == null || !enabled) return;
+        clearGravity(player.getServer(), run);
+        double effective = GravityLogic.getGravityMultiplier(player);
+        if (lesson <= effective) return;
+        double machine = GravityDeviceManager.getGravityFor(player);
+        double ambient = effective - Math.max(0.0D, machine - 1.0D);
+        double value = lesson - ambient + 1.0D;
+        if (value <= 1.0D) return;
+        GravityDeviceManager.register(level, center, box, value);
+        run.zoneDim = level.dimension();
+        run.zonePos = center;
+    }
+
+    private static void clearGravity(MinecraftServer server, Exercise run) {
+        if (run.zoneDim == null || run.zonePos == null) return;
+        ServerLevel level = server.getLevel(run.zoneDim);
+        if (level != null) GravityDeviceManager.unregister(level, run.zonePos);
+        run.zoneDim = null;
+        run.zonePos = null;
+    }
+
+    // ----------------------------------------------------------- control points
+
+    /**
+     * Four dry standing spots in a cross around the master at growing radii - Sparking's
+     * control points, so every leg of the run lands on solid, liquid-free ground.
+     */
+    static List<Vec3> controlPoints(ServerPlayer player, Entity master) {
+        List<Vec3> found = new ArrayList<>();
+        if (!(player.level() instanceof ServerLevel level)) return found;
+        for (int radius : LWGodKiRules.CONTROL_RADII) {
+            for (int[] direction : LWGodKiRules.CONTROL_DIRECTIONS) {
+                BlockPos raw = master.blockPosition().offset(
+                        Integer.signum(direction[0]) * radius, 0,
+                        Integer.signum(direction[1]) * radius);
+                if (!level.hasChunkAt(raw) || !level.getWorldBorder().isWithinBounds(raw)) {
+                    continue;
+                }
+                BlockPos top = level.getHeightmapPos(
+                        Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, raw);
+                for (BlockPos feet : List.of(raw, top)) {
+                    if (!standingSpot(level, master, feet)) continue;
+                    Vec3 target = Vec3.atBottomCenterOf(feet);
+                    if (found.stream().noneMatch(other -> other.distanceToSqr(target) < 4.0D)) {
+                        found.add(target);
+                        break;
+                    }
+                }
+                if (found.size() == LWGodKiRules.CONTROL_DIRECTIONS.length) return found;
+            }
+        }
+        return found;
+    }
+
+    /** Dry three-block column with a solid floor and two free blocks above. */
+    private static boolean standingSpot(ServerLevel level, Entity master, BlockPos feet) {
+        if (Math.abs(feet.getY() - master.getY()) > 6.0D) return false;
+        if (!level.getFluidState(feet.below()).isEmpty()) return false;
+        if (!level.getFluidState(feet).isEmpty()) return false;
+        if (!level.getFluidState(feet.above()).isEmpty()) return false;
+        if (level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()) {
+            return false;
+        }
+        if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) return false;
+        return level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+    }
+
     private static void hud(ServerPlayer player, Exercise run) {
-        String line = LWLang.string("godki.live.contain", run.task + 1, run.total,
-                LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length],
-                run.errors, run.budget + 1);
+        String line = switch (run.module) {
+            case LWGodKiRules.CONTAIN -> LWLang.string("godki.live.contain", run.task + 1,
+                    run.total, LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length],
+                    run.errors, run.budget + 1);
+            case LWGodKiRules.MOVE -> LWLang.string("godki.live.move", run.task + 1, run.total,
+                    LWGodKiRules.MOVE_RELEASES[run.task % LWGodKiRules.MOVE_RELEASES.length],
+                    run.errors, run.budget + 1);
+            case LWGodKiRules.REACT -> {
+                String cue = run.signal < 0 ? LWLang.string("godki.signal.wait")
+                        : LWLang.string("godki.signal." + run.signal);
+                yield LWLang.string("godki.live.react", run.task + 1, run.total, cue,
+                        run.errors, run.budget + 1);
+            }
+            default -> {
+                String state = !run.seated ? LWLang.string("godki.meditate.sit")
+                        : run.surgeAge >= 0 ? LWLang.string("godki.meditate.surge")
+                        : LWLang.string("godki.meditate.calm");
+                yield LWLang.string("godki.live.meditate", run.task, state);
+            }
+        };
         LWNetwork.sendLessonBoard(player, new LWLessonBoardPacket(true,
                 LWLang.string("godki.board.title"), line, LWLessonBoardPacket.HOLD_TICKS));
     }
@@ -499,8 +899,21 @@ public final class LWGodKiManager {
         LAST_ACTION.remove(player.getUUID());
     }
 
+    /** Any damage interrupts the exercise - a hit breaks the stance (Sparking's event). */
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0.0F) {
+            return;
+        }
+        Exercise run = RUNS.get(player.getUUID());
+        if (run != null) end(player, run, false, "stopped");
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        for (Exercise run : List.copyOf(RUNS.values())) {
+            clearGravity(event.getServer(), run);
+        }
         RUNS.clear();
         PANELS.clear();
         LAST_ACTION.clear();
@@ -516,6 +929,7 @@ public final class LWGodKiManager {
         final int module;
         final int total;
         final int budget;
+        final List<Vec3> points;
         final LWGodKiRules.ReleaseHold hold = new LWGodKiRules.ReleaseHold();
         int task;
         int held;
@@ -523,13 +937,29 @@ public final class LWGodKiManager {
         int errors;
         int cued = -1;
         boolean away;
+        int signal = -1;
+        int lastSignal = -1;
+        int cueRelease;
+        int window;
+        Vec3 cuePos;
+        String mistake = "";
+        int originalRelease = -1;
+        int calm;
+        int progress;
+        int nextSurge;
+        int surgeAge = -1;
+        boolean seated;
+        ResourceKey<Level> zoneDim;
+        BlockPos zonePos;
 
-        Exercise(UUID player, UUID teacher, int module, int total, int budget) {
+        Exercise(UUID player, UUID teacher, int module, int total, int budget,
+                List<Vec3> points) {
             this.player = player;
             this.teacher = teacher;
             this.module = module;
             this.total = total;
             this.budget = budget;
+            this.points = points;
         }
     }
 }
