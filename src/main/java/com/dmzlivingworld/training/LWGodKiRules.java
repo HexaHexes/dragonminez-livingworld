@@ -322,6 +322,36 @@ public final class LWGodKiRules {
         return module == REACT || module == TARGETS ? 2 : 3;
     }
 
+    // ----------------------------------------------------------- T5c: exam and tea
+
+    /**
+     * Per-run totals that differ from the drill table: the tea chore is two steps (kettle,
+     * serve) and its mistakes cannot end it, so it scores against a 99 budget.
+     */
+    public static int runTotal(int module) {
+        return module == TEA ? 2 : total(module);
+    }
+
+    public static int runBudget(int module) {
+        return module == TEA ? 99 : budget(module);
+    }
+
+    /** Exam drill totals per phase: contain 4, move 4, react 8 cues. */
+    static final int[] EXAM_TOTALS = {4, 4, 8};
+
+    public static int examTotal(int phase) {
+        if (phase < 0 || phase >= EXAM_TOTALS.length) {
+            return 1;
+        }
+        return EXAM_TOTALS[phase];
+    }
+
+    /** Tea: steady release target, kettle hold, spill and serve distances (Sparking parity). */
+    public static final int TEA_RELEASE = 35;
+    public static final int TEA_STEADY_TICKS = 100;
+    public static final double TEA_SPILL_SQ = 1.69D;
+    public static final double TEA_SERVE_SQ = 6.25D;
+
     public static int completed(int mask, int module, boolean success) {
         return success ? mask | bit(module) : mask;
     }
