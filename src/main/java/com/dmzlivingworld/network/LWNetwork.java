@@ -97,6 +97,14 @@ public final class LWNetwork {
                 LWLessonBoardPacket::encode,
                 LWLessonBoardPacket::decode,
                 LWLessonBoardPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWGodKiMenuPacket.class,
+                LWGodKiMenuPacket::encode,
+                LWGodKiMenuPacket::decode,
+                LWGodKiMenuPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWGodKiActionPacket.class,
+                LWGodKiActionPacket::encode,
+                LWGodKiActionPacket::decode,
+                LWGodKiActionPacket::handle);
     }
 
     public static void sendFactionDossier(ServerPlayer player, FactionDossierPacket packet) {
@@ -117,6 +125,14 @@ public final class LWNetwork {
 
     public static void sendLessonBoard(ServerPlayer player, LWLessonBoardPacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendGodKiMenu(ServerPlayer player, LWGodKiMenuPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void requestGodKiAction(java.util.UUID token, int module) {
+        CHANNEL.sendToServer(new LWGodKiActionPacket(token, module));
     }
 
     public static void sendFactionRequestComplete(ServerPlayer player, FactionRequestCompletePacket packet) {

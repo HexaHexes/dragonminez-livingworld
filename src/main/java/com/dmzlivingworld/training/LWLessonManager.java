@@ -96,6 +96,7 @@ public final class LWLessonManager {
             return LWLang.text("lesson.disabled");
         }
         if (RUNS.containsKey(player.getUUID())) return LWLang.text("lesson.busy");
+        if (LWGodKiManager.isActive(player)) return LWLang.text("lesson.busy");
         if (SparManager.isPlayerInSpar(player)) return LWLang.text("lesson.spar");
         if (!(player.level() instanceof ServerLevel level)) return LWLang.text("lesson.failed.spawn");
         MinecraftServer server = player.getServer();
@@ -278,7 +279,7 @@ public final class LWLessonManager {
         if (teacher != null) teacher.discard();
     }
 
-    private static int grantReward(ServerPlayer player) {
+    static int grantReward(ServerPlayer player) {
         int configured = LivingWorldConfig.lwTrainingLessonRewardTp();
         if (configured <= 0) return 0;
         int[] granted = {0};
@@ -293,7 +294,7 @@ public final class LWLessonManager {
 
     // ------------------------------------------------------------------ world helpers
 
-    private static AmbientFighterEntity spawnTeacher(ServerPlayer player, ServerLevel level) {
+    static AmbientFighterEntity spawnTeacher(ServerPlayer player, ServerLevel level) {
         for (int[] offset : LWLessonRules.TEACHER_OFFSETS) {
             BlockPos pos = player.blockPosition().offset(offset[0], 0, offset[1]);
             AmbientFighterEntity teacher = AmbientFighterSpawner.spawnAt(player, level, pos,
@@ -308,7 +309,7 @@ public final class LWLessonManager {
         return null;
     }
 
-    private static void freeze(AmbientFighterEntity teacher, ServerPlayer player) {
+    static void freeze(AmbientFighterEntity teacher, ServerPlayer player) {
         teacher.setNoAi(true);
         teacher.setTarget(null);
         teacher.getNavigation().stop();
@@ -413,7 +414,7 @@ public final class LWLessonManager {
         return out;
     }
 
-    private static Entity findEntity(MinecraftServer server, UUID id) {
+    static Entity findEntity(MinecraftServer server, UUID id) {
         for (ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(id);
             if (entity != null) return entity;
@@ -450,8 +451,12 @@ public final class LWLessonManager {
             Run run = RUNS.get(data.getUUID(TARGET_MARKER));
             if (run == null || !run.roles.containsKey(entity.getUUID())) event.setCanceled(true);
         } else if (data.hasUUID(TEACHER_MARKER)) {
-            Run run = RUNS.get(data.getUUID(TEACHER_MARKER));
-            if (run == null || !entity.getUUID().equals(run.teacher)) event.setCanceled(true);
+            UUID owner = data.getUUID(TEACHER_MARKER);
+            Run run = RUNS.get(owner);
+            if (run == null || !entity.getUUID().equals(run.teacher)) {
+                // God ki proctors share the marker: allow only while their run owns it (#16 T5).
+                if (!LWGodKiManager.ownsProctor(owner, entity.getUUID())) event.setCanceled(true);
+            }
         }
     }
 

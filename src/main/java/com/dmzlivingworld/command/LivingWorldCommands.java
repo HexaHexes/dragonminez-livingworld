@@ -11,6 +11,7 @@ import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.network.FactionDossierPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.network.WorldSettingsUpdatePacket;
+import com.dmzlivingworld.training.LWGodKiManager;
 import com.dmzlivingworld.training.LWLessonManager;
 import com.dmzlivingworld.world.AmbientFighterSpawner;
 import com.dmzlivingworld.world.AntagonistWorldData;
@@ -112,12 +113,15 @@ public final class LivingWorldCommands {
                                         .executes(ctx -> declineGodRitual(ctx.getSource().getPlayerOrException(),
                                                 StringArgumentType.getString(ctx, "owner"))))))
                 // Public lesson entry (issue #16 T4): no op requirement, server validates
-                // config, cooldown and spar/lesson exclusivity itself.
+                // config, cooldown and spar/lesson exclusivity itself. The god ki menu
+                // joins the same public root (issue #16 T5).
                 .then(Commands.literal("lesson")
                         .then(Commands.literal("start").executes(ctx ->
                                 startLesson(ctx.getSource().getPlayerOrException())))
                         .then(Commands.literal("stop").executes(ctx ->
-                                stopLesson(ctx.getSource().getPlayerOrException())))));
+                                stopLesson(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("menu").executes(ctx ->
+                                openGodKiMenu(ctx.getSource().getPlayerOrException())))));
         event.getDispatcher().register(
                 Commands.literal("lw")
                         .requires(source -> source.hasPermission(2))
@@ -544,7 +548,16 @@ public final class LivingWorldCommands {
     }
 
     private static int stopLesson(ServerPlayer player) {
-        LWLessonManager.stop(player);
+        if (LWGodKiManager.isActive(player)) {
+            LWGodKiManager.stop(player);
+        } else {
+            LWLessonManager.stop(player);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int openGodKiMenu(ServerPlayer player) {
+        LWGodKiManager.openMenu(player);
         return Command.SINGLE_SUCCESS;
     }
 

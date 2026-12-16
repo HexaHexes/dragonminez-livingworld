@@ -3,6 +3,7 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.training.LWGodKiManager;
 import com.dmzlivingworld.training.LWLessonManager;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.config.TpSource;
@@ -68,7 +69,8 @@ public final class SparManager {
             return false;
         }
         if (isPlayerInSpar(player) || fighter.isSanctionedMatchParticipant()
-                || LWLessonManager.isLessonActive(player) || LWLessonManager.isLessonTeacher(fighter)) {
+                || LWLessonManager.isLessonActive(player) || LWGodKiManager.isActive(player)
+                || LWLessonManager.isLessonTeacher(fighter)) {
             messageKey(player, "already_active", ChatFormatting.GRAY);
             return false;
         }
@@ -135,7 +137,8 @@ public final class SparManager {
             player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_unavailable"), false);
             return false;
         }
-        if (isPlayerInSpar(player) || LWLessonManager.isLessonActive(player)) {
+        if (isPlayerInSpar(player) || LWLessonManager.isLessonActive(player)
+                || LWGodKiManager.isActive(player)) {
             player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_already_active"), false);
             return false;
         }
@@ -172,6 +175,8 @@ public final class SparManager {
         LWTournamentManager.tick(server);
         // Lesson runs ride it too: same census rule, same handler (#16 T4).
         LWLessonManager.tick(server);
+        // God ki drills join them under the same rule (#16 T5).
+        LWGodKiManager.tick(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);
@@ -315,8 +320,9 @@ public final class SparManager {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         // Lesson runs fold into the same logout path - their board clears while the
-        // player connection is still open (#16 T4).
+        // player connection is still open (#16 T4). God ki drills fold in as well.
         LWLessonManager.onLogout(player);
+        LWGodKiManager.onLogout(player);
         if (X7_SPARS.containsKey(player.getUUID())) {
             finishX7(player.getServer(), player.getUUID(), false, null, false);
             return;
