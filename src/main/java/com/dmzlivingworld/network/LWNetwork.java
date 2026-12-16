@@ -93,6 +93,10 @@ public final class LWNetwork {
                 FighterInteractPacket::handle);
         CHANNEL.registerMessage(nextId++, ResetNpcDataPacket.class,
                 ResetNpcDataPacket::encode, ResetNpcDataPacket::decode, ResetNpcDataPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWLessonBoardPacket.class,
+                LWLessonBoardPacket::encode,
+                LWLessonBoardPacket::decode,
+                LWLessonBoardPacket::handle);
     }
 
     public static void sendFactionDossier(ServerPlayer player, FactionDossierPacket packet) {
@@ -108,6 +112,10 @@ public final class LWNetwork {
     }
 
     public static void sendFactionRequestTracker(ServerPlayer player, FactionRequestTrackerPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendLessonBoard(ServerPlayer player, LWLessonBoardPacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 

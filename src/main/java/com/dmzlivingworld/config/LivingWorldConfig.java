@@ -67,6 +67,10 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.BooleanValue LW_TRAINING_ENABLED;
     public static final ForgeConfigSpec.BooleanValue LW_TRAINING_CHAMBER_ENABLED;
     public static final ForgeConfigSpec.DoubleValue LW_TRAINING_CHAMBER_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue LW_TRAINING_LESSONS_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> LW_TRAINING_LESSON_TEACHER_NAME;
+    public static final ForgeConfigSpec.IntValue LW_TRAINING_LESSON_REWARD_TP;
+    public static final ForgeConfigSpec.IntValue LW_TRAINING_LESSON_COOLDOWN_TICKS;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -329,6 +333,18 @@ public final class LivingWorldConfig {
         LW_TRAINING_CHAMBER_MULTIPLIER = builder.comment(
                         "Total in-chamber passive mastery rate as a multiple of the native rate; 10.0 = parity value (the chamber adds rate * (multiplier - 1) on top of the everywhere base).")
                 .defineInRange("lwTrainingChamberMultiplier", 10.0, 1.0, 10.0);
+        LW_TRAINING_LESSONS_ENABLED = builder.comment(
+                        "Whis/Beerus lesson runs (issue #16 T4): strike-the-target drills run against a summoned training master. Requires lwTrainingEnabled.")
+                .define("lwTrainingLessonsEnabled", true);
+        LW_TRAINING_LESSON_TEACHER_NAME = builder.comment(
+                        "Display name given to the summoned training master.")
+                .define("lwTrainingLessonTeacherName", "Whis");
+        LW_TRAINING_LESSON_REWARD_TP = builder.comment(
+                        "DragonMine Z training points granted for passing a lesson; 0 disables the reward.")
+                .defineInRange("lwTrainingLessonRewardTp", 25, 0, 100000);
+        LW_TRAINING_LESSON_COOLDOWN_TICKS = builder.comment(
+                        "Ticks before a player may start another lesson after passing one; prevents reward farming.")
+                .defineInRange("lwTrainingLessonCooldownTicks", 6000, 0, 72000);
         builder.pop();
 
         builder.pop();
@@ -444,6 +460,10 @@ public final class LivingWorldConfig {
     public static boolean lwTrainingEnabled() { return LW_TRAINING_ENABLED.get(); }
     public static boolean lwTrainingChamberEnabled() { return LW_TRAINING_CHAMBER_ENABLED.get(); }
     public static double lwTrainingChamberMultiplier() { return LW_TRAINING_CHAMBER_MULTIPLIER.get(); }
+    public static boolean lwTrainingLessonsEnabled() { return LW_TRAINING_LESSONS_ENABLED.get(); }
+    public static String lwTrainingLessonTeacherName() { return LW_TRAINING_LESSON_TEACHER_NAME.get(); }
+    public static int lwTrainingLessonRewardTp() { return LW_TRAINING_LESSON_REWARD_TP.get(); }
+    public static int lwTrainingLessonCooldownTicks() { return LW_TRAINING_LESSON_COOLDOWN_TICKS.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }

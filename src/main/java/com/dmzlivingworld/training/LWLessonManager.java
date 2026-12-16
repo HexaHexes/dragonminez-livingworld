@@ -1,0 +1,505 @@
+package com.dmzlivingworld.training;
+
+import com.dmzlivingworld.LivingWorldMod;
+import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.config.LivingWorldConfig;
+import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.entity.FighterAlignment;
+import com.dmzlivingworld.entity.FighterPersonality;
+import com.dmzlivingworld.entity.FighterRank;
+import com.dmzlivingworld.network.LWLessonBoardPacket;
+import com.dmzlivingworld.network.LWNetwork;
+import com.dmzlivingworld.world.AmbientFighterSpawner;
+import com.dmzlivingworld.world.FighterAmbientActivityManager;
+import com.dmzlivingworld.world.FighterCombatDirector;
+import com.dmzlivingworld.world.SparManager;
+import com.dragonminez.common.config.TpSource;
+import com.dragonminez.common.network.NetworkHandler;
+import com.dragonminez.common.network.S2C.StatsSyncS2C;
+import com.dragonminez.common.stats.StatsCapability;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.joml.Vector3f;
+
+/**
+ * Whis/Beerus lesson engine (issue #16 T4), re-implemented on Living World's own surface from
+ * Sparking's lesson mechanics: a summoned training master freezes as a proctor, red strike
+ * targets and blue decoys are placed on standable ground around the player, and the run passes
+ * when the hit goal is met inside the mistake budget. The run state machine ticks from the
+ * existing spar handler ({@link SparManager#onServerTick}) so no new global tick exists (#3),
+ * and target hits arrive through a single minimal DMZ mixin because
+ * {@code PunchMachineEntity.hurt} returns before any Forge damage hook.
+ */
+@Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class LWLessonManager {
+    /** Persistent-data markers that make orphaned lesson entities self-identifying. */
+    public static final String TARGET_MARKER = "lw_lesson_target";
+    public static final String TEACHER_MARKER = "lw_lesson_teacher";
+
+    static final int ROLE_RED = 0;
+    static final int ROLE_BLUE = 1;
+    private static final ResourceLocation MACHINE =
+            ResourceLocation.fromNamespaceAndPath("dragonminez", "punch_machine");
+    private static final Vector3f DUST_RED = new Vector3f(1.0F, 0.15F, 0.1F);
+    private static final Vector3f DUST_BLUE = new Vector3f(0.2F, 0.45F, 1.0F);
+
+    private static final Map<UUID, Run> RUNS = new HashMap<>();
+    private static final Map<UUID, Long> READY_AT = new HashMap<>();
+
+    private LWLessonManager() {}
+
+    /** Lesson kinds. TARGETS is the T4 core; EXAM/FINAL arrive with god ki training (T5). */
+    public enum Kind {
+        TARGETS
+    }
+
+    public static boolean isLessonActive(ServerPlayer player) {
+        return player != null && RUNS.containsKey(player.getUUID());
+    }
+
+    /** Spar requests must refuse a frozen lesson proctor (mutual exclusion, #16 design). */
+    public static boolean isLessonTeacher(Entity entity) {
+        return entity != null && entity.getPersistentData().hasUUID(TEACHER_MARKER);
+    }
+
+    /**
+     * Starts a lesson run. Returns null on success, or a refusal component the caller shows.
+     */
+    public static Component start(ServerPlayer player, Kind kind) {
+        if (!LivingWorldConfig.lwTrainingEnabled() || !LivingWorldConfig.lwTrainingLessonsEnabled()) {
+            return LWLang.text("lesson.disabled");
+        }
+        if (RUNS.containsKey(player.getUUID())) return LWLang.text("lesson.busy");
+        if (SparManager.isPlayerInSpar(player)) return LWLang.text("lesson.spar");
+        if (!(player.level() instanceof ServerLevel level)) return LWLang.text("lesson.failed.spawn");
+        MinecraftServer server = player.getServer();
+        long now = server.overworld().getGameTime();
+        Long readyAt = READY_AT.get(player.getUUID());
+        if (readyAt != null && !LWLessonRules.cooldownReady(now, readyAt)) {
+            return LWLang.text("lesson.cooldown", (readyAt - now + 19L) / 20L);
+        }
+        AmbientFighterEntity teacher = spawnTeacher(player, level);
+        if (teacher == null) return LWLang.text("lesson.failed.spawn");
+
+        Run run = new Run(kind, player.getUUID(), teacher.getUUID(),
+                now + LWLessonRules.BEGIN_DELAY_TICKS, now, LWLessonRules.NEEDED, LWLessonRules.BUDGET);
+        RUNS.put(player.getUUID(), run);
+        // The marker lands after the run exists so the join guard recognises this entity.
+        teacher.getPersistentData().putUUID(TEACHER_MARKER, player.getUUID());
+        freeze(teacher, player);
+        player.displayClientMessage(
+                LWLang.text("lesson.started", LivingWorldConfig.lwTrainingLessonTeacherName()), false);
+        board(player, LWLang.string("lesson.board.title"), LWLang.string("lesson.countdown"));
+        return null;
+    }
+
+    /** Cancels the caller's active lesson without reward or cooldown. */
+    public static void stop(ServerPlayer player) {
+        Run run = player == null ? null : RUNS.get(player.getUUID());
+        if (run == null) {
+            if (player != null) player.displayClientMessage(LWLang.text("lesson.none"), true);
+            return;
+        }
+        end(player, run, false, "stopped");
+    }
+
+    /** Folded into the existing spar handler - no new global tick (#3). */
+    public static void tick(MinecraftServer server) {
+        if (RUNS.isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        for (Run run : List.copyOf(RUNS.values())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(run.player);
+            if (player == null) {
+                // Normally unreachable: the logout handler ends runs first. Safety net so a
+                // stale run can never keep orphaned entities referenced after a crash path.
+                cleanup(server, run);
+                RUNS.remove(run.player, run);
+                continue;
+            }
+            tickRun(server, player, run, now);
+        }
+    }
+
+    private static void tickRun(MinecraftServer server, ServerPlayer player, Run run, long now) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        Entity teacherEntity = findEntity(server, run.teacher);
+        if (!(teacherEntity instanceof AmbientFighterEntity teacher) || !teacher.isAlive()) {
+            end(player, run, false, "ended");
+            return;
+        }
+        if (!level.dimension().equals(teacher.level().dimension())
+                || player.distanceToSqr(teacher) > LWLessonRules.MAX_DISTANCE_SQ) {
+            end(player, run, false, "left");
+            return;
+        }
+        if (now - run.startedAt > LWLessonRules.MAX_LESSON_TICKS) {
+            end(player, run, false, "timeout");
+            return;
+        }
+        // Proctor state every tick: goals off, ambient/combat directors cancelled, facing player.
+        freeze(teacher, player);
+        if (now < run.begins) return;
+
+        switch (run.kind) {
+            case TARGETS -> tickTargets(player, run, level, now);
+            default -> end(player, run, false, "ended");
+        }
+    }
+
+    private static void tickTargets(ServerPlayer player, Run run, ServerLevel level, long now) {
+        if (!run.placed) {
+            if (!placeTargets(player, run, level)) {
+                end(player, run, false, "ground");
+                return;
+            }
+            player.displayClientMessage(LWLang.text("lesson.go"), true);
+        }
+        swapRoles(player, run, level, now);
+        emitDust(run, level, now);
+        if (LWLessonRules.passed(run.done, run.needed)) {
+            end(player, run, true, null);
+            return;
+        }
+        if (LWLessonRules.budgetExceeded(run.errors, run.budget)) {
+            end(player, run, false, "budget");
+            return;
+        }
+        if (now % LWLessonRules.HUD_INTERVAL_TICKS == 0) hud(player, run);
+    }
+
+    /**
+     * Strike hook called from the punch-machine mixin at the head of {@code hurt}. Returns true
+     * when the lesson engine consumed the hit (the caller must cancel the vanilla behaviour).
+     */
+    public static boolean hitTarget(Entity machine, DamageSource source) {
+        if (machine == null || !machine.getPersistentData().hasUUID(TARGET_MARKER)) return false;
+        if (machine.level().isClientSide) return true;
+        UUID owner = machine.getPersistentData().getUUID(TARGET_MARKER);
+        Run run = RUNS.get(owner);
+        if (run == null || !run.roles.containsKey(machine.getUUID())) {
+            // Orphan from a crashed/finished run: remove it on contact (Sparking parity).
+            machine.discard();
+            return true;
+        }
+        if (!(source.getEntity() instanceof ServerPlayer player)
+                || !player.getUUID().equals(owner)) return true;
+        long now = player.serverLevel().getGameTime();
+        UUID machineId = machine.getUUID();
+        Long last = run.lastHitOn.get(machineId);
+        if (!LWLessonRules.hitAllowed(now, last)) return true;
+        run.lastHitOn.put(machineId, now);
+        if (LWLessonRules.inGrace(now, run.grace.get(machineId))) return true;
+        if (!(machine.level() instanceof ServerLevel level)) return true;
+
+        int role = run.roles.get(machineId);
+        if (role == ROLE_RED) {
+            double mx = machine.getX();
+            double my = machine.getY() + 0.8D;
+            double mz = machine.getZ();
+            run.roles.remove(machineId);
+            run.lastHitOn.remove(machineId);
+            run.grace.remove(machineId);
+            machine.discard();
+            level.sendParticles(ParticleTypes.POOF, mx, my, mz, 16, 0.3D, 0.5D, 0.3D, 0.02D);
+            level.playSound(null, mx, my, mz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
+            run.done++;
+            int reds = byRole(run, ROLE_RED).size();
+            if (LWLessonRules.promotionDue(run.needed, run.done, reds)) {
+                List<UUID> blues = byRole(run, ROLE_BLUE);
+                if (!blues.isEmpty()) {
+                    UUID turn = blues.get(run.random.nextInt(blues.size()));
+                    setRole(level, run, turn, ROLE_RED);
+                    run.grace.put(turn, now + LWLessonRules.SWAP_GRACE_TICKS);
+                }
+            }
+        } else {
+            run.errors++;
+            player.displayClientMessage(
+                    LWLang.text("lesson.mistake.spared").copy().withStyle(ChatFormatting.RED), true);
+            level.playSound(null, machine.getX(), machine.getY(), machine.getZ(),
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 0.8F);
+        }
+        return true;
+    }
+
+    private static void end(ServerPlayer player, Run run, boolean goal, String failKey) {
+        if (!RUNS.remove(run.player, run)) return;
+        MinecraftServer server = player.getServer();
+        cleanup(server, run);
+        boardClear(player);
+        if (LWLessonRules.success(goal, run.passed)) {
+            long now = server.overworld().getGameTime();
+            int cooldown = LivingWorldConfig.lwTrainingLessonCooldownTicks();
+            if (cooldown > 0) READY_AT.put(run.player, now + cooldown);
+            player.displayClientMessage(LWLang.text("lesson.passed"), false);
+            int reward = grantReward(player);
+            if (reward > 0) player.displayClientMessage(LWLang.text("lesson.reward", reward), false);
+        } else {
+            player.displayClientMessage(
+                    LWLang.text("lesson.failed." + (failKey == null ? "ended" : failKey)), false);
+        }
+    }
+
+    private static void cleanup(MinecraftServer server, Run run) {
+        for (UUID id : run.roles.keySet()) {
+            Entity target = findEntity(server, id);
+            if (target != null) target.discard();
+        }
+        run.roles.clear();
+        run.lastHitOn.clear();
+        run.grace.clear();
+        Entity teacher = findEntity(server, run.teacher);
+        if (teacher != null) teacher.discard();
+    }
+
+    private static int grantReward(ServerPlayer player) {
+        int configured = LivingWorldConfig.lwTrainingLessonRewardTp();
+        if (configured <= 0) return 0;
+        int[] granted = {0};
+        player.getCapability(StatsCapability.INSTANCE).ifPresent(data -> {
+            int reward = data.applyTpBoosts(TpSource.TRAINING, Math.max(0, configured));
+            data.getResources().addTrainingPoints(reward, false);
+            NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+            granted[0] = reward;
+        });
+        return granted[0];
+    }
+
+    // ------------------------------------------------------------------ world helpers
+
+    private static AmbientFighterEntity spawnTeacher(ServerPlayer player, ServerLevel level) {
+        for (int[] offset : LWLessonRules.TEACHER_OFFSETS) {
+            BlockPos pos = player.blockPosition().offset(offset[0], 0, offset[1]);
+            AmbientFighterEntity teacher = AmbientFighterSpawner.spawnAt(player, level, pos,
+                    FighterAlignment.GOOD, FighterRank.VETERAN, FighterPersonality.CALM, null, null,
+                    player.getRandom());
+            if (teacher != null) {
+                String name = LivingWorldConfig.lwTrainingLessonTeacherName();
+                if (name != null && !name.isBlank()) teacher.setFighterName(name.trim());
+                return teacher;
+            }
+        }
+        return null;
+    }
+
+    private static void freeze(AmbientFighterEntity teacher, ServerPlayer player) {
+        teacher.setNoAi(true);
+        teacher.setTarget(null);
+        teacher.getNavigation().stop();
+        teacher.setDeltaMovement(Vec3.ZERO);
+        FighterAmbientActivityManager.cancel(teacher);
+        FighterCombatDirector.reset(teacher);
+        teacher.getLookControl().setLookAt(player);
+    }
+
+    private static boolean placeTargets(ServerPlayer player, Run run, ServerLevel level) {
+        List<BlockPos> spots = spots(player, LWLessonRules.TARGET_COUNT);
+        if (spots.size() < LWLessonRules.TARGET_COUNT) return false;
+        for (int i = 0; i < LWLessonRules.TARGET_COUNT; i++) {
+            int role = LWLessonRules.initialRole(i, LWLessonRules.TARGET_REDS, false);
+            if (spawnTarget(level, spots.get(i), player, role, run) == null) return false;
+        }
+        run.placed = true;
+        run.swapAt = run.startedAt + (LWLessonRules.BEGIN_DELAY_TICKS + LWLessonRules.SWAP_INTERVAL_TICKS);
+        hud(player, run);
+        return true;
+    }
+
+    private static UUID spawnTarget(ServerLevel level, BlockPos at, ServerPlayer owner, int role, Run run) {
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(MACHINE);
+        if (type == null) return null;
+        Entity entity = type.create(level);
+        if (!(entity instanceof Mob mob)) return null;
+        mob.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, owner.getYRot() + 180.0F, 0.0F);
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        mob.getPersistentData().putUUID(TARGET_MARKER, owner.getUUID());
+        mob.setCustomName(targetName(role));
+        mob.setCustomNameVisible(true);
+        // Register before the join so the join guard recognises this entity (Sparking parity).
+        run.roles.put(mob.getUUID(), role);
+        if (level.addFreshEntity(mob)) return mob.getUUID();
+        run.roles.remove(mob.getUUID());
+        return null;
+    }
+
+    private static Component targetName(int role) {
+        return role == ROLE_RED
+                ? LWLang.text("lesson.target.hit").copy().withStyle(ChatFormatting.RED)
+                : LWLang.text("lesson.target.spare").copy().withStyle(ChatFormatting.BLUE);
+    }
+
+    private static List<BlockPos> spots(ServerPlayer player, int count) {
+        ServerLevel level = player.serverLevel();
+        BlockPos centre = player.blockPosition();
+        List<BlockPos> out = new ArrayList<>();
+        for (int i = 0; i < count * 3 && out.size() < count; i++) {
+            LWLessonRules.Spot spot = LWLessonRules.ringCandidate(i, count);
+            BlockPos feet = centre.offset(spot.dx(), 0, spot.dz());
+            boolean standable = !level.getBlockState(feet.below())
+                            .getCollisionShape(level, feet.below()).isEmpty()
+                    && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+            if (standable) out.add(feet);
+        }
+        return out;
+    }
+
+    private static void swapRoles(ServerPlayer player, Run run, ServerLevel level, long now) {
+        if (now < run.swapAt) return;
+        run.swapAt = now + LWLessonRules.SWAP_INTERVAL_TICKS;
+        List<UUID> reds = byRole(run, ROLE_RED);
+        List<UUID> blues = byRole(run, ROLE_BLUE);
+        if (!LWLessonRules.swapEligible(!reds.isEmpty(), !blues.isEmpty())) return;
+        UUID red = reds.get(run.random.nextInt(reds.size()));
+        UUID blue = blues.get(run.random.nextInt(blues.size()));
+        setRole(level, run, red, ROLE_BLUE);
+        setRole(level, run, blue, ROLE_RED);
+        run.grace.put(red, now + LWLessonRules.SWAP_GRACE_TICKS);
+        run.grace.put(blue, now + LWLessonRules.SWAP_GRACE_TICKS);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 1.0F, 1.5F);
+    }
+
+    private static void setRole(ServerLevel level, Run run, UUID id, int role) {
+        run.roles.put(id, role);
+        Entity entity = level.getEntity(id);
+        if (entity != null) entity.setCustomName(targetName(role));
+    }
+
+    private static void emitDust(Run run, ServerLevel level, long now) {
+        if (now % 10L != 0L) return;
+        for (Map.Entry<UUID, Integer> entry : run.roles.entrySet()) {
+            Entity entity = level.getEntity(entry.getKey());
+            if (entity == null) continue;
+            Vector3f dust = entry.getValue() == ROLE_RED ? DUST_RED : DUST_BLUE;
+            level.sendParticles(new DustParticleOptions(dust, 1.0F),
+                    entity.getX(), entity.getY() + entity.getBbHeight() + 0.4D, entity.getZ(),
+                    4, 0.2D, 0.5D, 0.2D, 0.0D);
+        }
+    }
+
+    private static List<UUID> byRole(Run run, int role) {
+        List<UUID> out = new ArrayList<>();
+        run.roles.forEach((id, value) -> {
+            if (value == role) out.add(id);
+        });
+        return out;
+    }
+
+    private static Entity findEntity(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity entity = level.getEntity(id);
+            if (entity != null) return entity;
+        }
+        return null;
+    }
+
+    private static void hud(ServerPlayer player, Run run) {
+        board(player, LWLang.string("lesson.board.title"),
+                LWLang.string("lesson.live.targets", run.done, run.needed, run.errors, run.budget + 1));
+    }
+
+    private static void board(ServerPlayer player, String title, String line) {
+        LWNetwork.sendLessonBoard(player,
+                new LWLessonBoardPacket(true, title, line, LWLessonBoardPacket.HOLD_TICKS));
+    }
+
+    private static void boardClear(ServerPlayer player) {
+        LWNetwork.sendLessonBoard(player, new LWLessonBoardPacket(false, "", "", 0));
+    }
+
+    // ------------------------------------------------------------------ events
+
+    /**
+     * Orphan guard: lesson entities carry markers, and any marker whose run no longer exists
+     * (crash, logout race, failed cleanup) must never rejoin the world.
+     */
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        Entity entity = event.getEntity();
+        CompoundTag data = entity.getPersistentData();
+        if (data.hasUUID(TARGET_MARKER)) {
+            Run run = RUNS.get(data.getUUID(TARGET_MARKER));
+            if (run == null || !run.roles.containsKey(entity.getUUID())) event.setCanceled(true);
+        } else if (data.hasUUID(TEACHER_MARKER)) {
+            Run run = RUNS.get(data.getUUID(TEACHER_MARKER));
+            if (run == null || !entity.getUUID().equals(run.teacher)) event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Folded into {@link SparManager#onLogout}: ending the run before the session teardown
+     * keeps the board clear and the entities discarded while the player is still connected.
+     */
+    public static void onLogout(ServerPlayer player) {
+        Run run = player == null ? null : RUNS.get(player.getUUID());
+        if (run != null) end(player, run, false, "ended");
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        RUNS.clear();
+    }
+
+    // ------------------------------------------------------------------ state
+
+    private static final class Run {
+        final Kind kind;
+        final UUID player;
+        final UUID teacher;
+        final long begins;
+        final long startedAt;
+        final Random random;
+        final Map<UUID, Integer> roles = new HashMap<>();
+        final Map<UUID, Long> lastHitOn = new HashMap<>();
+        final Map<UUID, Long> grace = new HashMap<>();
+        // Assigned per kind in start() (TARGETS 4/2; god ki kinds vary in T5), so the
+        // values stay instance reads instead of compile-time constants.
+        final int needed;
+        final int budget;
+        boolean placed;
+        boolean passed;
+        int done;
+        int errors;
+        long swapAt;
+
+        Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
+            this.kind = kind;
+            this.player = player;
+            this.teacher = teacher;
+            this.begins = begins;
+            this.startedAt = startedAt;
+            this.needed = needed;
+            this.budget = budget;
+            this.random = new Random(player.getLeastSignificantBits() ^ startedAt);
+        }
+    }
+}
