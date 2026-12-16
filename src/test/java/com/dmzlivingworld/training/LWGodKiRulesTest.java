@@ -374,4 +374,36 @@ class LWGodKiRulesTest {
         int total = LWGodKiRules.MEDITATION_TICKS;
         assertEquals(50, Math.min(99, progress * 100 / Math.max(1, total)));
     }
+
+    @Test
+    void t5cParityConstants() {
+        assertEquals(35, LWGodKiRules.TEA_RELEASE);
+        assertEquals(100, LWGodKiRules.TEA_STEADY_TICKS);
+        assertEquals(1.69D, LWGodKiRules.TEA_SPILL_SQ);
+        assertEquals(6.25D, LWGodKiRules.TEA_SERVE_SQ);
+        assertEquals(3, LWGodKiRules.EXAM_TOTALS.length);
+    }
+
+    @Test
+    void examPhasesCarryTheirOwnTotals() {
+        assertEquals(4, LWGodKiRules.examTotal(0));
+        assertEquals(4, LWGodKiRules.examTotal(1));
+        assertEquals(8, LWGodKiRules.examTotal(2));
+        assertEquals(1, LWGodKiRules.examTotal(3));
+        assertEquals(1, LWGodKiRules.examTotal(-1));
+    }
+
+    @Test
+    void theTeaChoreCannotFailAndScoresOnItsOwnScale() {
+        assertEquals(2, LWGodKiRules.runTotal(LWGodKiRules.TEA));
+        assertEquals(99, LWGodKiRules.runBudget(LWGodKiRules.TEA));
+        // Every other module keeps its drill-table values.
+        for (int module : new int[] {LWGodKiRules.CONTAIN, LWGodKiRules.MOVE,
+                LWGodKiRules.REACT, LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY}) {
+            assertEquals(LWGodKiRules.total(module), LWGodKiRules.runTotal(module));
+            assertEquals(LWGodKiRules.budget(module), LWGodKiRules.runBudget(module));
+        }
+        // Two spills against the tea budget still score nearly perfect.
+        assertEquals(98, LWGodKiRules.score(2, LWGodKiRules.runBudget(LWGodKiRules.TEA)));
+    }
 }

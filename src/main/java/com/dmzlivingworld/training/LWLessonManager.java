@@ -74,9 +74,9 @@ public final class LWLessonManager {
 
     private LWLessonManager() {}
 
-    /** Lesson kinds. TARGETS is the T4 core; EXAM/FINAL arrive with god ki training (T5). */
+    /** Lesson kinds. TARGETS is the T4 core; EXAM joins with god ki training (T5c). */
     public enum Kind {
-        TARGETS
+        TARGETS, EXAM
     }
 
     public static boolean isLessonActive(ServerPlayer player) {
@@ -95,25 +95,49 @@ public final class LWLessonManager {
         if (!LivingWorldConfig.lwTrainingEnabled() || !LivingWorldConfig.lwTrainingLessonsEnabled()) {
             return LWLang.text("lesson.disabled");
         }
+        boolean exam = kind == Kind.EXAM;
+        if (exam && !LivingWorldConfig.lwTrainingGodKiEnabled()) {
+            return LWLang.text("godki.disabled");
+        }
         if (RUNS.containsKey(player.getUUID())) return LWLang.text("lesson.busy");
         if (LWGodKiManager.isActive(player)) return LWLang.text("lesson.busy");
         if (SparManager.isPlayerInSpar(player)) return LWLang.text("lesson.spar");
         if (!(player.level() instanceof ServerLevel level)) return LWLang.text("lesson.failed.spawn");
         MinecraftServer server = player.getServer();
         long now = server.overworld().getGameTime();
-        Long readyAt = READY_AT.get(player.getUUID());
-        if (readyAt != null && !LWLessonRules.cooldownReady(now, readyAt)) {
-            return LWLang.text("lesson.cooldown", (readyAt - now + 19L) / 20L);
+        int needed = LWLessonRules.NEEDED;
+        int budget = LWLessonRules.BUDGET;
+        List<Vec3> marks = List.of();
+        if (exam) {
+            needed = LWGodKiRules.EXAM_TOTALS.length;
+            budget = 3;
+        } else {
+            Long readyAt = READY_AT.get(player.getUUID());
+            if (readyAt != null && !LWLessonRules.cooldownReady(now, readyAt)) {
+                return LWLang.text("lesson.cooldown", (readyAt - now + 19L) / 20L);
+            }
         }
         AmbientFighterEntity teacher = spawnTeacher(player, level);
         if (teacher == null) return LWLang.text("lesson.failed.spawn");
-
+        if (exam) {
+            marks = LWGodKiManager.controlPoints(player, teacher);
+            if (marks.size() != LWGodKiRules.CONTROL_DIRECTIONS.length) {
+                teacher.discard();
+                return LWLang.text("godki.failed.ground");
+            }
+        }
         Run run = new Run(kind, player.getUUID(), teacher.getUUID(),
-                now + LWLessonRules.BEGIN_DELAY_TICKS, now, LWLessonRules.NEEDED, LWLessonRules.BUDGET);
+                now + LWLessonRules.BEGIN_DELAY_TICKS, now, needed, budget);
+        run.marks = marks;
+        run.phase = exam ? LWGodKiManager.examPhase(player) : 0;
         RUNS.put(player.getUUID(), run);
         // The marker lands after the run exists so the join guard recognises this entity.
         teacher.getPersistentData().putUUID(TEACHER_MARKER, player.getUUID());
         freeze(teacher, player);
+        if (exam && run.phase > 0) {
+            player.displayClientMessage(LWLang.text("godki.exam.resume", run.phase + 1)
+                    .copy().withStyle(ChatFormatting.YELLOW), false);
+        }
         player.displayClientMessage(
                 LWLang.text("lesson.started", LivingWorldConfig.lwTrainingLessonTeacherName()), false);
         board(player, LWLang.string("lesson.board.title"), LWLang.string("lesson.countdown"));
@@ -169,8 +193,67 @@ public final class LWLessonManager {
 
         switch (run.kind) {
             case TARGETS -> tickTargets(player, run, level, now);
+            case EXAM -> tickExam(player, run, level, now, teacher);
             default -> end(player, run, false, "ended");
         }
+    }
+
+    /**
+     * Exam run (Sparking's TrainingLessons.exam): four phases on one shared mistake budget -
+     * contain, move on the start's control marks under run gravity, react, then the T4 target
+     * field with three hits needed. A phase failure keeps the phase for the next attempt.
+     */
+    private static void tickExam(ServerPlayer player, Run run, ServerLevel level, long now,
+            AmbientFighterEntity teacher) {
+        if (run.phase == 3) {
+            if (!run.placed) {
+                if (now % 20L != 0L) return;
+                if (!player.onGround()
+                        || spots(player, LWLessonRules.TARGET_COUNT).size() < LWLessonRules.TARGET_COUNT) {
+                    player.displayClientMessage(
+                            LWLang.text("godki.exam.wait").copy().withStyle(ChatFormatting.YELLOW), true);
+                    return;
+                }
+            }
+            tickTargets(player, run, level, now);
+            return;
+        }
+        if (now % 5L != 0L) return;
+        if (run.drill == null) {
+            int module = run.phase == 0 ? LWGodKiRules.CONTAIN
+                    : run.phase == 1 ? LWGodKiRules.MOVE : LWGodKiRules.REACT;
+            run.drill = new LWGodKiManager.Exercise(run.player, run.teacher, module,
+                    LWGodKiRules.examTotal(run.phase), run.budget,
+                    run.phase == 1 ? run.marks : List.of());
+            run.drill.errors = run.errors;
+            if (module == LWGodKiRules.MOVE) {
+                LWGodKiManager.applyRunGravity(player, run.drill, level, teacher.blockPosition());
+            }
+            player.displayClientMessage(LWLang.text("godki.exam.phase." + run.phase)
+                    .copy().withStyle(ChatFormatting.AQUA), false);
+            board(player, LWLang.string("lesson.board.title"),
+                    LWLang.string("godki.exam.phase." + run.phase));
+        }
+        int result = LWGodKiManager.drill(player, LWGodKiManager.data(player), run.drill, teacher);
+        run.errors = run.drill.errors;
+        if (result < 0) {
+            end(player, run, false, "exam_budget");
+            return;
+        }
+        if (result > 0) {
+            LWGodKiManager.clearGravity(player.getServer(), run.drill);
+            run.drill = null;
+            run.phase++;
+            run.done = 0;
+            if (run.phase == 3) {
+                player.displayClientMessage(LWLang.text("godki.exam.phase.3")
+                        .copy().withStyle(ChatFormatting.AQUA), false);
+                board(player, LWLang.string("lesson.board.title"),
+                        LWLang.string("godki.exam.phase.3"));
+            }
+            return;
+        }
+        if (now % LWLessonRules.HUD_INTERVAL_TICKS == 0) hud(player, run);
     }
 
     private static void tickTargets(ServerPlayer player, Run run, ServerLevel level, long now) {
@@ -184,6 +267,7 @@ public final class LWLessonManager {
         swapRoles(player, run, level, now);
         emitDust(run, level, now);
         if (LWLessonRules.passed(run.done, run.needed)) {
+            run.passed = true;
             end(player, run, true, null);
             return;
         }
@@ -254,6 +338,12 @@ public final class LWLessonManager {
         MinecraftServer server = player.getServer();
         cleanup(server, run);
         boardClear(player);
+        if (run.drill != null) LWGodKiManager.clearGravity(server, run.drill);
+        if (run.kind == Kind.EXAM) {
+            LWGodKiManager.examResult(player, LWLessonRules.success(goal, run.passed),
+                    run.phase, LWGodKiRules.score(run.errors, run.budget));
+            return;
+        }
         if (LWLessonRules.success(goal, run.passed)) {
             long now = server.overworld().getGameTime();
             int cooldown = LivingWorldConfig.lwTrainingLessonCooldownTicks();
@@ -423,8 +513,14 @@ public final class LWLessonManager {
     }
 
     private static void hud(ServerPlayer player, Run run) {
-        board(player, LWLang.string("lesson.board.title"),
-                LWLang.string("lesson.live.targets", run.done, run.needed, run.errors, run.budget + 1));
+        String line = run.kind == Kind.EXAM && run.phase < 3
+                ? (run.drill == null
+                        ? LWLang.string("godki.live.exam", run.phase + 1,
+                                LWGodKiRules.EXAM_TOTALS.length + 1, run.errors, run.budget + 1)
+                        : LWGodKiManager.liveLine(run.drill))
+                : LWLang.string("lesson.live.targets", run.done, run.needed, run.errors,
+                        run.budget + 1);
+        board(player, LWLang.string("lesson.board.title"), line);
     }
 
     private static void board(ServerPlayer player, String title, String line) {
@@ -495,6 +591,10 @@ public final class LWLessonManager {
         int done;
         int errors;
         long swapAt;
+        // Exam state: the phase under way, its control marks and its live drill.
+        int phase;
+        List<Vec3> marks = List.of();
+        LWGodKiManager.Exercise drill;
 
         Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
             this.kind = kind;

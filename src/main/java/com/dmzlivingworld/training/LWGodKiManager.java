@@ -14,6 +14,7 @@ import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.world.SparManager;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.network.NetworkHandler;
+import com.dragonminez.common.network.S2C.ProgressionSyncS2C;
 import com.dragonminez.common.network.S2C.StatsSyncS2C;
 import com.dragonminez.common.racial.impl.GlindDivinity;
 import com.dragonminez.common.stats.StatsCapability;
@@ -41,7 +42,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -61,11 +68,18 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LWGodKiManager {
-    /** Persistent-data record: mask, best scores and the one-time ritual head start. */
+    /** Persistent-data record: mask, best scores, ritual head start and the exam phase. */
     private static final String RECORD = "lw_godki";
     private static final String MASK = "module";
     private static final String BEST = "best";
     private static final String RITUAL = "ritual";
+    private static final String PHASE = "exam_phase";
+    private static final String WISH = "wish";
+
+    /** The errand dishes Whis asks for, rotating with the wish counter (Sparking parity). */
+    private static final Item[] DISHES = {
+            Items.PUMPKIN_PIE, Items.RABBIT_STEW, Items.CAKE, Items.MUSHROOM_STEW
+    };
 
     /** Menu panel lifetime and the action rate limit (Sparking's 1200t / 2t parity). */
     private static final long PANEL_TICKS = 1200L;
@@ -76,9 +90,10 @@ public final class LWGodKiManager {
     private static final String DIVINE_SKILL = "divineki";
     private static final String APPLICATION_SKILL = "godkienhancement";
 
-    /** Sub-phases land behind this set: T5b adds move, react and both meditations. */
+    /** Sub-phases land behind this set: T5c adds the exam and the two chores. */
     private static final Set<Integer> SUPPORTED = Set.of(LWGodKiRules.CONTAIN, LWGodKiRules.MOVE,
-            LWGodKiRules.REACT, LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY);
+            LWGodKiRules.REACT, LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY, LWGodKiRules.EXAM,
+            LWGodKiRules.TEA, LWGodKiRules.ERRAND);
 
     private static final Map<UUID, Panel> PANELS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new HashMap<>();
@@ -151,6 +166,19 @@ public final class LWGodKiManager {
             send(player, true, why.copy().withStyle(ChatFormatting.RED));
             return;
         }
+        if (module == LWGodKiRules.ERRAND) {
+            errand(player, saved);
+            return;
+        }
+        if (module == LWGodKiRules.EXAM) {
+            Component refusal = LWLessonManager.start(player, LWLessonManager.Kind.EXAM);
+            if (refusal != null) {
+                send(player, true, refusal.copy().withStyle(ChatFormatting.RED));
+                return;
+            }
+            send(player, false, Component.empty());
+            return;
+        }
         String failure = start(player, data, module);
         if (failure != null) {
             send(player, true, LWLang.text("godki.failed." + failure)
@@ -178,8 +206,11 @@ public final class LWGodKiManager {
             return LWLang.text(LWGodKiRules.missing(module, mask, divine, application, false));
         }
         if (!SUPPORTED.contains(module)) return LWLang.text("godki.not_ready");
-        // Every exercise runs in base form on the ground (the tick loop re-checks it too).
-        if (!baseForm(data) || !player.onGround()) return LWLang.text("godki.base");
+        // Every exercise but the errand runs in base form on the ground (the tick loop
+        // re-checks it; the errand only needs the dish in hand, any form).
+        if (module != LWGodKiRules.ERRAND && (!baseForm(data) || !player.onGround())) {
+            return LWLang.text("godki.base");
+        }
         return null;
     }
 
@@ -313,7 +344,8 @@ public final class LWGodKiManager {
             rowList = rows(player, data, record(player), gateReqs);
         }
         LWNetwork.sendGodKiMenu(player, new LWGodKiMenuPacket(open, token, notice,
-                RUNS.containsKey(player.getUUID()), gateReqs, rowList));
+                RUNS.containsKey(player.getUUID()) || LWLessonManager.isLessonActive(player),
+                gateReqs, rowList));
     }
 
     // ------------------------------------------------------------------ exercises
@@ -321,6 +353,7 @@ public final class LWGodKiManager {
     /** Starts an exercise; returns the failure key suffix, or null when it started. */
     private static String start(ServerPlayer player, StatsData data, int module) {
         if (!(player.level() instanceof ServerLevel level)) return "spawn";
+        if (module == LWGodKiRules.TEA && !takeWater(player)) return "tea_water";
         AmbientFighterEntity proctor = LWLessonManager.spawnTeacher(player, level);
         if (proctor == null) return "spawn";
         boolean placed = module != LWGodKiRules.CONTAIN && module != LWGodKiRules.MEDITATE
@@ -331,7 +364,7 @@ public final class LWGodKiManager {
             return "ground";
         }
         Exercise run = new Exercise(player.getUUID(), proctor.getUUID(), module,
-                LWGodKiRules.total(module), LWGodKiRules.budget(module), points);
+                LWGodKiRules.runTotal(module), LWGodKiRules.runBudget(module), points);
         run.originalRelease = data.getResources().getPowerRelease();
         // Register before the marker lands so the join guard recognises this entity (T4 parity).
         RUNS.put(player.getUUID(), run);
@@ -419,6 +452,7 @@ public final class LWGodKiManager {
             case LWGodKiRules.CONTAIN, LWGodKiRules.MOVE, LWGodKiRules.REACT
                     -> drill(player, data, run, proctor);
             case LWGodKiRules.MEDITATE, LWGodKiRules.HEAVY -> meditate(player, data, run);
+            case LWGodKiRules.TEA -> teaStep(player, data, run, proctor);
             default -> -1;
         };
     }
@@ -429,7 +463,8 @@ public final class LWGodKiManager {
         return run.task >= run.total ? 1 : 0;
     }
 
-    private static int drill(ServerPlayer player, StatsData data, Exercise run, Entity proctor) {
+    /** The exam's drill phases reuse this engine directly (Sparking's nested Exercise). */
+    static int drill(ServerPlayer player, StatsData data, Exercise run, Entity proctor) {
         int before = run.errors;
         int result = drillStep(player, data, run, proctor);
         if (run.errors > before) {
@@ -680,6 +715,84 @@ public final class LWGodKiManager {
                 Math.min(99, run.progress * 100 / Math.max(1, total)));
     }
 
+    /**
+     * Tea chore: steady the release at 35% beside the kettle (steam marks it), then carry it
+     * to the master without sprinting, jumping or rushing. Spills cost no budget - the chore
+     * simply restarts (Sparking's tea, 5-tick steps, budget 99).
+     */
+    private static int teaStep(ServerPlayer player, StatsData data, Exercise run, Entity proctor) {
+        Vec3 kettle = run.points.get(0);
+        Vec3 moved = run.lastPosition == null ? Vec3.ZERO
+                : player.position().subtract(run.lastPosition);
+        run.lastPosition = player.position();
+        if (run.task == 0) {
+            player.serverLevel().sendParticles(player, ParticleTypes.CLOUD, false,
+                    kettle.x, kettle.y + 0.5D, kettle.z, 2, 0.1D, 0.1D, 0.1D, 0.01D);
+            boolean at = player.position().distanceToSqr(kettle) <= LWGodKiRules.MOVE_REACH_SQ;
+            boolean steady = at && LWGodKiRules.controlled(
+                    data.getResources().getPowerRelease(), LWGodKiRules.TEA_RELEASE,
+                    true, player.onGround());
+            if (steady) {
+                run.held += 5;
+                run.cued = 1;
+            } else {
+                run.held = 0;
+            }
+            if (run.cued == 1 && run.hold.slipped(steady, 5, LWGodKiRules.RELEASE_GRACE)) {
+                run.errors++;
+                run.cued = -1;
+            }
+            if (run.held >= LWGodKiRules.TEA_STEADY_TICKS) {
+                run.task = 1;
+                run.held = 0;
+                player.displayClientMessage(LWLang.text("godki.tea.serve"), false);
+            }
+        } else if (player.isSprinting() || !player.onGround()
+                || moved.horizontalDistanceSqr() > LWGodKiRules.TEA_SPILL_SQ) {
+            run.task = 0;
+            run.errors++;
+            run.cued = -1;
+            player.displayClientMessage(LWLang.text("godki.tea.spilled"), false);
+        } else if (player.distanceToSqr(proctor) <= LWGodKiRules.TEA_SERVE_SQ) {
+            return 1;
+        }
+        return evaluate(run);
+    }
+
+    /** Whis' tea wants water: a filled bucket becomes empty, a water bottle becomes glass. */
+    private static boolean takeWater(ServerPlayer player) {
+        ItemStack hand = player.getMainHandItem();
+        if (hand.is(Items.WATER_BUCKET)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+            return true;
+        }
+        if (hand.is(Items.POTION) && PotionUtils.getPotion(hand) == Potions.WATER) {
+            hand.shrink(1);
+            ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+            if (!player.getInventory().add(bottle)) player.drop(bottle, false);
+            return true;
+        }
+        return false;
+    }
+
+    /** The errand is instant: bring the dish Whis wishes for in the main hand. */
+    private static void errand(ServerPlayer player, CompoundTag saved) {
+        Item dish = DISHES[Math.floorMod(saved.getInt(WISH), DISHES.length)];
+        ItemStack hand = player.getMainHandItem();
+        if (!hand.is(dish)) {
+            send(player, true, LWLang.text("godki.errand.wish",
+                    new ItemStack(dish).getHoverName()).copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        hand.shrink(1);
+        saved.putInt(WISH, saved.getInt(WISH) + 1);
+        saved.putInt(MASK, LWGodKiRules.completed(saved.getInt(MASK), LWGodKiRules.ERRAND, true));
+        rememberBest(saved, LWGodKiRules.ERRAND, 100);
+        player.serverLevel().playSound(null, player.blockPosition(),
+                SoundEvents.PLAYER_BURP, SoundSource.NEUTRAL, 0.6F, 1.2F);
+        send(player, true, LWLang.text("godki.errand.thanks"));
+    }
+
     private static void end(ServerPlayer player, Exercise run, boolean goal, String failKey) {
         if (!RUNS.remove(run.player, run)) return;
         finish(player, run);
@@ -689,7 +802,13 @@ public final class LWGodKiManager {
             boolean first = !LWGodKiRules.has(mask, run.module);
             saved.putInt(MASK, LWGodKiRules.completed(mask, run.module, true));
             rememberBest(saved, run.module, LWGodKiRules.score(run.errors, run.budget));
-            player.displayClientMessage(LWLang.text("godki.passed"), false);
+            if (run.module == LWGodKiRules.TEA) {
+                player.serverLevel().playSound(null, player.blockPosition(),
+                        SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.4F, 1.6F);
+                player.displayClientMessage(LWLang.text("godki.tea.thanks"), false);
+            } else {
+                player.displayClientMessage(LWLang.text("godki.passed"), false);
+            }
             if (first) {
                 int reward = LWLessonManager.grantReward(player);
                 if (reward > 0) {
@@ -738,7 +857,7 @@ public final class LWGodKiManager {
         return new AABB(center).inflate(x, y, z);
     }
 
-    private static void applyRunGravity(ServerPlayer player, Exercise run, ServerLevel level,
+    static void applyRunGravity(ServerPlayer player, Exercise run, ServerLevel level,
             BlockPos center) {
         applyGravity(player, run, level, center, zone(center, 12.0D, 8.0D, 12.0D),
                 LWGodKiRules.RUN_GRAVITY);
@@ -777,7 +896,7 @@ public final class LWGodKiManager {
         run.zonePos = center;
     }
 
-    private static void clearGravity(MinecraftServer server, Exercise run) {
+    static void clearGravity(MinecraftServer server, Exercise run) {
         if (run.zoneDim == null || run.zonePos == null) return;
         ServerLevel level = server.getLevel(run.zoneDim);
         if (level != null) GravityDeviceManager.unregister(level, run.zonePos);
@@ -831,8 +950,9 @@ public final class LWGodKiManager {
         return level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
     }
 
-    private static void hud(ServerPlayer player, Exercise run) {
-        String line = switch (run.module) {
+    /** The live board line of one exercise (shared with the exam's drill phases). */
+    static String liveLine(Exercise run) {
+        return switch (run.module) {
             case LWGodKiRules.CONTAIN -> LWLang.string("godki.live.contain", run.task + 1,
                     run.total, LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length],
                     run.errors, run.budget + 1);
@@ -845,6 +965,8 @@ public final class LWGodKiManager {
                 yield LWLang.string("godki.live.react", run.task + 1, run.total, cue,
                         run.errors, run.budget + 1);
             }
+            case LWGodKiRules.TEA -> run.task == 0 ? LWLang.string("godki.tea.kettle")
+                    : LWLang.string("godki.tea.serve");
             default -> {
                 String state = !run.seated ? LWLang.string("godki.meditate.sit")
                         : run.surgeAge >= 0 ? LWLang.string("godki.meditate.surge")
@@ -852,17 +974,72 @@ public final class LWGodKiManager {
                 yield LWLang.string("godki.live.meditate", run.task, state);
             }
         };
+    }
+
+    private static void hud(ServerPlayer player, Exercise run) {
         LWNetwork.sendLessonBoard(player, new LWLessonBoardPacket(true,
-                LWLang.string("godki.board.title"), line, LWLessonBoardPacket.HOLD_TICKS));
+                LWLang.string("godki.board.title"), liveLine(run), LWLessonBoardPacket.HOLD_TICKS));
     }
 
     private static void boardClear(ServerPlayer player) {
         LWNetwork.sendLessonBoard(player, new LWLessonBoardPacket(false, "", "", 0));
     }
 
+    // ------------------------------------------------------------------ exam record
+
+    /** The phase a failed exam resumes from (0 = fresh run, Sparking's keptPhase). */
+    static int examPhase(ServerPlayer player) {
+        return LWGodKiRules.resumePhase(record(player).getInt(PHASE));
+    }
+
+    /**
+     * Exam outcome (Sparking's examEnded + lessonResult): a failure keeps the phase for the
+     * next attempt, a pass clears it, records the score and - once - teaches {@code divineki}.
+     */
+    static void examResult(ServerPlayer player, boolean success, int phase, int score) {
+        CompoundTag saved = record(player);
+        int keep = LWGodKiRules.keptPhase(success, phase);
+        if (keep == 0) saved.remove(PHASE); else saved.putInt(PHASE, keep);
+        if (!success) {
+            player.displayClientMessage(LWLang.text("godki.failed.exam_budget"), false);
+            send(player, false, Component.empty());
+            return;
+        }
+        rememberBest(saved, LWGodKiRules.EXAM, score);
+        StatsData data = data(player);
+        if (data == null) {
+            player.displayClientMessage(LWLang.text("godki.failed.ended"), false);
+            send(player, false, Component.empty());
+            return;
+        }
+        com.dragonminez.common.stats.character.Status status = data.getStatus();
+        boolean fused = status == null || status.isFused()
+                || status.getFusionPartnerUUID() != null;
+        if (divine(data) || fused) {
+            player.displayClientMessage(LWLang.text("godki.passed"), false);
+            send(player, false, Component.empty());
+            return;
+        }
+        grant(data, DIVINE_SKILL);
+        NetworkHandler.sendToTrackingEntityAndSelf(new ProgressionSyncS2C(player), player);
+        NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
+        player.displayClientMessage(LWLang.text("godki.earned"), false);
+        int reward = LWLessonManager.grantReward(player);
+        if (reward > 0) player.displayClientMessage(LWLang.text("lesson.reward", reward), false);
+        send(player, false, Component.empty());
+    }
+
+    private static void grant(StatsData data, String skill) {
+        if (data.getSkills().getMaxSkillLevel(skill) < 1) {
+            data.getSkills().registerDefaultSkill(skill, 1);
+        }
+        data.getSkills().setSkillLevel(skill, 1);
+    }
+
     // ------------------------------------------------------------------ helpers
 
-    private static StatsData data(ServerPlayer player) {
+    /** The player's DMZ stats, or null; the exam's drill phases read it through this too. */
+    static StatsData data(ServerPlayer player) {
         StatsData[] holder = {null};
         player.getCapability(StatsCapability.INSTANCE).ifPresent(d -> holder[0] = d);
         return holder[0];
@@ -923,7 +1100,8 @@ public final class LWGodKiManager {
 
     private record Panel(UUID token, long expires) {}
 
-    private static final class Exercise {
+    /** One running exercise; the exam's drill phases reuse it with a phase module. */
+    static final class Exercise {
         final UUID player;
         final UUID teacher;
         final int module;
@@ -942,6 +1120,7 @@ public final class LWGodKiManager {
         int cueRelease;
         int window;
         Vec3 cuePos;
+        Vec3 lastPosition;
         String mistake = "";
         int originalRelease = -1;
         int calm;
