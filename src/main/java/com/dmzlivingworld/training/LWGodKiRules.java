@@ -46,6 +46,33 @@ public final class LWGodKiRules {
     /** Walk-away distance for a running exercise (24 blocks, Sparking parity). */
     public static final double AWAY_DISTANCE_SQ = 576.0D;
 
+    // T5b: move/react/meditation tuning - Sparking's training.toml defaults, audit-exact.
+    /** Signal reaction windows shrink from the first cue to the last one (ticks). */
+    public static final int SIGNAL_FIRST = 40;
+    public static final int SIGNAL_LAST = 30;
+    /** Ticks before the master issues his first cue and between cues. */
+    public static final int SIGNAL_PAUSE = 20;
+    /** Ticks the stand-still cue recalibrates the player's position. */
+    public static final int SIGNAL_RECALIBRATE = 5;
+    /** Run-drill reach (1.5 blocks), hold steps, slow timeout (Sparking parity). */
+    public static final double MOVE_REACH_SQ = 2.25D;
+    public static final int MOVE_HOLD_STEPS = 2;
+    public static final int MOVE_SLOW_TICKS = 140;
+    /** Ticks to sit down before the meditation lesson gives up. */
+    public static final int MEDITATION_SIT_WAIT = 400;
+    /** Meditation lengths: 120 s light, 300 s under gravity (Sparking parity). */
+    public static final int MEDITATION_TICKS = 2400;
+    public static final int HEAVY_TICKS = 6000;
+    /** Gravity during the move drill and the three heavy-meditation stages. */
+    public static final double RUN_GRAVITY = 3.0D;
+    static final double[] MEDITATION_GRAVITY = {2.0D, 5.0D, 10.0D};
+    /** A surge pushes the release 20 points off the calm value, energy floor for heavy. */
+    public static final int SURGE_STEP = 20;
+    public static final float HEAVY_ENERGY_FLOOR = 0.15F;
+    /** Control-point ring radii and cross directions around the proctor (Sparking parity). */
+    static final int[] CONTROL_RADII = {4, 6, 8, 10};
+    static final int[][] CONTROL_DIRECTIONS = {{6, 0}, {0, 6}, {-6, 0}, {0, -6}};
+
     /**
      * LW gate keys. Sparking's {@code req.origin} (prologue state) and {@code req.no_queue}
      * (Guard queue) have no Living World subject and are dropped as documented adaptations.
@@ -191,6 +218,92 @@ public final class LWGodKiRules {
     /** The exercise pauses when the proctor is gone or the player walks beyond 24 blocks. */
     public static boolean away(boolean teacherHere, double distanceSqr) {
         return !teacherHere || distanceSqr > AWAY_DISTANCE_SQ;
+    }
+
+    // ----------------------------------------------------------- T5b: signals
+
+    /** Never below 30 ticks (1.5 s) - Sparking's tell(). */
+    static int tell(int ticks) {
+        return Math.max(30, ticks);
+    }
+
+    /**
+     * Reaction window for cue {@code task}: linear from {@link #SIGNAL_FIRST} at the first
+     * cue down to {@link #SIGNAL_LAST} at the last one, always at least 30 ticks.
+     */
+    public static int signalWindow(int task, int total) {
+        return signalWindow(task, total, SIGNAL_FIRST, SIGNAL_LAST);
+    }
+
+    public static int signalWindow(int task, int total, int first, int last) {
+        if (total <= 1) {
+            return tell(first);
+        }
+        int index = Math.max(0, Math.min(total - 1, task));
+        return tell(Math.round(first + (last - first) * index / (float) (total - 1)));
+    }
+
+    /**
+     * Cue answers: 0 run 1.5 blocks anywhere, 1 hold still (moved &lt; 0.6), 2 strafe at
+     * least 1.2 blocks across the master's line, 3 raise the release by 3 points.
+     */
+    public static boolean signalDone(int signal, double dx, double dz, double towardX,
+            double towardZ, double releaseDelta) {
+        if (!(Double.isFinite(dx) && Double.isFinite(dz) && Double.isFinite(releaseDelta))) {
+            return false;
+        }
+        double moved = Math.sqrt(dx * dx + dz * dz);
+        return switch (signal) {
+            case 0 -> moved >= 1.5D;
+            case 1 -> moved < 0.6D;
+            case 2 -> {
+                double norm = Math.sqrt(towardX * towardX + towardZ * towardZ);
+                yield norm > 1.0E-6D
+                        && Math.abs((dx * -towardZ + dz * towardX) / norm) >= 1.2D;
+            }
+            case 3 -> releaseDelta >= 3.0D;
+            default -> false;
+        };
+    }
+
+    /** Only the hold-still cue is failed by moving - the others simply do not answer yet. */
+    public static boolean signalBroken(int signal, double dx, double dz) {
+        return signal == 1 && Math.sqrt(dx * dx + dz * dz) >= 0.6D;
+    }
+
+    // -------------------------------------------------------- T5b: meditation
+
+    /** Ticks until the next surge: 40+30 r light, 25+15 r heavy, seconds times 20. */
+    public static int surgeGap(double roll, boolean heavy) {
+        double r = Math.max(0.0D, Math.min(1.0D, roll));
+        return (int) Math.round((heavy ? 25.0D + 15.0D * r : 40.0D + 30.0D * r) * 20.0D);
+    }
+
+    /** Heavy meditation stage 0-2 over the run: thirds of the progress. */
+    public static int gravityStage(int progress, int total) {
+        if (total <= 0 || progress <= 0) {
+            return 0;
+        }
+        return Math.min(2, progress * 3 / total);
+    }
+
+    /** Progress only accrues while no surge is live. */
+    public static int meditated(int progress, boolean surging) {
+        return surging ? progress : progress + 5;
+    }
+
+    /** Gravity of a heavy-meditation stage, clamped to the configured table. */
+    public static double meditationGravity(int stage) {
+        if (MEDITATION_GRAVITY.length == 0) {
+            return 1.0D;
+        }
+        int index = Math.max(0, Math.min(MEDITATION_GRAVITY.length - 1, stage));
+        return MEDITATION_GRAVITY[index];
+    }
+
+    /** Total tick budget of a meditation lesson. */
+    public static int meditationTotal(boolean heavy) {
+        return heavy ? HEAVY_TICKS : MEDITATION_TICKS;
     }
 
     /** Tasks per module: contain follows the release table, react has the most cues. */
