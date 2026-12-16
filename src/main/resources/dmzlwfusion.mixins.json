@@ -22,6 +22,7 @@
     ,"TargetHelperCompanionMixin"
     ,"MeditationGravityLogicMixin"
     ,"StrikeClashLivingWorldMixin"
+    ,"PunchMachineLessonTargetMixin"
   ],
   "client": [
     "FighterModelAnimationMixin",

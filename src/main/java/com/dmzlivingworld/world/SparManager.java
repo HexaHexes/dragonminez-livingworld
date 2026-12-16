@@ -3,6 +3,7 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.training.LWLessonManager;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.network.NetworkHandler;
@@ -66,7 +67,8 @@ public final class SparManager {
             messageKey(player, "world_busy", ChatFormatting.GRAY);
             return false;
         }
-        if (isPlayerInSpar(player) || fighter.isSanctionedMatchParticipant()) {
+        if (isPlayerInSpar(player) || fighter.isSanctionedMatchParticipant()
+                || LWLessonManager.isLessonActive(player) || LWLessonManager.isLessonTeacher(fighter)) {
             messageKey(player, "already_active", ChatFormatting.GRAY);
             return false;
         }
@@ -133,7 +135,7 @@ public final class SparManager {
             player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_unavailable"), false);
             return false;
         }
-        if (isPlayerInSpar(player)) {
+        if (isPlayerInSpar(player) || LWLessonManager.isLessonActive(player)) {
             player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_already_active"), false);
             return false;
         }
@@ -168,6 +170,8 @@ public final class SparManager {
         tickX7(server, now);
         // The tournament rides this existing handler - no new global tick (#3).
         LWTournamentManager.tick(server);
+        // Lesson runs ride it too: same census rule, same handler (#16 T4).
+        LWLessonManager.tick(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);
@@ -310,6 +314,9 @@ public final class SparManager {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // Lesson runs fold into the same logout path - their board clears while the
+        // player connection is still open (#16 T4).
+        LWLessonManager.onLogout(player);
         if (X7_SPARS.containsKey(player.getUUID())) {
             finishX7(player.getServer(), player.getUUID(), false, null, false);
             return;

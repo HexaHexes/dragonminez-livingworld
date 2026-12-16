@@ -11,6 +11,7 @@ import com.dmzlivingworld.entity.FighterRank;
 import com.dmzlivingworld.network.FactionDossierPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.network.WorldSettingsUpdatePacket;
+import com.dmzlivingworld.training.LWLessonManager;
 import com.dmzlivingworld.world.AmbientFighterSpawner;
 import com.dmzlivingworld.world.AntagonistWorldData;
 import com.dmzlivingworld.world.CompanionOrders;
@@ -109,7 +110,14 @@ public final class LivingWorldCommands {
                         .then(Commands.literal("decline")
                                 .then(Commands.argument("owner", StringArgumentType.word())
                                         .executes(ctx -> declineGodRitual(ctx.getSource().getPlayerOrException(),
-                                                StringArgumentType.getString(ctx, "owner")))))));
+                                                StringArgumentType.getString(ctx, "owner"))))))
+                // Public lesson entry (issue #16 T4): no op requirement, server validates
+                // config, cooldown and spar/lesson exclusivity itself.
+                .then(Commands.literal("lesson")
+                        .then(Commands.literal("start").executes(ctx ->
+                                startLesson(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("stop").executes(ctx ->
+                                stopLesson(ctx.getSource().getPlayerOrException())))));
         event.getDispatcher().register(
                 Commands.literal("lw")
                         .requires(source -> source.hasPermission(2))
@@ -524,6 +532,20 @@ public final class LivingWorldCommands {
     private static int declineGodRitual(ServerPlayer player, String ownerText) {
         try { LivingWorldGodRitualManager.decline(player, UUID.fromString(ownerText)); } catch (IllegalArgumentException ignored) { }
         return 1;
+    }
+
+    private static int startLesson(ServerPlayer player) {
+        Component refusal = LWLessonManager.start(player, LWLessonManager.Kind.TARGETS);
+        if (refusal != null) {
+            player.displayClientMessage(refusal, false);
+            return 0;
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int stopLesson(ServerPlayer player) {
+        LWLessonManager.stop(player);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int debugExperimentStatus(ServerPlayer player) {
