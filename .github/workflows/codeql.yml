@@ -5,15 +5,14 @@ name: CodeQL
 # per finding and cannot have its in-PR autofix turned off. It is the `analyze`
 # required check; findings live in the Security tab and as PR annotations.
 #
-# Ported from dragonminez-lore (org standard): push targets this repo's single
-# line (main) instead of the loader-line patterns the multi-line repos list.
-# build-mode is manual because autobuild detection is unreliable on Forge
-# projects; --no-build-cache forces javac so CodeQL sees source.
+# build-mode is manual because moddev's autobuild detection is unreliable on
+# NeoForge projects. The step carries PACKAGE_READ_TOKEN so a derived repo
+# resolving cross-repo packages still builds on a cold cache.
 
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [ 'main' ]   # the one-tree rule: the default branch hosts the whole multi-target tree
   schedule:
     - cron: '27 4 * * 1'   # weekly; off-the-hour minute avoids the cron rush
   workflow_dispatch:
@@ -24,7 +23,7 @@ permissions:
 
 concurrency:
   # PRs cancel superseded runs of their own number; pushes cancel older runs of
-  # the same ref.
+  # the same ref - ci.yml's keying extended to push events.
   group: codeql-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
@@ -32,7 +31,7 @@ jobs:
   analyze:
     name: analyze
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 30   # fail fast like every other job: a wedge costs minutes, not 6 hours
     steps:
       - uses: actions/checkout@v7
 
@@ -54,24 +53,16 @@ jobs:
 
       - name: Build for extraction
         env:
-          # Org credential pattern: modern builds read PACKAGE_READ_TOKEN first;
-          # the || github.token fallback covers repos where the PAT is absent.
+          # Both names because org repos span two credential-chain generations:
+          # modern build.gradle reads PACKAGE_READ_TOKEN first, older ones read
+          # GITHUB_TOKEN only; Actions never auto-exports GITHUB_TOKEN. The
+          # || github.token fallback keeps the default-token path working for
+          # repos where the PAT is not granted (pseudocore-curios junit model).
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         # --no-build-cache forces javac to run: a FROM-CACHE compileJava runs no
         # compiler and CodeQL fails with "no source code seen during build".
-        # cursemaven intermittently answers 403 to runner IPs (observed
-        # 2026-12-13) and this job was the only one to hit it - bounded
-        # retries with backoff absorb that.
-        run: |
-          for attempt in 1 2 3 4; do
-            if ./gradlew clean assemble --no-build-cache --no-daemon --stacktrace; then
-              exit 0
-            fi
-            echo "::warning::extraction build failed (attempt $attempt)"
-            sleep $((attempt * 30))
-          done
-          exit 1
+        run: ./gradlew clean assemble --no-build-cache --no-daemon --stacktrace
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4

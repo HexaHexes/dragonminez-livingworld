@@ -2,16 +2,14 @@ name: Dependency submission
 
 # Feeds GitHub's dependency graph for this Gradle build - the data source
 # dependency-review.yml diffs. Gradle cannot be statically parsed from
-# build.gradle and this repo ships no lockfiles, so without this workflow
+# build.gradle and these repos ship no lockfiles, so without this workflow
 # dependency review would silently pass having compared nothing. Push keeps
 # the default branch's graph fresh; pull_request supplies the PR head's
-# snapshot, which is the one the review waits for.
-# Ported from dragonminez-lore (org standard); push targets this repo's
-# single line (main) instead of the loader-line patterns.
+# snapshot, which is the one the review waits for (see issue #30).
 
 on:
   push:
-    branches: [ main ]
+    branches: [ 'main' ]   # the one-tree rule: the default branch hosts the whole multi-target tree
   pull_request:
 
 permissions:
@@ -43,7 +41,9 @@ jobs:
       - name: Generate and submit the dependency graph
         uses: gradle/actions/dependency-submission@v6
         env:
-          # Org credential pattern: modern builds read PACKAGE_READ_TOKEN
-          # first; the || github.token fallback covers repos without the PAT.
+          # The submission's Gradle resolves the full graph, including cross-repo
+          # Packages coordinates on consumer repos - same two-name pattern as
+          # codeql.yml (modern chains read PACKAGE_READ_TOKEN, older ones
+          # GITHUB_TOKEN; || github.token covers repos without the PAT grant).
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
