@@ -1,9 +1,11 @@
+// Shared root script - loader-neutral configuration every Stonecutter node
+// inherits. Loader-specific wiring (the toolchain, runs, mod dependencies and
+// the mixin annotation processor) lives in the node build scripts:
+// build.forge.gradle for versions/1.20.1-forge.
 plugins {
-    id 'eclipse'
-    id 'idea'
+    id 'java-library'
     id 'maven-publish'
     id 'checkstyle'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
     id 'com.github.spotbugs' version '6.5.13'
     id 'com.diffplug.spotless' version '8.10.4'
 }
@@ -12,12 +14,18 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = 'dmzlivingworldrenewed'
+    // The per-target jar name (agents/AGENTS.md): the node scripts narrow this
+    // to <mod_id>-<loader_id>-<minecraft_version>, and release.yml derives the
+    // same line from gradle.properties for the release tag.
+    archivesName = mod_id
 }
 
-// GameTests live in their own source set: joined into dev runs through the
-// mods block (so @GameTestHolder is discovered) but never jarred. Declared
-// before minecraft {} because the runs' mods block references it.
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// Game tests compile against main but are never part of it, so the jar cannot
+// ship them. Declared here so every node joins them into its dev runs.
 sourceSets {
     gametest {
         compileClasspath += sourceSets.main.output + configurations.compileClasspath
@@ -25,13 +33,33 @@ sourceSets {
     }
 }
 
-// --- Static analysis (enforced) ------------------------------------------------
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// The junit CI check refuses to pass an empty suite, so this stays wired in
+// every derived repo.
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// --- Static analysis (enforced) ----------------------------------------------
 // The `static` CI job is the gate for all three. SpotBugs and Checkstyle ride
 // Gradle's `check` graph too; Spotless stays out of it by design (enforceCheck
 // false). Configs are the org's shared rulesets under config/.
 spotbugs {
     effort = com.github.spotbugs.snom.Effort.MAX
-    excludeFilter = file('config/spotbugs-exclude.xml')
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
 }
 
 spotbugsTest {
@@ -47,7 +75,7 @@ spotbugsMain {
 
 checkstyle {
     toolVersion = '10.21.0'
-    configFile = file('config/checkstyle/checkstyle.xml')
+    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
     maxWarnings = 0
 }
 
@@ -69,128 +97,25 @@ spotless {
     }
 }
 
-// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+// --- GameTest harness --------------------------------------------------------
 
-println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
-minecraft {
-    // The mappings can be changed at any time and must be in the following format.
-    // Channel:   Version:
-    // official   MCVersion             Official field/method names from Mojang mapping files
-    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
-    //
-    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
-    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
-    //
-    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
-    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
-    //
-    // Use non-default mappings at your own risk. They may not always work.
-    // Simply re-run your setup task after changing the mappings to update your workspace.
-    mappings channel: mapping_channel, version: mapping_version
-
-    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
-    // In most cases, it is not necessary to enable.
-    // enableEclipsePrepareRuns = true
-    // enableIdeaPrepareRuns = true
-
-    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
-    // It is REQUIRED to be set to true for this template to function.
-    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-    copyIdeResources = true
-
-    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
-    // The folder name can be set on a run configuration using the "folderName" property.
-    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
-    // generateRunFolders = true
-
-    // This property enables access transformers for use in development.
-    // They will be applied to the Minecraft artifact.
-    // The access transformer file can be anywhere in the project.
-    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
-    // This default location is a best practice to automatically put the file in the right place in the final jar.
-    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
-    runs {
-        // applies to all the run configs below
-        configureEach {
-            workingDirectory project.file('run')
-
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            property 'forge.logging.console.level', 'debug'
-
-            // DragonMineZ 2.2 ships a production Mixin refmap containing SRG
-            // member names. In a ForgeGradle userdev client Minecraft is mapped
-            // to Mojang names, so Mixin must remap dependency refmaps at runtime.
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                    // Joined so @GameTestHolder is discovered in dev runs; still not jarred.
-                    source sourceSets.gametest
-                }
-            }
-        }
-
-        client {
-            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
-            property 'forge.enabledGameTestNamespaces', mod_id
-        }
-
-        server {
-            property 'forge.enabledGameTestNamespaces', mod_id
-            args '--nogui'
-        }
-
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
-        // By default, the server will crash when no gametests are provided.
-        // The gametest system is also enabled by default for other run configs under the /test command.
-        gameTestServer {
-            property 'forge.enabledGameTestNamespaces', mod_id
-        }
-
-        data {
-            // example of overriding the workingDirectory set in configureEach above
-            workingDirectory project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-        }
-    }
-}
-
-// Include resources generated by data generators.
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-// Grade the GameTest run on the log summary (the task's exit code is not a
-// reliable signal, and a run with zero tests still exits 0). Keep
-// expectedTests in sync with the @GameTest methods. The empty template also
-// goes into the level's generated folder - the template manager's
-// unconditional source - because run/ is gitignored.
+// Grade the run on the log summary (the task's exit code is not a reliable
+// signal, and a run with zero tests still exits 0). Keep expectedTests in sync
+// with the @GameTest methods.
 def expectedTests = 5
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def startedAt = 0L
     doFirst {
         startedAt = System.currentTimeMillis()
-        def generated = file("run/world/generated/${mod_id}/structures")
-        generated.mkdirs()
-        copy {
-            from file("src/gametest/resources/data/${mod_id}/structures/empty.nbt")
-            into generated
+        // 1.20.1's GameTest runner resolves template="empty" from
+        // run/gameteststructures, so the node materialises the one-block air
+        // structure itself (the repo's src/gametest copy is kept for review).
+        def dir = file('run/gameteststructures')
+        dir.mkdirs()
+        def template = new File(dir, 'empty.snbt')
+        if (!template.exists()) {
+            template.text = '{size:[1,1,1],entities:[],blocks:[{pos:[I;0,0,0],' +
+                    'state:0}],palettes:[{Name:"minecraft:air"}]}'
         }
     }
     doLast {
@@ -226,213 +151,34 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     }
 }
 
-repositories {
-    // Exact mod build dependencies resolve from the pack's official Modrinth pins, so the
-    // source bundle stays one-click and compiles against exactly what the pack ships.
-    maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeGroup 'maven.modrinth' }
-    }
-    // Sparking (curse project 1663613) for the revive integration compile
-    // classpath - issue #2.
-    maven {
-        url = 'https://www.cursemaven.com'
-        content { includeGroup 'curse.maven' }
-    }
-}
+// --- Publishing --------------------------------------------------------------
 
-dependencies {
-    // Specify the version of Minecraft to use.
-    // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
-    // The "userdev" classifier will be requested and setup by ForgeGradle.
-    // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
-    // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-
-    // Compile against the pack's official pins (DMZ 2.2.1, GeckoLib 4.8.6, curios,
-    // terrablender - the same artifacts the pack ships). Packaged releases still declare
-    // DMZ as an external required dependency and never embed this jar.
-    implementation fg.deobf("maven.modrinth:dragonminez:GTkzwpju")
-    implementation fg.deobf("maven.modrinth:geckolib:l8N3pwg6")
-    implementation fg.deobf("maven.modrinth:curios:IPQlZkz1")
-    implementation fg.deobf("maven.modrinth:terrablender:IfcgopfA")
-
-    // Sparking's living/revive API for issue #2 (mixin seams + the People
-    // credit bridge). compileOnly keeps it out of the jar; runtimeOnly loads
-    // it in dev runs so the @Pseudo mixins actually apply and merge.
-    compileOnly fg.deobf("curse.maven:dmzsparking-1663613:9657085")
-    runtimeOnly fg.deobf("curse.maven:dmzsparking-1663613:9657085")
-
-    testImplementation platform('org.junit:junit-bom:5.10.2')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
-
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
-
-    // For more info:
-    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
-}
-
-test {
-    useJUnitPlatform()
-}
-
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
-// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            forge_version: forge_version, forge_version_range: forge_version_range,
-            loader_version_range: loader_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-    ]
-    inputs.properties replaceProperties
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
-}
-
-// Example for how to get properties into the manifest for reading at runtime.
-tasks.named('jar', Jar).configure {
-    // Ship the license/notice inside the public JAR as well as beside the source.
-    from('LICENSE.txt') {
-        into 'META-INF'
-        rename { 'LICENSE_dmzlivingworld.txt' }
-    }
-    from('NOTICE.txt') {
-        into 'META-INF'
-        rename { 'NOTICE_dmzlivingworld.txt' }
-    }
-    from('THIRD_PARTY_NOTICES.txt') {
-        into 'META-INF'
-        rename { 'THIRD_PARTY_NOTICES_dmzlivingworld.txt' }
-    }
-    // Meditation is now an integrated subsystem. Preserve its prior MIT notice and asset provenance
-    // alongside Living World's GPLv3 licensing so the one-JAR distribution remains transparent.
-    from('MEDITATION_MIT_LICENSE.txt') {
-        into 'META-INF'
-        rename { 'MEDITATION_MIT_LICENSE.txt' }
-    }
-    from('MEDITATION_NOTICE.txt') {
-        into 'META-INF'
-        rename { 'MEDITATION_NOTICE.txt' }
-    }
-    from('MEDITATION_ASSET_PROVENANCE.txt') {
-        into 'META-INF'
-        rename { 'MEDITATION_ASSET_PROVENANCE.txt' }
-    }
-
-    manifest {
-        attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1', // We are version 1 of ourselves
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors,
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                'Implementation-License'  : 'GPL-3.0-only',
-                'MixinConfigs'            : 'dmzlwfusion.mixins.json,dmzlivingworld.sparking.mixins.json'
-        ])
-    }
-
-    // This is the preferred method to reobfuscate your jar file
-    finalizedBy 'reobfJar'
-}
-
-// However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
-// tasks.named('publish').configure {
-//     dependsOn 'reobfJar'
-// }
-
-// Example configuration to allow publishing using the maven-publish plugin
+// release.yml tags, publish.yml drives this block. Keep the URL pointing at
+// THIS repository; local publishes may set gpr.user / gpr.key.
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact jar
+            from components.java
+            artifactId = mod_id
+            pom {
+                name = mod_name
+                description = mod_description
+                licenses {
+                    license {
+                        name = mod_license
+                    }
+                }
+            }
         }
     }
     repositories {
         maven {
-            url "file://${project.projectDir}/mcmodsrepo"
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/HexaHexes/dragonminez-livingworld')
+            credentials {
+                username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
+                password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
+            }
         }
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
-}
-
-
-// --- GPL corresponding-source release artifact ---
-tasks.register('releaseSourceZip', Zip) {
-    archiveFileName.set('DragonMineZ-LivingWorld-RENEWED-2.3.0-Source.zip')
-    destinationDirectory.set(layout.projectDirectory.dir('RELEASE'))
-
-    from(projectDir) {
-        include 'src/**'
-        include '.gitattributes'
-        include '.gitignore'
-        include 'build.gradle'
-        include 'settings.gradle'
-        include 'gradle.properties'
-        include 'gradlew'
-        include 'gradlew.bat'
-        include 'BUILD_LIVING_WORLD_JAR.bat'
-        include 'VERIFY_LIVING_WORLD_JAR.ps1'
-        include 'gradle/wrapper/gradle-wrapper.properties'
-        include 'gradle/wrapper/gradle-wrapper.jar'
-        include 'README.txt'
-        include 'HOW_TO_BUILD.txt'
-        include 'BUILD_AND_RELEASE.txt'
-        include 'LICENSE.txt'
-        include 'NOTICE.txt'
-        include 'THIRD_PARTY_NOTICES.txt'
-        include 'SOURCE_AND_LICENSE.txt'
-        include 'CREDITS.txt'
-        include 'FORGE_LICENSE.txt'
-        include 'FORGE_CREDITS.txt'
-        include 'GRADLE_WRAPPER_LICENSE.txt'
-        include 'GRADLE_WRAPPER_NOTICE.txt'
-        include 'MEDITATION_MIT_LICENSE.txt'
-        include 'MEDITATION_NOTICE.txt'
-        include 'MEDITATION_ASSET_PROVENANCE.txt'
-        include 'RELEASE_NOTES_2.2.0.txt'
-        include 'CHANGELOG_2.2.0.txt'
-        include 'CONFIG_REFERENCE_2.2.0.txt'
-        include 'COMPATIBILITY_AND_SAVE_SAFETY_2.2.0.txt'
-        include 'UPGRADE_TO_2.2.0.txt'
-        include 'RELEASE_QA_2.2.0.txt'
-        include 'FINAL_QC_2.2.0.txt'
-        include 'MOD_INTEGRITY_2.2.0.txt'
-        include 'PUBLIC_DESCRIPTION.txt'
-        include 'CURSEFORGE_UPLOAD.txt'
-        exclude 'libs/**'
-        exclude 'build/**'
-        exclude 'run/**'
-        exclude 'RELEASE/**'
-        exclude '.gradle/**'
-    }
-}
-
-// --- Verified final artifact task ---
-// Copies ONLY this project's own reobfuscated jar. It never scans ./libs or build folders for arbitrary jars.
-tasks.register('releaseLivingWorldJar', Copy) {
-    dependsOn 'reobfJar', 'releaseSourceZip'
-    from(tasks.named('jar').flatMap { it.archiveFile })
-    into(layout.projectDirectory.dir('RELEASE'))
-    rename { String ignored -> 'DragonMineZ-LivingWorld-RENEWED-2.3.0.jar' }
-    doFirst {
-    delete(layout.projectDirectory.file('RELEASE/DragonMineZ-LivingWorld-RENEWED-2.3.0.jar'))
     }
 }
