@@ -69,7 +69,7 @@ spotbugsTest {
 spotbugsMain {
     reports {
         html.required = true
-        xml.required = false
+        xml.required = true
     }
 }
 
