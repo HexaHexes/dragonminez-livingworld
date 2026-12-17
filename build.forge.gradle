@@ -1,0 +1,207 @@
+// Node build script: versions/1.20.1-forge - Minecraft 1.20.1 on Forge
+// (ModDevGradle LegacyForge, release 17). LegacyForge replaces ForgeGradle 6,
+// which is a Gradle 8 plugin and cannot ride this tree's Gradle 9.
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'checkstyle'
+    id 'net.neoforged.moddev.legacyforge'
+    id 'com.github.spotbugs' version '6.5.13'
+    id 'com.diffplug.spotless' version '8.10.4'
+}
+
+def loader = property('loader_id')           // 'forge'
+def mc = property('minecraft_version')       // '1.20.1'
+
+version = property('mod_version')
+group = property('mod_group_id')
+
+base {
+    archivesName = "${property('mod_id')}-${loader}-${mc}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Minecraft 1.20.1's floor: release 17, compiled by the Java 21 toolchain.
+    options.release = 17
+}
+
+legacyForge {
+    // The version string is <mc>-<forge> (files.minecraftforge.net).
+    version = "${mc}-${property('forge_version')}"
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        // Headless verification: boots GameTestServer, runs every @GameTest,
+        // exits - and applies this node's server mixins on the way up.
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = project.layout.projectDirectory.dir('run')
+            systemProperty 'forge.enabledGameTestNamespaces', property('mod_id')
+        }
+    }
+
+    mods {
+        "${property('mod_id')}" {
+            sourceSet sourceSets.main
+            // Joined so @GameTestHolder is discovered in dev runs; still not jarred.
+            sourceSet sourceSets.gametest
+        }
+    }
+}
+
+// Expands the ${...} placeholders in src/main/templates/forge (plus the shared
+// pack.mcmeta) into the real mods.toml - the 1.20.1 forge schema.
+def modMetadataProps = [
+        minecraft_version      : property('minecraft_version'),
+        minecraft_version_range: property('minecraft_version_range'),
+        forge_version          : property('forge_version'),
+        loader_version_range   : property('loader_version_range'),
+        mod_id                 : property('mod_id'),
+        mod_name               : property('mod_name'),
+        mod_license            : property('mod_license'),
+        mod_version            : property('mod_version'),
+        mod_authors            : property('mod_authors'),
+        mod_description        : property('mod_description'),
+        pack_format            : property('pack_format'),
+]
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    inputs.properties modMetadataProps
+    expand modMetadataProps
+    from rootProject.file("src/main/templates/${loader}")
+    from(rootProject.file('src/main/templates')) {
+        include 'pack.mcmeta'
+    }
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+repositories {
+    mavenCentral()
+    // Exact mod build dependencies resolve from the pack's official Modrinth
+    // pins, so a clean checkout (and CI) resolves every jar.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    // Sparking (curse project 1663613) for the revive integration compile
+    // classpath and the training programs' parity source - issue #2.
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // The unit tests drive DMZ's stats/config APIs, so they need the loader's
+    // own libraries. MDG wires those straight onto the main source set's
+    // classpaths (not through implementation, so they never leak into the
+    // published POM) - the test source set would otherwise inherit nothing.
+    testImplementation files({ sourceSets.main.compileClasspath })
+    testRuntimeOnly files({ sourceSets.main.runtimeClasspath })
+
+    // Pins ride with the dependency, not gradle.properties (the version
+    // doctrine keeps that file for version bumps only). File ids are the
+    // pack's installed files.
+    def dragonMineZVersionId = 'GTkzwpju'       // dragonminez-1.20.1-2.2.1 (the DBA pack build)
+    def geckoLibVersionId = 'l8N3pwg6'          // geckolib-forge-1.20.1-4.8.6
+    def curiosVersionId = 'IPQlZkz1'            // curios-forge-5.14.1+1.20.1
+    def terrablenderVersionId = 'IfcgopfA'      // terrablender-forge-1.20.1-3.0.1.11
+    def dmzSparkingFileId = '9657085'           // dmzsparking-1.5.1 (project dmzsparking-1663613)
+
+    // Integration targets: compile against the real APIs, never ship them.
+    // DragonMine Z and GeckoLib are mandatory in mods.toml - the mod cannot
+    // run without them - but the jar must still never embed them.
+    modCompileOnly "maven.modrinth:dragonminez:${dragonMineZVersionId}"
+    modCompileOnly "maven.modrinth:geckolib:${geckoLibVersionId}"
+    modCompileOnly "maven.modrinth:curios:${curiosVersionId}"
+    modCompileOnly "maven.modrinth:terrablender:${terrablenderVersionId}"
+    modCompileOnly "curse.maven:dmzsparking-1663613:${dmzSparkingFileId}"
+
+    // GameTest runtime: the exact mod graph the pack runs - DMZ with its
+    // mandatory dependencies (not transitive under MDG, so they are listed),
+    // plus DMZ Sparking. modRuntimeOnly lands them on the run classpath,
+    // where FML discovers them as mods.
+    modRuntimeOnly "maven.modrinth:dragonminez:${dragonMineZVersionId}"
+    modRuntimeOnly "maven.modrinth:geckolib:${geckoLibVersionId}"
+    modRuntimeOnly "maven.modrinth:curios:${curiosVersionId}"
+    modRuntimeOnly "maven.modrinth:terrablender:${terrablenderVersionId}"
+    modRuntimeOnly "curse.maven:dmzsparking-1663613:${dmzSparkingFileId}"
+
+    // Mixin annotation processor - forge 1.20.1 runs SRG names in production,
+    // so the mixins ship with a generated refmap (docs/mixin-rules.md).
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+// Mixins (docs/mixin-rules.md, multi-loader wiring section): the annotation
+// processor above generates the refmap, and the jar manifest advertises both
+// configs to FML - the fusion bridge and the Sparking-compat mixins.
+mixin {
+    add sourceSets.main, "${property('mod_id')}.refmap.json"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+jar {
+    // Ship the license/notice inside the public JAR as well as beside the source.
+    from('LICENSE.txt') {
+        into 'META-INF'
+        rename { 'LICENSE_dmzlivingworld.txt' }
+    }
+    from('NOTICE.txt') {
+        into 'META-INF'
+        rename { 'NOTICE_dmzlivingworld.txt' }
+    }
+    from('THIRD_PARTY_NOTICES.txt') {
+        into 'META-INF'
+        rename { 'THIRD_PARTY_NOTICES_dmzlivingworld.txt' }
+    }
+    // Meditation is an integrated subsystem: its prior MIT notice and asset
+    // provenance ride beside Living World's GPLv3 licensing so the one-JAR
+    // distribution stays transparent.
+    from('MEDITATION_MIT_LICENSE.txt') {
+        into 'META-INF'
+        rename { 'MEDITATION_MIT_LICENSE.txt' }
+    }
+    from('MEDITATION_NOTICE.txt') {
+        into 'META-INF'
+        rename { 'MEDITATION_NOTICE.txt' }
+    }
+    from('MEDITATION_ASSET_PROVENANCE.txt') {
+        into 'META-INF'
+        rename { 'MEDITATION_ASSET_PROVENANCE.txt' }
+    }
+    manifest {
+        attributes([
+                'Specification-Title'     : property('mod_id'),
+                'Specification-Vendor'    : property('mod_authors'),
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : property('mod_authors'),
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                'Implementation-License'  : 'GPL-3.0-only',
+                'MixinConfigs'            : 'dmzlwfusion.mixins.json,dmzlivingworld.sparking.mixins.json'
+        ])
+    }
+}

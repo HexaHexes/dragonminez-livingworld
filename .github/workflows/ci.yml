@@ -1,58 +1,59 @@
 name: CI
 
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-    types: [ opened, synchronize, reopened, edited ]
-  # version-bump.yml dispatches CI on the branch it opened when no BUMP_PR_TOKEN
-  # exists (a GITHUB_TOKEN-opened PR gets no pull_request events). base_sha is
-  # the pre-bump tip the version guards diff against, standing in for base.sha.
-  workflow_dispatch:
-    inputs:
-      base_sha:
-        description: Pre-bump tip to diff the version guards against
-        required: false
-        default: ''
+# junit, gametest and version-bump back the branch protection rulesets.
+# version-bump also runs on workflow_dispatch: GitHub starts no workflow for a PR
+# its own GITHUB_TOKEN opened, so the PR it raises would carry no checks.
+# Runs from a clean checkout - never from a gitignored libs/ folder.
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+on:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   junit:
     name: junit
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
+
       - name: Build and run JUnit suite
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: ./gradlew build --no-daemon --stacktrace
+
       # With no test sources :test is NO-SOURCE and build still reports SUCCESS,
       # so assert a non-zero count rather than trusting the exit code.
       - name: Assert the JUnit suite actually ran
         run: |
-          if ! compgen -G "build/test-results/test/TEST-*.xml" > /dev/null; then
+          # Stonecutter pilot: each node writes its own results directory
+          # (versions/<node>/build/test-results/test), so the count aggregates
+          # every node's run.
+          if ! compgen -G "versions/*/build/test-results/test" > /dev/null; then
             echo "::error::No test results directory. :test was NO-SOURCE, so nothing ran."
             exit 1
           fi
 
-          TOTAL=$(grep -ho 'tests="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          TOTAL=$(grep -ho 'tests="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                   | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
-          FAILED=$(grep -ho 'failures="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          FAILED=$(grep -ho 'failures="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                    | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
-          ERRORED=$(grep -ho 'errors="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          ERRORED=$(grep -ho 'errors="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                     | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
 
           echo "tests=$TOTAL failures=$FAILED errors=$ERRORED"
@@ -67,10 +68,13 @@ jobs:
           fi
           echo "JUnit suite ran $TOTAL tests, all passing."
 
-      # Datapack drift gate: only repos committing generated output at
-      # src/generated/resources have a runData task, so that directory is the
+      # Datapack drift gate (issue #20): only repos committing generated output
+      # at src/generated/resources have a runData task, so that directory is the
       # activation signal and every other repo skips with a notice.
       - name: Regenerate the datapack and fail on drift
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: |
           set -euo pipefail
 
@@ -81,6 +85,13 @@ jobs:
 
           ./gradlew runData --no-daemon --stacktrace
 
+          COUNT=$(find src/generated/resources/data -name '*.json' 2>/dev/null | wc -l)
+          echo "generated datapack files: $COUNT"
+          if [ "$COUNT" -le 0 ]; then
+            echo "::error::Datagen wrote no datapack files, so an unchanged tree would prove nothing."
+            exit 1
+          fi
+
           STATUS=$(git status --porcelain -- src/generated/resources)
           if [ -n "$STATUS" ]; then
             echo "$STATUS"
@@ -90,8 +101,8 @@ jobs:
 
           echo "Committed datapack is byte-identical to the datagen output."
 
-      # The datapack lives inside the jar. Subset compare, so hand-authored
-      # data files beside the generated ones stay legal.
+      # The datapack lives inside the jar. Subset compare, not count equality,
+      # so hand-authored data files beside the generated ones stay legal.
       - name: Assert the jar ships the datapack
         run: |
           set -euo pipefail
@@ -105,6 +116,10 @@ jobs:
           JAR=$(ls build/libs/"$MOD_ID"-*.jar | head -1)
           echo "jar: $JAR"
 
+          # Subset, not count equality: a repo may also hand-author data/**
+          # files that belong in the jar alongside the generated ones
+          # (tiered-echoes ships three), and the failure that matters is a
+          # GENERATED file left out of the jar.
           unzip -l "$JAR" | awk '{print $NF}' | grep '^data/.*\.json$' | sort > jar_files.txt
           (cd src/generated/resources && find data -name '*.json' | sort) > disk_files.txt
           MISSING=$(comm -23 disk_files.txt jar_files.txt)
@@ -118,24 +133,26 @@ jobs:
           echo "Jar ships all $(wc -l < disk_files.txt) generated datapack files."
 
       - name: Upload jar
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: jar
           path: build/libs/*.jar
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
 
   gametest:
     name: gametest
     runs-on: ubuntu-latest
-    # The GameTestServer occasionally enters its empty-batch loop (seen on
-    # sibling repos: runs burned 20+ minutes before cancellation). Healthy runs
-    # finish in 1-4 minutes; 15 turns a hang into a fast, rerunnable failure
-    # instead of a half-hour stall on a required check.
+    # The GameTestServer occasionally enters its empty-batch loop (the test
+    # never completes, log spams status lines) - seen repeatedly on 2026-12-06
+    # where runs burned 21-26 minutes before manual cancellation. Healthy
+    # runs finish in 1-4 minutes; 15 turns a hang into a fast, rerunnable
+    # failure instead of a half-hour stall on a required check.
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -143,10 +160,13 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # This task's exit code is not a pass signal - the gradle-side grader in
-      # build.gradle grades the log too - so this step never sets the outcome.
-      # The log line below is authoritative.
+      # This task's exit code is not a pass signal - a run that executed zero
+      # tests still returned BUILD SUCCESSFUL - so this step never sets the
+      # outcome. The log line is authoritative (see below).
       - name: Run GameTest server
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: |
           set +e
           ./gradlew runGameTestServer --no-daemon 2>&1 | tee gametest.log
@@ -154,10 +174,12 @@ jobs:
 
       - name: Assert GameTests ran and passed
         run: |
+          # The server prints "All 0 required tests passed :)" for a tree with
+          # no GameTests, so the count - not the phrase - makes this real.
           LINE=$(grep -E "All [0-9]+ required tests passed" gametest.log || true)
 
           if [ -z "$LINE" ]; then
-            echo "::error::GameTest run never reported a result. This assertion is authoritative."
+            echo "::error::GameTest run never reported a result. The task exit code is not reliable, so this assertion is authoritative."
             echo "--- last 120 lines ---"
             tail -120 gametest.log
             exit 1
@@ -168,7 +190,7 @@ jobs:
           COUNT=$(echo "$LINE" | sed -E 's/.*All ([0-9]+) required tests passed.*/\1/')
 
           if [ "$COUNT" -le 0 ]; then
-            echo "::error::GameTest server ran 0 tests, so the check would be passing vacuously."
+            echo "::error::GameTest server ran 0 tests. This tree carries no @GameTest methods, so the check would be passing vacuously."
             exit 1
           fi
 
@@ -176,20 +198,20 @@ jobs:
 
       - name: Upload GameTest log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gametest-log
           path: gametest.log
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
 
   static:
     name: static
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -197,37 +219,46 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # Enforced: findings fail the step. Reports upload below.
+      # Enforced since #52: findings fail the step. The report uploads below.
       - name: SpotBugs
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: ./gradlew spotbugsMain --no-daemon --stacktrace
 
-      # Structural rules, not formatting (config/checkstyle). All three source
-      # sets carry code now (test + gametest landed in #10).
+      # Structural rules, not formatting: comment-block length, star/redundant/
+      # unused imports, cyclomatic complexity. Ruleset: config/checkstyle.
       - name: Checkstyle
-        run: ./gradlew checkstyleMain checkstyleTest checkstyleGametest --no-daemon --stacktrace
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
+        run: >
+          ./gradlew checkstyleMain checkstyleTest checkstyleGametest
+          --no-daemon --stacktrace
 
-      # Spotless stays out of Gradle `check` (enforceCheck false), so this is
-      # the formatting gate (minimal profile: whitespace + import order).
+      # Enforced since #52. Spotless stays out of Gradle `check`
+      # (enforceCheck false), so this job is the formatting gate.
       - name: Spotless check
+        env:
+          PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: ./gradlew spotlessCheck --no-daemon --stacktrace
 
       - name: Upload the SpotBugs report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spotbugs-report
           path: build/reports/spotbugs/
           if-no-files-found: ignore
-          retention-days: 14
 
       - name: Upload the Checkstyle report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checkstyle-report
           path: build/reports/checkstyle/
           if-no-files-found: ignore
-          retention-days: 14
 
   version-bump:
     name: version-bump
@@ -278,16 +309,16 @@ jobs:
 
       - name: Enforce the version doctrine (bumps ride CI/CD)
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.inputs.base_sha || github.event.repository.default_branch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
 
           # On workflow_dispatch (the version-bump path: version-bump.yml runs
           # `gh workflow run ci.yml --ref <branch>`) there is no pull_request
-          # event, so BASE falls back to the default branch name - and that
+          # event, so BASE falls back to the default branch NAME - and that
           # checkout only materializes the dispatched ref. Git's revision DWIM
-          # does not walk to refs/remotes/origin/<name>, so `git diff main ...`
+          # does not walk to refs/remotes/origin/<name>, so `git diff neoforge-1.21.1 ...`
           # dies with "ambiguous argument" (exit 128). Compare against the
           # remote-tracking ref instead; fetch it if even that is missing.
           if ! printf '%s' "$BASE" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -307,9 +338,10 @@ jobs:
           fi
 
           # The doctrine keys off the mod_version LINE, not the filename:
-          # dependency pins and comments in gradle.properties ride with work
-          # freely, while a mod_version change is a version bump and must stay
-          # isolated (neoforge-mod-template#81).
+          # dependency pins and comments in gradle.properties (the org keeps
+          # its CurseMaven *_file_id pins there) ride with work freely, while
+          # a mod_version change is a version bump and must stay isolated
+          # (neoforge-mod-template#81, scoped by #89).
           OLD_VERSION=$(git show "$BASE:gradle.properties" 2>/dev/null | grep '^mod_version=' | cut -d= -f2 | tr -d '[:space:]' || true)
           NEW_VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
 
@@ -332,7 +364,7 @@ jobs:
       - name: Enforce breaking changes require a major or minor bump
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.inputs.base_sha || github.event.repository.default_branch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
@@ -365,7 +397,8 @@ jobs:
           fi
 
           # Both stable-tag shapes through one script (issue #109): the tag
-          # feeds git log, the bare version the semver math below.
+          # feeds git log, the bare version the semver math below - #v would
+          # not strip a loader-line tag.
           BASELINE=""
           BASELINE_VERSION=""
           read -r BASELINE BASELINE_VERSION < <(bash .github/scripts/stable-baseline.sh) || true
