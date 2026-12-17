@@ -1045,7 +1045,8 @@ public final class LWGodKiManager {
         return holder[0];
     }
 
-    private static boolean divine(StatsData data) {
+    /** Divine ki: the learned skill or Glind divinity - shared with the destroyer career. */
+    static boolean divine(StatsData data) {
         return data != null && data.getSkills() != null
                 && (data.getSkills().getSkillLevel(DIVINE_SKILL) > 0
                         || GlindDivinity.hasDivineKi(data));

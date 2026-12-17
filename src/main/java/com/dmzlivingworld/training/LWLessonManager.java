@@ -64,19 +64,22 @@ public final class LWLessonManager {
 
     static final int ROLE_RED = 0;
     static final int ROLE_BLUE = 1;
+    /** UE target drill: pillars guard each machine and may never be struck. */
+    static final int ROLE_PILLAR = 2;
     private static final ResourceLocation MACHINE =
             ResourceLocation.fromNamespaceAndPath("dragonminez", "punch_machine");
     private static final Vector3f DUST_RED = new Vector3f(1.0F, 0.15F, 0.1F);
     private static final Vector3f DUST_BLUE = new Vector3f(0.2F, 0.45F, 1.0F);
+    private static final Vector3f DUST_PILLAR = new Vector3f(0.3F, 1.0F, 0.9F);
 
     private static final Map<UUID, Run> RUNS = new HashMap<>();
     private static final Map<UUID, Long> READY_AT = new HashMap<>();
 
     private LWLessonManager() {}
 
-    /** Lesson kinds. TARGETS is the T4 core; EXAM joins with god ki training (T5c). */
+    /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, UE_TARGETS in T6a. */
     public enum Kind {
-        TARGETS, EXAM
+        TARGETS, EXAM, UE_TARGETS
     }
 
     public static boolean isLessonActive(ServerPlayer player) {
@@ -96,6 +99,7 @@ public final class LWLessonManager {
             return LWLang.text("lesson.disabled");
         }
         boolean exam = kind == Kind.EXAM;
+        boolean ue = kind == Kind.UE_TARGETS;
         if (exam && !LivingWorldConfig.lwTrainingGodKiEnabled()) {
             return LWLang.text("godki.disabled");
         }
@@ -111,6 +115,9 @@ public final class LWLessonManager {
         if (exam) {
             needed = LWGodKiRules.EXAM_TOTALS.length;
             budget = 3;
+        } else if (ue) {
+            needed = LWDestroyerRules.TARGET_HITS;
+            budget = LWDestroyerRules.TARGET_BUDGET;
         } else {
             Long readyAt = READY_AT.get(player.getUUID());
             if (readyAt != null && !LWLessonRules.cooldownReady(now, readyAt)) {
@@ -194,6 +201,7 @@ public final class LWLessonManager {
         switch (run.kind) {
             case TARGETS -> tickTargets(player, run, level, now);
             case EXAM -> tickExam(player, run, level, now, teacher);
+            case UE_TARGETS -> tickTargets(player, run, level, now);
             default -> end(player, run, false, "ended");
         }
     }
@@ -264,7 +272,7 @@ public final class LWLessonManager {
             }
             player.displayClientMessage(LWLang.text("lesson.go"), true);
         }
-        swapRoles(player, run, level, now);
+        if (run.kind != Kind.UE_TARGETS) swapRoles(player, run, level, now);
         emitDust(run, level, now);
         if (LWLessonRules.passed(run.done, run.needed)) {
             run.passed = true;
@@ -303,7 +311,18 @@ public final class LWLessonManager {
         if (!(machine.level() instanceof ServerLevel level)) return true;
 
         int role = run.roles.get(machineId);
+        boolean ue = run.kind == Kind.UE_TARGETS;
         if (role == ROLE_RED) {
+            if (ue) {
+                String used = technique(source, player);
+                if (!LWDestroyerRules.techniqueOk(run.technique, used)) {
+                    run.errors++;
+                    player.displayClientMessage(
+                            LWLang.text("lesson.mistake.technique").copy().withStyle(ChatFormatting.RED), true);
+                    return true;
+                }
+                if (run.technique == null) run.technique = used;
+            }
             double mx = machine.getX();
             double my = machine.getY() + 0.8D;
             double mz = machine.getZ();
@@ -314,23 +333,43 @@ public final class LWLessonManager {
             level.sendParticles(ParticleTypes.POOF, mx, my, mz, 16, 0.3D, 0.5D, 0.3D, 0.02D);
             level.playSound(null, mx, my, mz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
             run.done++;
-            int reds = byRole(run, ROLE_RED).size();
-            if (LWLessonRules.promotionDue(run.needed, run.done, reds)) {
-                List<UUID> blues = byRole(run, ROLE_BLUE);
-                if (!blues.isEmpty()) {
-                    UUID turn = blues.get(run.random.nextInt(blues.size()));
-                    setRole(level, run, turn, ROLE_RED);
-                    run.grace.put(turn, now + LWLessonRules.SWAP_GRACE_TICKS);
+            if (!ue) {
+                int reds = byRole(run, ROLE_RED).size();
+                if (LWLessonRules.promotionDue(run.needed, run.done, reds)) {
+                    List<UUID> blues = byRole(run, ROLE_BLUE);
+                    if (!blues.isEmpty()) {
+                        UUID turn = blues.get(run.random.nextInt(blues.size()));
+                        setRole(level, run, turn, ROLE_RED);
+                        run.grace.put(turn, now + LWLessonRules.SWAP_GRACE_TICKS);
+                    }
                 }
+            } else if (byRole(run, ROLE_RED).isEmpty()) {
+                // Wave clear: the pillars fall with the machines and a fresh wave places.
+                for (UUID pillarId : List.copyOf(run.pillarOf.values())) {
+                    Entity pillar = findEntity(player.getServer(), pillarId);
+                    if (pillar != null) pillar.discard();
+                    run.roles.remove(pillarId);
+                }
+                run.pillarOf.clear();
+                run.placed = false;
             }
         } else {
             run.errors++;
-            player.displayClientMessage(
-                    LWLang.text("lesson.mistake.spared").copy().withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(LWLang.text(role == ROLE_PILLAR
+                            ? "lesson.mistake.pillar" : "lesson.mistake.spared")
+                    .copy().withStyle(ChatFormatting.RED), true);
             level.playSound(null, machine.getX(), machine.getY(), machine.getZ(),
                     SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 0.8F);
         }
         return true;
+    }
+
+    /** The technique of a strike: the direct projectile's type, or plain melee. */
+    private static String technique(DamageSource source, ServerPlayer player) {
+        Entity direct = source.getDirectEntity();
+        if (direct == null || direct == player) return "melee";
+        return direct.getType().unwrapKey()
+                .map(key -> key.identifier().toString()).orElse("melee");
     }
 
     private static void end(ServerPlayer player, Run run, boolean goal, String failKey) {
@@ -339,6 +378,11 @@ public final class LWLessonManager {
         cleanup(server, run);
         boardClear(player);
         if (run.drill != null) LWGodKiManager.clearGravity(server, run.drill);
+        if (run.kind == Kind.UE_TARGETS) {
+            LWDestroyerManager.lessonResult(player, 0, LWLessonRules.success(goal, run.passed),
+                    LWGodKiRules.score(run.errors, run.budget));
+            return;
+        }
         if (run.kind == Kind.EXAM) {
             LWGodKiManager.examResult(player, LWLessonRules.success(goal, run.passed),
                     run.phase, LWGodKiRules.score(run.errors, run.budget));
@@ -410,11 +454,19 @@ public final class LWLessonManager {
     }
 
     private static boolean placeTargets(ServerPlayer player, Run run, ServerLevel level) {
-        List<BlockPos> spots = spots(player, LWLessonRules.TARGET_COUNT);
-        if (spots.size() < LWLessonRules.TARGET_COUNT) return false;
-        for (int i = 0; i < LWLessonRules.TARGET_COUNT; i++) {
-            int role = LWLessonRules.initialRole(i, LWLessonRules.TARGET_REDS, false);
-            if (spawnTarget(level, spots.get(i), player, role, run) == null) return false;
+        boolean ue = run.kind == Kind.UE_TARGETS;
+        int count = ue ? LWDestroyerRules.TARGET_COUNT : LWLessonRules.TARGET_COUNT;
+        int wanted = ue ? count * 2 : count;
+        List<BlockPos> spots = spots(player, wanted);
+        if (spots.size() < wanted) return false;
+        for (int i = 0; i < count; i++) {
+            int role = ue ? ROLE_RED : LWLessonRules.initialRole(i, LWLessonRules.TARGET_REDS, false);
+            UUID id = spawnTarget(level, spots.get(ue ? i * 2 : i), player, role, run);
+            if (id == null) return false;
+            if (!ue) continue;
+            UUID pillar = spawnTarget(level, spots.get(i * 2 + 1), player, ROLE_PILLAR, run);
+            if (pillar == null) return false;
+            run.pillarOf.put(id, pillar);
         }
         run.placed = true;
         run.swapAt = run.startedAt + (LWLessonRules.BEGIN_DELAY_TICKS + LWLessonRules.SWAP_INTERVAL_TICKS);
@@ -441,9 +493,11 @@ public final class LWLessonManager {
     }
 
     private static Component targetName(int role) {
-        return role == ROLE_RED
-                ? LWLang.text("lesson.target.hit").copy().withStyle(ChatFormatting.RED)
-                : LWLang.text("lesson.target.spare").copy().withStyle(ChatFormatting.BLUE);
+        return switch (role) {
+            case ROLE_RED -> LWLang.text("lesson.target.hit").copy().withStyle(ChatFormatting.RED);
+            case ROLE_PILLAR -> LWLang.text("lesson.target.pillar").copy().withStyle(ChatFormatting.AQUA);
+            default -> LWLang.text("lesson.target.spare").copy().withStyle(ChatFormatting.BLUE);
+        };
     }
 
     private static List<BlockPos> spots(ServerPlayer player, int count) {
@@ -489,7 +543,8 @@ public final class LWLessonManager {
         for (Map.Entry<UUID, Integer> entry : run.roles.entrySet()) {
             Entity entity = level.getEntity(entry.getKey());
             if (entity == null) continue;
-            Vector3f dust = entry.getValue() == ROLE_RED ? DUST_RED : DUST_BLUE;
+            Vector3f dust = entry.getValue() == ROLE_RED ? DUST_RED
+                    : entry.getValue() == ROLE_PILLAR ? DUST_PILLAR : DUST_BLUE;
             level.sendParticles(new DustParticleOptions(dust, 1.0F),
                     entity.getX(), entity.getY() + entity.getBbHeight() + 0.4D, entity.getZ(),
                     4, 0.2D, 0.5D, 0.2D, 0.0D);
@@ -595,6 +650,9 @@ public final class LWLessonManager {
         int phase;
         List<Vec3> marks = List.of();
         LWGodKiManager.Exercise drill;
+        // UE target drill: the technique locked by the first hit and each machine's pillar.
+        String technique;
+        final Map<UUID, UUID> pillarOf = new HashMap<>();
 
         Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
             this.kind = kind;
