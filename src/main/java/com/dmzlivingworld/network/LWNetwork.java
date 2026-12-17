@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** Tiny S2C channel used only for presentation snapshots. Simulation remains server authoritative. */
 public final class LWNetwork {
-        private static final String PROTOCOL = "38.5";
+        private static final String PROTOCOL = "38.6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(LivingWorldMod.MOD_ID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -105,6 +105,14 @@ public final class LWNetwork {
                 LWGodKiActionPacket::encode,
                 LWGodKiActionPacket::decode,
                 LWGodKiActionPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWDestroyerMenuPacket.class,
+                LWDestroyerMenuPacket::encode,
+                LWDestroyerMenuPacket::decode,
+                LWDestroyerMenuPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWDestroyerActionPacket.class,
+                LWDestroyerActionPacket::encode,
+                LWDestroyerActionPacket::decode,
+                LWDestroyerActionPacket::handle);
     }
 
     public static void sendFactionDossier(ServerPlayer player, FactionDossierPacket packet) {
@@ -133,6 +141,14 @@ public final class LWNetwork {
 
     public static void requestGodKiAction(java.util.UUID token, int module) {
         CHANNEL.sendToServer(new LWGodKiActionPacket(token, module));
+    }
+
+    public static void sendDestroyerMenu(ServerPlayer player, LWDestroyerMenuPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void requestDestroyerAction(java.util.UUID token, int step) {
+        CHANNEL.sendToServer(new LWDestroyerActionPacket(token, step));
     }
 
     public static void sendFactionRequestComplete(ServerPlayer player, FactionRequestCompletePacket packet) {
