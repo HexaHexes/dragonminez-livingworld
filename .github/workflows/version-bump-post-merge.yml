@@ -14,7 +14,8 @@ name: Version bump (post-merge)
 #   - that cascade re-triggers this workflow on the bump's own commit, so the
 #     job skips when the push carries the bump message - without the guard the
 #     slot would climb forever;
-#   - .github/ pushes are ignored, so workflow edits do not burn an alpha slot.
+#   - .github/ pushes are ignored, so template syncs and workflow edits do not
+#     burn an alpha slot.
 #
 # BUMP_TOKEN: fine-grained PAT with Contents: Read and write, owned by an
 # account that bypasses the branch ruleset, stored as a repository or
@@ -22,19 +23,21 @@ name: Version bump (post-merge)
 # an opaque GH013.
 #
 # Owner ruling (issue #96): this workflow always advances the train - a clean
-# (x.y.z) starts x.y.(z+1)-alpha.01 - semver advances the patch (#100), and
-# -alpha.N / -beta.N each increment. Only manual bumps via the version-bump
-# dispatch ever produce a stable version.
+# (x.y.z) starts x.y.(z+1)-alpha.01 - semver advances the patch (#100), and -alpha.N / -beta.N each
+# increment. Only manual bumps via the version-bump dispatch ever produce
+# a stable version.
 #
-# Owner ruling (amendment to #96): the stable cut itself is exempt. The
-# dispatch PR's squash commit ("Bump mod_version to ...") leaves the default
-# branch on the clean version it just published - no train opens and no alpha
+# Owner ruling (amendment to #96, 2026-11-05): the stable cut itself is
+# exempt. The dispatch PR's squash commit ("Bump mod_version to ...") leaves
+# the default branch on the clean version it just published - no train opens and no alpha
 # is cut beside a fresh stable. The NEXT real change starts
 # x.y.(z+1)-alpha.01 through the clean-stable case below, unchanged.
 
 on:
   push:
-    branches: [ main ]
+    # The one-tree rule: the default branch is `main`, hosting the whole
+    # multi-target tree. There are no per-loader branches to list.
+    branches: [ 'main' ]
     paths-ignore:
       - '.github/**'
   # Manual retry for a failed bump: dispatch instead of waiting for the next
@@ -102,7 +105,7 @@ jobs:
               # Owner rulings (#96/#98/#100): a clean stable starts a train on the NEXT
               # patch line - semver's floor for unpublished work after a release
               # (2.2.0 -> 2.2.1-alpha.01), never a stable itself; unknown
-              # suffixes (e.g. -rc.1, -HOTFIX) stay a no-op.
+              # suffixes (e.g. -rc.1) stay a no-op.
               if printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
                 NEXT=$(printf '%s.%d-alpha.01' "${VERSION%.*}" "$((10#${VERSION##*.} + 1))")
               else
@@ -120,6 +123,9 @@ jobs:
           # ci.yml's magnitude rule (issue #109), so train and check read one
           # thing. The raised base starts a fresh counter (current channel
           # kept for beta trains).
+          # Both stable-tag shapes through one script (issue #109): the tag
+          # feeds git log, the bare version the semver math below - #v would
+          # not strip a loader-line tag.
           BASELINE=""
           BASELINE_VERSION=""
           read -r BASELINE BASELINE_VERSION < <(bash .github/scripts/stable-baseline.sh) || true
@@ -150,7 +156,8 @@ jobs:
           sed -i "s/^mod_version=.*/mod_version=$NEXT/" gradle.properties
           git add gradle.properties
           git commit -m "Version slot $NEXT (post-merge auto-bump)"
-          # Push back to the branch this run was triggered on - main.
+          # Push back to the branch this run was triggered on (`main`, the
+          # one-tree default).
           git push origin "HEAD:$GITHUB_REF_NAME"
 
           echo "pushed $NEXT - the push cascade triggers Release"

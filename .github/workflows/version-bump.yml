@@ -27,8 +27,9 @@ on:
           - none
       channel:
         description: >-
-          stable leaves a clean version. beta appends -beta.NN and alpha appends -alpha.NN (two digits, zero-padded), each incrementing while the version stays a pre-release of
-          the same base. Alphas are GitHub-only releases (no platform publish of them).
+          stable leaves a clean version. beta appends -beta.NN and alpha appends -alpha.NN (two digits, zero-padded), each incrementing while the version stays a pre-release of the
+          same base. Alphas are GitHub-only releases (modrinth.yml never publishes
+          them).
         type: choice
         required: true
         default: stable
@@ -103,10 +104,15 @@ jobs:
             esac
           fi
 
-          # Semver floor: while breaking-labelled PRs have landed since the last
-          # stable, a patch bump cannot ship them - the floor raises the base to
-          # the minor raise of the last stable. Same script as ci.yml and the
-          # post-merge train, so the three cannot drift.
+          # Semver floor + the human's major (owner ruling, issue #104):
+          # breaking outstanding forces at least the minor raise of the last
+          # stable - ci's affirmed rule means the patch path above can no
+          # longer ship breaking work - and bump=major raises the train to
+          # the next major on top. The "base was chosen when the train began"
+          # rule yields to semver when breaking landed after that choice.
+          # Both stable-tag shapes through one script (issue #109): the tag
+          # feeds git log, the bare version the semver math below - #v would
+          # not strip a loader-line tag.
           BASELINE=""
           BASELINE_VERSION=""
           read -r BASELINE BASELINE_VERSION < <(bash .github/scripts/stable-baseline.sh) || true
@@ -134,10 +140,10 @@ jobs:
             fi
           fi
 
-          # Semver: a pre-release after a clean stable must advance the base -
-          # bump=none would version $BASE-alpha.N BELOW the stable already
-          # published. Choose patch (fix line), minor (new features) or major
-          # (breaking); trains in progress keep ignoring bump.
+          # Semver (#100): a pre-release after a clean stable must advance the
+          # base - bump=none would version $BASE-alpha.N BELOW the stable
+          # already published. Choose patch (fix line), minor (new features)
+          # or major (breaking); trains in progress keep ignoring bump.
           if [ "$CHANNEL" != "stable" ] && [ -z "$SUFFIX" ] && [ "$NEW_BASE" = "$BASE" ]; then
             echo "::error::Semver: leaving stable $CURRENT for a pre-release must raise the base."
             echo "::error::Choose bump=patch (fixes), minor (new features) or major (breaking); 'none' would ship below $CURRENT."
@@ -154,8 +160,8 @@ jobs:
             # -beta.2 continues a beta train and -alpha.3 continues an alpha train
             # on the same base. The suffix must match the REQUESTED channel, so
             # switching channels restarts at 01 rather than carrying the count.
-            # Counters are always two digits, and the 10# keeps a padded suffix
-            # (08/09) from being read as octal.
+            # Owner ruling (issue #98): counters are always two digits, and the
+            # 10# keeps a padded suffix (08/09) from being read as octal.
             N=1
             if [ -n "$SUFFIX" ] && [ "$NEW_BASE" = "$BASE" ] && printf '%s' "$SUFFIX" | grep -Eq "^${CHANNEL}\.[0-9]+$"; then
               N=$((10#${SUFFIX#*.} + 1))
@@ -172,10 +178,14 @@ jobs:
           echo "new mod_version: $NEW_VERSION"
           echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
           echo "branch=version-bump/$NEW_VERSION" >> "$GITHUB_OUTPUT"
-          # The pre-bump tip of the dispatched line: this step's HEAD is the ref
-          # the dispatcher chose, and ci.yml's version guards diff against it on
-          # the dispatch path, where there is no pull_request base.sha.
+          # The pre-bump tip of the dispatched line: this step's HEAD is the
+          # ref the dispatcher chose, and ci.yml's version guards diff against
+          # it on the dispatch path, where there is no pull_request base.sha
+          # (issue #123).
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # The line's own current version, read from this checkout - not from
+          # the default branch's file, which is a different line's number on a
+          # multi-line repo (issue #123).
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
 
       - name: Branch, commit and push
@@ -221,6 +231,14 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
+
+          # The PR targets the line this dispatch ran on. version-bump.yml only
+          # triggers on workflow_dispatch, so github.ref_name IS the line the
+          # dispatcher chose - never the repository's default branch, which on a
+          # multi-line repo would open every secondary line's bump against the
+          # wrong base (CONFLICTING on the diverged gradle.properties keys,
+          # issue #123). CURRENT comes from the version step's checkout of that
+          # same line for the same reason.
 
           cat > body.md <<EOF
           ## Changeset
@@ -285,6 +303,7 @@ jobs:
           echo "::warning::No BUMP_PR_TOKEN secret, so this PR was opened with the default GITHUB_TOKEN and GitHub will not run its pull_request workflows. Dispatching ci.yml on $BRANCH instead."
           # base_sha is the pre-bump tip: ci.yml's version guards must diff the
           # bump commit against it, exactly as a pull_request run would against
-          # base.sha.
+          # base.sha - falling back to the default branch would compare this
+          # line against a different line (issue #123).
           gh workflow run ci.yml --ref "$BRANCH" -f base_sha="$BASE_SHA"
           echo "Dispatched CI on $BRANCH. If the required checks do not appear within a minute, run it from the Actions tab."

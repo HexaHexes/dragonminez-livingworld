@@ -1,0 +1,22 @@
+Dragon Mine Z: Living World (livingworld)
+Copyright (c) 2026 HexaHexes
+
+This mod is licensed under the GNU General Public License v3.0 - see the
+accompanying LICENSE file.
+
+Third-party mods this project reads through public APIs, and any content
+included from elsewhere, are attributed here. Nothing is included or modified
+without a right to do so.
+
+- Living World: originally by Kunyo; continued as DragonMineZ-LivingWorld-RENEWED
+  by Lirou (lirou-coder), GPL-3.0. This repository is an unofficial absorption and
+  continuation of that work, permitted by the original author's statement that
+  anyone may continue it from version 2.2.0 onward.
+- DragonMineZ: https://modrinth.com/mod/dragonminez - read through public APIs and
+  compiled against; not included.
+- DMZ Sparking: read through its decompiled public mechanics as the parity source
+  for the training programs; its code is never copied into this repository.
+- GeckoLib: https://github.com/bernie-g/geckolib - used as a dependency.
+- Minecraft is a trademark of Mojang AB. This mod is not affiliated with or
+  endorsed by Mojang.
+- Forge: https://files.minecraftforge.net/

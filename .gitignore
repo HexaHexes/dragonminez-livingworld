@@ -1,23 +1,23 @@
 # Gradle
-.gradle/
 build/
+.gradle/
 out/
 
-# Eclipse
-bin/
-
-# IntelliJ IDEA
-.idea/
-*.iml
-*.ipr
-*.iws
-.vscode/
-
-# Minecraft Forge run directory
+# Minecraft run directories
 run/
 runs/
 
-# Local development dependencies and release output
+# IDEs and editors
+*.iml
+.idea/
+*.ipr
+*.iws
+.vscode/
+bin/
+
+# Repo-local staging (retired folders kept ignored for safety)
+repo/
+logs/
 libs/
 RELEASE/
 
