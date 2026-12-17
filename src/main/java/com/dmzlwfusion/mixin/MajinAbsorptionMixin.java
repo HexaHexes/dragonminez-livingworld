@@ -11,13 +11,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Keeps Friendly Fist from preserving a target after DMZ 2.2 Majin absorption. */
 @Mixin(MajinAbsorption.class)
 public abstract class MajinAbsorptionMixin {
-    @Inject(method = "onActivate", at = @At("HEAD"))
+    @Inject(method = "onActivate", at = @At("HEAD"), remap = false)
     private void dmzlivingworld$beginFriendlyFistBypass(RacialContext context,
                                                         CallbackInfoReturnable<Boolean> cir) {
         MajinAbsorptionFriendlyFistBypass.begin(context.player());
     }
 
-    @Inject(method = "onActivate", at = @At("RETURN"))
+    @Inject(method = "onActivate", at = @At("RETURN"), remap = false)
     private void dmzlivingworld$endFriendlyFistBypass(RacialContext context,
                                                       CallbackInfoReturnable<Boolean> cir) {
         MajinAbsorptionFriendlyFistBypass.end(context.player());

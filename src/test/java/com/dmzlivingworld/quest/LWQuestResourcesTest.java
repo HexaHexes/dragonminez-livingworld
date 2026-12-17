@@ -78,10 +78,24 @@ class LWQuestResourcesTest {
     }
 
     private static JsonObject loadLang() throws IOException {
-        final Path lang = Path.of("src", "main", "resources", "assets", "dmzlivingworld", "lang", "en_us.json");
+        final Path lang = locateRepoRoot().resolve(Path.of("src", "main", "resources",
+                "assets", "dmzlivingworld", "lang", "en_us.json"));
         assertTrue(Files.isRegularFile(lang), "lang file not found at " + lang.toAbsolutePath());
         try (Reader reader = Files.newBufferedReader(lang, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         }
+    }
+
+    /**
+     * Walks up from the working directory to the repo root - under Stonecutter the
+     * test runs from the node project (versions/&lt;node&gt;), not the repo root.
+     */
+    private static Path locateRepoRoot() {
+        Path dir = Path.of("").toAbsolutePath();
+        for (int i = 0; i < 8 && dir != null; i++) {
+            if (Files.isDirectory(dir.resolve(Path.of("src", "main", "java")))) return dir;
+            dir = dir.getParent();
+        }
+        return Path.of("").toAbsolutePath();
     }
 }
