@@ -28,7 +28,10 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          # Pinned to the exact JDK the repo was verified against: Temurin 21.0.13's
+          # javac mis-reports a duplicate variable in an anonymous goal class
+          # (LivingWorldSagasEntity) that every earlier 21.0.x accepts.
+          java-version: '21.0.9'
           cache: gradle
 
       - name: Build and run JUnit suite
@@ -157,7 +160,10 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          # Pinned to the exact JDK the repo was verified against: Temurin 21.0.13's
+          # javac mis-reports a duplicate variable in an anonymous goal class
+          # (LivingWorldSagasEntity) that every earlier 21.0.x accepts.
+          java-version: '21.0.9'
           cache: gradle
 
       # This task's exit code is not a pass signal - a run that executed zero
@@ -216,7 +222,10 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          # Pinned to the exact JDK the repo was verified against: Temurin 21.0.13's
+          # javac mis-reports a duplicate variable in an anonymous goal class
+          # (LivingWorldSagasEntity) that every earlier 21.0.x accepts.
+          java-version: '21.0.9'
           cache: gradle
 
       # Enforced since #52: findings fail the step. The report uploads below.
