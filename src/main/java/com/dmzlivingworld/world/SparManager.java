@@ -3,6 +3,7 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
+import com.dmzlivingworld.training.LWDestroyerManager;
 import com.dmzlivingworld.training.LWGodKiManager;
 import com.dmzlivingworld.training.LWLessonManager;
 import com.dragonminez.common.config.ConfigManager;
@@ -323,6 +324,7 @@ public final class SparManager {
         // player connection is still open (#16 T4). God ki drills fold in as well.
         LWLessonManager.onLogout(player);
         LWGodKiManager.onLogout(player);
+        LWDestroyerManager.onLogout(player);
         if (X7_SPARS.containsKey(player.getUUID())) {
             finishX7(player.getServer(), player.getUUID(), false, null, false);
             return;
