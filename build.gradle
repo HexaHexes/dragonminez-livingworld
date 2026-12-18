@@ -51,6 +51,11 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    testLogging {
+        // Failed tests print their full stack: the summary line alone hides
+        // the difference between an assertion and a classpath failure.
+        exceptionFormat = 'full'
+    }
 }
 
 // --- Static analysis (enforced) ----------------------------------------------
