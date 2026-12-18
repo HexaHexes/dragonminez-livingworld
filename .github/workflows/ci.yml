@@ -71,6 +71,15 @@ jobs:
           fi
           echo "JUnit suite ran $TOTAL tests, all passing."
 
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: versions/*/build/test-results/test/*.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Datapack drift gate (issue #20): only repos committing generated output
       # at src/generated/resources have a runData task, so that directory is the
       # activation signal and every other repo skips with a notice.
