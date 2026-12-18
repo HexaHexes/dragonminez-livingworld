@@ -278,14 +278,3 @@ jar {
 // One-shot migration diagnostic (#49): which test-classpath jar carries
 // IForgeEntity, and does it still carry signature files? Removed with the fix.
 
-tasks.register('diagnoseSignedJars') {
-    doLast {
-        sourceSets.test.runtimeClasspath.filter { it.name.endsWith('.jar') }.files.each { j ->
-            def scan = zipTree(j).matching { include 'META-INF/*.SF'; include 'META-INF/*.RSA'; include 'META-INF/*.DSA' }
-            def hit = zipTree(j).matching { include 'net/minecraftforge/common/extensions/IForgeEntity.class' }
-            if (!scan.files.isEmpty() || !hit.isEmpty()) {
-                println "SUSPECT: " + j + " signatureFiles=" + scan.files.size() + " iforge=" + hit.files.size()
-            }
-        }
-    }
-}

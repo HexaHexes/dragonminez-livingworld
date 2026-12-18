@@ -34,9 +34,6 @@ jobs:
           java-version: '21.0.9'
           cache: gradle
 
-      - name: Diagnostic - signed jars on the test classpath
-        run: ./gradlew :1.20.1-forge:diagnoseSignedJars --no-daemon
-
       - name: Build and run JUnit suite
         env:
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
