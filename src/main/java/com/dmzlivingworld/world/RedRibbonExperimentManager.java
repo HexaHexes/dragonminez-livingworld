@@ -60,7 +60,7 @@ public final class RedRibbonExperimentManager {
     private static final int FIRST_JITTER = 72_001;
     private static final int RETURN_MIN = 12_000;     // roughly 10 minutes minimum; the same trained body returns
     private static final int RETURN_JITTER = 18_001;   // up to roughly 25 minutes
-    private static final UUID DOSSIER_ID = UUID.nameUUIDFromBytes("dmzlivingworld:world_menace:red_ribbon_experiment".getBytes(StandardCharsets.UTF_8));
+    private static final UUID DOSSIER_ID = UUID.nameUUIDFromBytes("livingworld:world_menace:red_ribbon_experiment".getBytes(StandardCharsets.UTF_8));
     private RedRibbonExperimentManager() {}
 
     public static boolean isExperiment(AmbientFighterEntity fighter) {
@@ -338,7 +338,7 @@ public final class RedRibbonExperimentManager {
 
         // This is intentionally news, not omniscient dossier knowledge. The report reaches online
         // players without exposing X-7's hidden character sheet or marking it as physically seen.
-        Component line = Component.translatable("dmzlivingworld.message.x7.kill_report", victim.getFighterName())
+        Component line = Component.translatable("livingworld.message.x7.kill_report", victim.getFighterName())
                 .withStyle(ChatFormatting.DARK_RED);
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (!player.isSpectator()) player.displayClientMessage(line, false);
@@ -403,7 +403,7 @@ public final class RedRibbonExperimentManager {
         pd.putBoolean(REINFORCEMENTS_USED, true);
         if (target instanceof ServerPlayer player) {
             markSpotted(player, fighter);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.x7.reinforcements")
+            player.displayClientMessage(Component.translatable("livingworld.message.x7.reinforcements")
                     .withStyle(ChatFormatting.DARK_RED), false);
         }
     }

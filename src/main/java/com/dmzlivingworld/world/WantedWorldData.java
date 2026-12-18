@@ -22,7 +22,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * not migrated: invented crimes are discarded rather than preserved as fake history.
  */
 public final class WantedWorldData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_wanted_v2";
+    private static final String DATA_NAME = "livingworld_wanted_v2";
 
     private final List<WantedProfile> profiles = new ArrayList<>();
 

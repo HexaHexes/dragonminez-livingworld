@@ -51,7 +51,7 @@ public abstract class SparkingRevivalMixin {
     /** The merged list: one revive experience regardless of wish origin. */
     @Redirect(method = "reviveListed", at = @At(value = "INVOKE",
             target = "java/util/stream/Stream.anyMatch(Ljava/util/function/Predicate;)Z"))
-    private static boolean dmzlivingworld$reviveListed(Stream<Wish> stream,
+    private static boolean livingworld$reviveListed(Stream<Wish> stream,
             Predicate<Wish> predicate) {
         return stream.anyMatch(wish -> predicate.test(wish)
                 || wish instanceof com.dmzlivingworld.world.FighterRevivalWish);
@@ -59,7 +59,7 @@ public abstract class SparkingRevivalMixin {
 
     /** lw: keys are routed to Living World's afterlife, rails intact. */
     @Inject(method = "choose", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$choose(ServerPlayer player, long token, String key,
+    private static void livingworld$choose(ServerPlayer player, long token, String key,
             CallbackInfo ci) {
         if (key == null || !key.startsWith("lw:")) {
             return;

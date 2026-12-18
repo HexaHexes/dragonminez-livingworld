@@ -120,7 +120,7 @@ public final class FighterRescueManager {
                 FighterRelationshipManager.BondEvent.RESCUE, "Saved this fighter from a deadly encounter");
         fighter.getPersistentData().putLong("LWRescueCooldownUntil", now + COOLDOWN_TICKS);
         fighter.speakKey("dialogue.rescue." + personality(fighter) + "." + alignment(fighter), 72);
-        savior.displayClientMessage(Component.translatable("dmzlivingworld.message.fighter_rescued", fighter.getFighterName())
+        savior.displayClientMessage(Component.translatable("livingworld.message.fighter_rescued", fighter.getFighterName())
                 .withStyle(ChatFormatting.GREEN), false);
         clear(fighter);
     }

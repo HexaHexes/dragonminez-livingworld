@@ -380,6 +380,6 @@ public final class FighterInstantTransmissionManager {
     }
 
     private static void message(ServerPlayer player, String key) {
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.instant_transmission." + key), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.instant_transmission." + key), false);
     }
 }

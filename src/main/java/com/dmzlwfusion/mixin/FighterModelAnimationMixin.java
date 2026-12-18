@@ -19,7 +19,7 @@ public abstract class FighterModelAnimationMixin {
             ResourceLocation.fromNamespaceAndPath(com.dmzlivingworld.LivingWorldMod.MOD_ID, "animations/entity/lw_fusion.animation.json");
 
     @Inject(
-            method = "getAnimationResource(Lcom/dmzlivingworld/entity/AmbientFighterEntity;)Lnet/minecraft/resources/ResourceLocation;",
+            method = "getAnimationResource(Lcom/livingworld/entity/AmbientFighterEntity;)Lnet/minecraft/resources/ResourceLocation;",
             at = @At("HEAD"),
             cancellable = true,
             require = 0

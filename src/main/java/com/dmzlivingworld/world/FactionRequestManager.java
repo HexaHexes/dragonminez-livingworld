@@ -780,7 +780,7 @@ public final class FactionRequestManager {
         req.putString("PatrolLeaderName", replacement.getFighterName());
         if (player != null && !replacement.getFighterName().equals(oldName)) {
             notifyKey(player, "patrol.leader_replaced", oldName.isBlank()
-                    ? Component.translatable("dmzlivingworld.message.faction_request.patrol.default_leader") : oldName, replacement.getFighterName());
+                    ? Component.translatable("livingworld.message.faction_request.patrol.default_leader") : oldName, replacement.getFighterName());
         }
         return replacement;
     }
@@ -909,7 +909,7 @@ public final class FactionRequestManager {
                 return;
             }
             notifyKey(player, "supply.receiver_reassigned", oldName.isBlank()
-                            ? Component.translatable("dmzlivingworld.message.faction_request.supply.original_receiver") : oldName,
+                            ? Component.translatable("livingworld.message.faction_request.supply.original_receiver") : oldName,
                     faction.name(), req.getString("SupplyReceiverName"));
         } else if (!commitSupplyReceiverBinding(player, level, req, faction)) {
             notifyKey(player, "supply.cancelled_no_resident", faction.name());
@@ -4464,7 +4464,7 @@ public final class FactionRequestManager {
         player.displayClientMessage(Component.literal("Ã¢â€”â€  " + text).withStyle(ChatFormatting.AQUA), true);
     }
     private static void objectiveToastKey(ServerPlayer player, String key, Object... args) {
-        if (player != null) player.displayClientMessage(Component.translatable("dmzlivingworld.hud.faction_request.toast." + key, localizedComponentArgs(args))
+        if (player != null) player.displayClientMessage(Component.translatable("livingworld.hud.faction_request.toast." + key, localizedComponentArgs(args))
                 .withStyle(ChatFormatting.AQUA), true);
     }
 
@@ -4557,10 +4557,10 @@ public final class FactionRequestManager {
     private static CompoundTag root(ServerPlayer p){CompoundTag d=p.getPersistentData();if(!d.contains(ROOT,net.minecraft.nbt.Tag.TAG_COMPOUND))d.put(ROOT,new CompoundTag());return d.getCompound(ROOT);}
     private static void save(ServerPlayer p,CompoundTag root){p.getPersistentData().put(ROOT,root);}
     private static AmbientFighterEntity entity(ServerLevel l,UUID id){var e=l.getEntity(id);return e instanceof AmbientFighterEntity f?f:null;}
-    private static void notify(ServerPlayer p,String text){p.displayClientMessage(Component.translatable("dmzlivingworld.message.prefix").withStyle(ChatFormatting.GOLD).append(Component.literal(text).withStyle(ChatFormatting.WHITE)),false);}
+    private static void notify(ServerPlayer p,String text){p.displayClientMessage(Component.translatable("livingworld.message.prefix").withStyle(ChatFormatting.GOLD).append(Component.literal(text).withStyle(ChatFormatting.WHITE)),false);}
     private static void notifyKey(ServerPlayer p, String key, Object... args) {
-        p.displayClientMessage(Component.translatable("dmzlivingworld.message.prefix").withStyle(ChatFormatting.GOLD)
-                .append(Component.translatable("dmzlivingworld.message.faction_request." + key, localizedComponentArgs(args)).withStyle(ChatFormatting.WHITE)), false);
+        p.displayClientMessage(Component.translatable("livingworld.message.prefix").withStyle(ChatFormatting.GOLD)
+                .append(Component.translatable("livingworld.message.faction_request." + key, localizedComponentArgs(args)).withStyle(ChatFormatting.WHITE)), false);
     }
 
     @SubscribeEvent public static void onClone(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer o&&e.getEntity() instanceof ServerPlayer c&&o.getPersistentData().contains(ROOT,net.minecraft.nbt.Tag.TAG_COMPOUND))c.getPersistentData().put(ROOT,o.getPersistentData().getCompound(ROOT).copy());}

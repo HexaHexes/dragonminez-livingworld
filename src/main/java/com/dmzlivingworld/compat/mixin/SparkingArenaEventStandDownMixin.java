@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SparkingArenaEventStandDownMixin {
 
     @Inject(method = "heartbeat", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$heartbeat(
+    private static void livingworld$heartbeat(
             net.minecraftforge.event.TickEvent.ServerTickEvent event, CallbackInfo ci) {
         if (SparkingStandDown.off()) {
             ci.cancel();

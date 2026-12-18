@@ -25,7 +25,7 @@ import org.slf4j.Logger;
  */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LWTournamentDebts extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_tournament_debts";
+    private static final String DATA_NAME = "livingworld_tournament_debts";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private final Map<UUID, Double> owed = new HashMap<>();

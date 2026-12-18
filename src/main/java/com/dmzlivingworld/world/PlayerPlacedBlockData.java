@@ -20,7 +20,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * build in the dimension. Older v1 flat Position arrays migrate automatically on load.
  */
 public final class PlayerPlacedBlockData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_player_placed_blocks_v1";
+    private static final String DATA_NAME = "livingworld_player_placed_blocks_v1";
     private final Map<Long, Set<Long>> byChunk = new HashMap<>();
 
     public static PlayerPlacedBlockData get(ServerLevel level) {

@@ -27,7 +27,7 @@ public final class LivingWorldCompat {
         // Newer Living World builds are free to rename the registered entity
         // path. The namespace plus the stable fighter surface is a stronger
         // compatibility signal than requiring "fighter" in the registry id.
-        return id != null && "dmzlivingworld".equals(id.getNamespace())
+        return id != null && "livingworld".equals(id.getNamespace())
                 && hasMethod(entity, "getFighterName")
                 && hasMethod(entity, "getBattlePower")
                 && hasMethod(entity, "getRace");

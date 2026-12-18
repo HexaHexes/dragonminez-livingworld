@@ -176,7 +176,7 @@ public final class WorldMenaceManager {
     }
 
     public static UUID dossierRecordId() {
-        return UUID.nameUUIDFromBytes("dmzlivingworld:world_menace:herobrine".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return UUID.nameUUIDFromBytes("livingworld:world_menace:herobrine".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**
@@ -428,7 +428,7 @@ public final class WorldMenaceManager {
         CompoundTag profile = fighter.writeMemoryProfile();
         profile.putBoolean(HEROBRINE_TAG, true);
         data.markDead(profile, returnAt, fighter.getX(), fighter.getY(), fighter.getZ());
-        Component omen = Component.translatable("dmzlivingworld.message.menace.herobrine.omen")
+        Component omen = Component.translatable("livingworld.message.menace.herobrine.omen")
                 .withStyle(ChatFormatting.DARK_RED);
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(fighter) <= 160.0D * 160.0D) player.displayClientMessage(omen, false);
@@ -1031,7 +1031,7 @@ public final class WorldMenaceManager {
             fighter = findLoaded(player.getServer(), data.entityId());
         }
         if (fighter == null) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.herobrine_absent"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.debug.herobrine_absent"), false);
             return 0;
         }
         long now = fighter.level().getGameTime();
@@ -1043,7 +1043,7 @@ public final class WorldMenaceManager {
         fighter.setDeltaMovement(Vec3.ZERO);
         player.teleportTo((ServerLevel)fighter.level(), fighter.getX() + 8.0D, fighter.getY(), fighter.getZ() + 8.0D,
                 player.getYRot(), player.getXRot());
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.herobrine_observation_hold"), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.debug.herobrine_observation_hold"), false);
         return 1;
     }
 

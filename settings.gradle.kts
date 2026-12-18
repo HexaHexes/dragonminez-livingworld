@@ -37,4 +37,4 @@ stonecutter {
 // Keep in sync with mod_id in gradle.properties. The per-target jar name is
 // <mod_id>-<loader>-<mc_version>-<version> (built in the node build scripts);
 // rootProject.name stays the plain mod id.
-rootProject.name = "dmzlivingworld"
+rootProject.name = "livingworld"

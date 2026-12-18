@@ -1024,6 +1024,6 @@ public final class FighterModel extends GeoModel<AmbientFighterEntity> {
     }
 
     private static ResourceLocation lw(String path) {
-        return ResourceLocation.fromNamespaceAndPath("dmzlivingworld", path);
+        return ResourceLocation.fromNamespaceAndPath("livingworld", path);
     }
 }

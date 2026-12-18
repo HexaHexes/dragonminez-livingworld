@@ -60,7 +60,7 @@ public final class LWQuestBridge {
     static final String QUEST_KEY_TAG = "LWQuestKey";
     /** Tracked-quest id to restore when the record closes, stored in the request tag. */
     static final String PREV_TRACKED_TAG = "LWPrevTracked";
-    private static final String RESOURCE_DIR = "/dmzlivingworld/quests/";
+    private static final String RESOURCE_DIR = "/livingworld/quests/";
 
     /**
      * One archetype per request type the Active Quest surface supports
@@ -84,7 +84,7 @@ public final class LWQuestBridge {
                 json -> new LWProgressObjective(
                         Math.max(1, json.has("count") ? json.get("count").getAsInt() : 1)),
                 (objective, out) -> out.addProperty("count", objective.getRequired()),
-                objective -> Component.translatable("quest.dmzlivingworld.objective.progress"));
+                objective -> Component.translatable("quest.livingworld.objective.progress"));
     }
 
     @SubscribeEvent

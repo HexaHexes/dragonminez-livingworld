@@ -478,40 +478,40 @@ public final class LivingBondManager {
         if (player == null || npc == null || !(player.level() instanceof ServerLevel level)) return;
         if (!MeditationCompat.isAvailable()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.unavailable"), false);
+                    "livingworld.message.meditation.unavailable"), false);
             return;
         }
         if (!MeditationCompat.isNpcMeditationEnabled()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.disabled"), false);
+                    "livingworld.message.meditation.disabled"), false);
             return;
         }
         if (!npc.isAlive() || npc.isCaptive() || npc.isDefeated() || npc.isTransforming()
                 || npc.isKaiokenActive() || npc.getTarget() != null
                 || player.distanceToSqr(npc) > 12.0D * 12.0D) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.fighter_unavailable"), false);
+                    "livingworld.message.meditation.fighter_unavailable"), false);
             return;
         }
         if (!canShareMeditation(player, npc)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.insufficient_bond"), false);
+                    "livingworld.message.meditation.insufficient_bond"), false);
             return;
         }
         if (MeditationCompat.isPlayerMeditating(player) && npc.isMeditatingWith(player)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.already_together"), false);
+                    "livingworld.message.meditation.already_together"), false);
             return;
         }
         if (activeMeditationPartnerCount(player, level) >= MAX_MEDITATION_PARTNERS) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.circle_full"), false);
+                    "livingworld.message.meditation.circle_full"), false);
             return;
         }
         if (!MeditationCompat.startPlayerMeditation(player)) return;
         if (!npc.beginSharedMeditation(player)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.start_failed"), false);
+                    "livingworld.message.meditation.start_failed"), false);
             return;
         }
         INVITES.remove(player.getUUID());
@@ -583,17 +583,17 @@ public final class LivingBondManager {
         if (player == null || !(player.level() instanceof ServerLevel level) || !MeditationCompat.isAvailable()) return false;
         if (!MeditationCompat.isNpcMeditationEnabled()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.disabled"), false);
+                    "livingworld.message.meditation.disabled"), false);
             return false;
         }
         if (!MeditationCompat.isPlayerMeditating(player) && !MeditationCompat.startPlayerMeditation(player)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.start_first"), false);
+                    "livingworld.message.meditation.start_first"), false);
             return false;
         }
         if (activeMeditationPartnerCount(player, level) >= MAX_MEDITATION_PARTNERS) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.circle_full"), false);
+                    "livingworld.message.meditation.circle_full"), false);
             return false;
         }
         UUID companion = companionId(player);
@@ -604,7 +604,7 @@ public final class LivingBondManager {
                         || isFriendlyMeditationCandidate(player, fighter)));
         if (candidates.isEmpty()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.meditation.no_friend_available"), false);
+                    "livingworld.message.meditation.no_friend_available"), false);
             return false;
         }
         candidates.sort(java.util.Comparator.comparingDouble(player::distanceToSqr));
@@ -1285,7 +1285,7 @@ public final class LivingBondManager {
         AmbientFighterEntity companion = findLoadedCompanion(player, companionId(player));
         if (companion == null || !companion.isAlive()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.debug.no_loaded_companion"), false);
+                    "livingworld.message.debug.no_loaded_companion"), false);
             return 0;
         }
 
@@ -1293,7 +1293,7 @@ public final class LivingBondManager {
                 ResourceLocation.fromNamespaceAndPath("dragonminez", "red_ribbon_soldier"));
         if (type == null) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.debug.red_ribbon_missing"), false);
+                    "livingworld.message.debug.red_ribbon_missing"), false);
             return 0;
         }
 
@@ -1301,7 +1301,7 @@ public final class LivingBondManager {
         if (!(created instanceof LivingEntity attacker)) {
             if (created != null) created.discard();
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.debug.red_ribbon_invalid"), false);
+                    "livingworld.message.debug.red_ribbon_invalid"), false);
             return 0;
         }
 
@@ -1315,12 +1315,12 @@ public final class LivingBondManager {
         if (!level.addFreshEntity(attacker)) {
             attacker.discard();
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.debug.red_ribbon_spawn_failed"), false);
+                    "livingworld.message.debug.red_ribbon_spawn_failed"), false);
             return 0;
         }
 
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                "dmzlivingworld.message.debug.red_ribbon_spawned"), false);
+                "livingworld.message.debug.red_ribbon_spawned"), false);
         return 1;
     }
 
@@ -1341,7 +1341,7 @@ public final class LivingBondManager {
         }
         if (companionIds(player).size() >= LivingWorldConfig.maxCompanions()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.companion.limit").withStyle(net.minecraft.ChatFormatting.RED), false);
+                    "livingworld.message.companion.limit").withStyle(net.minecraft.ChatFormatting.RED), false);
             return false;
         }
         if (!npc.isAlive() || npc.isCaptive() || npc.isDefeated() || npc.isRecovering() || npc.isMeditating()
@@ -1633,7 +1633,7 @@ public final class LivingBondManager {
             npc.setTarget(null);
             npc.speakKey("dialogue.bond.friendly_fire.warning." + strikes, 92);
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                    "dmzlivingworld.message.companion.friendly_fire_warning", strikes, 3), false);
+                    "livingworld.message.companion.friendly_fire_warning", strikes, 3), false);
             return true;
         }
 
@@ -1777,7 +1777,7 @@ public final class LivingBondManager {
                     + fighter.getPersonality().name().toLowerCase(java.util.Locale.ROOT), 100);
         }
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                "dmzlivingworld.message.companion.invalid_release_dimension")
+                "livingworld.message.companion.invalid_release_dimension")
                 .withStyle(net.minecraft.ChatFormatting.RED), false);
     }
 

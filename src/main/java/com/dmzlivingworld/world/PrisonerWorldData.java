@@ -17,7 +17,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Persistent faction captives used by rare war/rescue stories. */
 public final class PrisonerWorldData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_prisoners_v1";
+    private static final String DATA_NAME = "livingworld_prisoners_v1";
     private final List<Prisoner> prisoners;
 
     private PrisonerWorldData(List<Prisoner> prisoners) { this.prisoners = prisoners; }

@@ -61,7 +61,7 @@ public final class ClientMeditation {
             "key.dbzmeditation.meditate",
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_M,
-            "key.categories.dmzlivingworld"
+            "key.categories.livingworld"
         );
 
     private ClientMeditation() {}

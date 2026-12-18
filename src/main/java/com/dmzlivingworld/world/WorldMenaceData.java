@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Persistent singleton state for special recurring world menaces. */
 public final class WorldMenaceData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_world_menace_v1";
+    private static final String DATA_NAME = "livingworld_world_menace_v1";
     private boolean initialized;
     private boolean active;
     private UUID entityId;

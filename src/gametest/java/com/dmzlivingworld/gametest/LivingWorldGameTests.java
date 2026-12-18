@@ -48,7 +48,7 @@ public final class LivingWorldGameTests {
         helper.succeed();
     }
 
-    /** Every dmzlivingworld entity type constructs on a live server level. */
+    /** Every livingworld entity type constructs on a live server level. */
     @GameTest(template = "empty")
     public static void entity_types_construct(final GameTestHelper helper) {
         final List<String> broken = new ArrayList<>();

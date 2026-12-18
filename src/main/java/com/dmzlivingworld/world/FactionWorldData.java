@@ -23,7 +23,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** Persistent social map shared by Earth and DragonMineZ Namek. */
 public final class FactionWorldData extends SavedData {
     // Keep the v1 id so 0.6.11 test worlds migrate instead of silently losing their cast.
-    private static final String DATA_NAME = "dmzlivingworld_factions_v1";
+    private static final String DATA_NAME = "livingworld_factions_v1";
     public static final String EARTH_GUARDIANS_ID = "earth_guardian_corps";
     public static final String BLACK_SUN_ID = "black_sun_syndicate";
     private static final String[] NAME_FIRST = {

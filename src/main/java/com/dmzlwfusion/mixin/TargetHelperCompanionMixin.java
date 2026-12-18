@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = TargetHelper.class, remap = false)
 public abstract class TargetHelperCompanionMixin {
     @Inject(method = "getRelation", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$companionRelation(Player attacker, Entity target,
+    private static void livingworld$companionRelation(Player attacker, Entity target,
                                                           CallbackInfoReturnable<TargetHelper.Relation> cir) {
         if (target instanceof AmbientFighterEntity fighter && LivingBondManager.isCompanionAlly(attacker, fighter))
             cir.setReturnValue(TargetHelper.Relation.FRIENDLY);

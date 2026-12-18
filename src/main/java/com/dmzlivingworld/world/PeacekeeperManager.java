@@ -96,7 +96,7 @@ public final class PeacekeeperManager {
         }
         if (helpers > 0) {
         firstHelper.speakKey("dialogue.peacekeeper.get_away", 78);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.peacekeeper.responding"), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.peacekeeper.responding"), true);
             FactionActivityRegistry.acquire(level, guardians, 1200L);
             return;
         }
@@ -117,7 +117,7 @@ public final class PeacekeeperManager {
         }
         if (!response.isEmpty()) {
         response.get(0).speakKey("dialogue.peacekeeper.step_away", 78);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.peacekeeper.team_incoming"), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.peacekeeper.team_incoming"), true);
             FactionActivityRegistry.acquire(level, guardians, 1400L);
         }
     }
@@ -244,7 +244,7 @@ public final class PeacekeeperManager {
         root.putInt("PendingCount", 2 + (victim.isNonCombatant() ? 1 : 0));
         root.putString("PendingVictim", victim.getFighterName());
         player.getPersistentData().put(PLAYER_ROOT, root);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.peacekeeper.alerted"), true);
+        player.displayClientMessage(Component.translatable("livingworld.message.peacekeeper.alerted"), true);
     }
 
     /** Lightweight delayed-response processor, called from the existing player tick. */
@@ -266,7 +266,7 @@ public final class PeacekeeperManager {
         if (spawned > 0) {
             root.putLong("LastResponse", now);
             root.putInt("Incidents", 0);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.peacekeeper.arriving"), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.peacekeeper.arriving"), true);
         }
         clearPending(player, root);
     }
@@ -341,7 +341,7 @@ public final class PeacekeeperManager {
         }
         if (!guards.isEmpty()) {
         guards.get(0).speakKey("dialogue.peacekeeper.break_up", 72);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.peacekeeper.signatures"), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.peacekeeper.signatures"), true);
             FactionActivityRegistry.acquire(level, guardians, 1600L);
         }
     }

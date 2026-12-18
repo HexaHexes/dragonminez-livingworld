@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Slow world-level incident schedule/history. Incidents themselves only use people who already exist. */
 public final class WorldIncidentData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_incidents_v1";
+    private static final String DATA_NAME = "livingworld_incidents_v1";
     private static final int MAX_HISTORY = 32;
     private long nextIncidentAt;
     private final List<String> history = new ArrayList<>();

@@ -15,7 +15,7 @@ public abstract class SanctionedMatchDamageMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;m_21153_(F)V"),
             remap = false
     )
-    private void dmzlivingworld$applyFinalSparDamage(LivingEntity target, float requestedHealth,
+    private void livingworld$applyFinalSparDamage(LivingEntity target, float requestedHealth,
                                                       DamageSource source, float ignoredDamageAmount) {
         float finalDamage = target.getHealth() - requestedHealth;
         if (SanctionedMatchGuard.handleFinalSparDamage(target, source, finalDamage)) return;

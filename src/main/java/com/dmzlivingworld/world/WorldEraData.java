@@ -12,7 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Persistent numeric world era and the completed saga currently supplying its power anchor. */
 public final class WorldEraData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_world_era";
+    private static final String DATA_NAME = "livingworld_world_era";
     private int eraNumber;
     private String anchorSagaId = "";
     private double anchorReference;

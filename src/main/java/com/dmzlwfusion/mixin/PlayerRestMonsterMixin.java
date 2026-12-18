@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = Monster.class, remap = false)
 public abstract class PlayerRestMonsterMixin {
     @Inject(method = "m_6935_(Lnet/minecraft/world/entity/player/Player;)Z", at = @At("HEAD"), cancellable = true, remap = false)
-    private void dmzlivingworld$ignoreAmbientFighter(Player player, CallbackInfoReturnable<Boolean> cir) {
+    private void livingworld$ignoreAmbientFighter(Player player, CallbackInfoReturnable<Boolean> cir) {
         if ((Object)this instanceof AmbientFighterEntity) cir.setReturnValue(false);
     }
 }

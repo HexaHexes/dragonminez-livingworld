@@ -114,8 +114,8 @@ public final class FighterIsolatedHeldItemLayer extends GeoRenderLayer<AmbientFi
         if (!(customRenderer instanceof GeoItemRenderer<?>)) return false;
         if (!(customRenderer instanceof GeoItemRendererAccessor accessor)) return false;
 
-        GeoModel<?> original = accessor.dmzlivingworld$getModel();
-        accessor.dmzlivingworld$setModel(isolated);
+        GeoModel<?> original = accessor.livingworld$getModel();
+        accessor.livingworld$setModel(isolated);
         try {
             // Intentionally keep the vanilla/Forge ItemRenderer call. It owns the display-context
             // transform pipeline and then invokes DMZ's same concrete custom renderer, including
@@ -131,7 +131,7 @@ public final class FighterIsolatedHeldItemLayer extends GeoRenderLayer<AmbientFi
                     fighter.getId());
             return true;
         } finally {
-            accessor.dmzlivingworld$setModel(original);
+            accessor.livingworld$setModel(original);
         }
     }
 

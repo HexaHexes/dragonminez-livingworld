@@ -12,19 +12,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = GravityLogic.class, remap = false)
 public abstract class MeditationGravityLogicMixin {
     @Inject(method = "getMachineGravity", at = @At("RETURN"), cancellable = true, require = 0)
-    private static void dmzlivingworld$preserveMachineGravity(Player player,
+    private static void livingworld$preserveMachineGravity(Player player,
                                                                CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(DBZMeditation.preserveMountedGravity(player, "machine", cir.getReturnValueD()));
     }
 
     @Inject(method = "getGravityMultiplier", at = @At("RETURN"), cancellable = true, require = 0)
-    private static void dmzlivingworld$preserveGravity(Player player,
+    private static void livingworld$preserveGravity(Player player,
                                                         CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(DBZMeditation.preserveMountedGravity(player, "general", cir.getReturnValueD()));
     }
 
     @Inject(method = "getTrainingGravityMultiplier", at = @At("RETURN"), cancellable = true, require = 0)
-    private static void dmzlivingworld$preserveTrainingGravity(Player player,
+    private static void livingworld$preserveTrainingGravity(Player player,
                                                                 CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(DBZMeditation.preserveMountedGravity(player, "training", cir.getReturnValueD()));
     }

@@ -201,15 +201,15 @@ public final class WorldIncidentManager {
     private static int status(ServerPlayer player) {
         WorldIncidentData data = WorldIncidentData.get(player.serverLevel());
         long now = player.getServer().overworld().getGameTime();
-        Component state = active == null ? Component.translatable("dmzlivingworld.message.incident.idle")
-                : Component.translatable("dmzlivingworld.message.incident.active", active.type, active.firstName, active.secondName);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.incident.status", state,
+        Component state = active == null ? Component.translatable("livingworld.message.incident.idle")
+                : Component.translatable("livingworld.message.incident.active", active.type, active.firstName, active.secondName);
+        player.displayClientMessage(Component.translatable("livingworld.message.incident.status", state,
                 Math.max(1L, Math.max(0L, data.nextIncidentAt() - now) / 24_000L)), false);
         return Command.SINGLE_SUCCESS;
     }
 
     private static int history(ServerPlayer player) {
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.incident.history").withStyle(ChatFormatting.GOLD), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.incident.history").withStyle(ChatFormatting.GOLD), false);
         for (String line : WorldIncidentData.get(player.serverLevel()).recent(8))
             player.displayClientMessage(Component.literal("• ").append(LWLang.speechEmbedded(line)).withStyle(ChatFormatting.GRAY), false);
         return Command.SINGLE_SUCCESS;

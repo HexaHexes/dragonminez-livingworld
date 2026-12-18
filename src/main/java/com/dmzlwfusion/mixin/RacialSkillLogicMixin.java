@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(NamekAssimilation.class)
 public abstract class RacialSkillLogicMixin {
     @Inject(method = "onActivate", at = @At("HEAD"), cancellable = true, remap = false)
-    private void dmzlivingworld$namekFighter(RacialContext context, CallbackInfoReturnable<Boolean> cir) {
+    private void livingworld$namekFighter(RacialContext context, CallbackInfoReturnable<Boolean> cir) {
         if (NamekAssimilationCompat.tryDmz(context.player())) cir.setReturnValue(true);
     }
 }

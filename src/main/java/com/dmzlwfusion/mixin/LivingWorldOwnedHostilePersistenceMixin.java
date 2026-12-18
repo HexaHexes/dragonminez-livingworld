@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = Monster.class, remap = false)
 public abstract class LivingWorldOwnedHostilePersistenceMixin {
     @Inject(method = {"shouldDespawnInPeaceful()Z", "m_8028_()Z"}, at = @At("HEAD"), cancellable = true, remap = false)
-    private void dmzlivingworld$keepOwnedHostilesInPeaceful(CallbackInfoReturnable<Boolean> cir) {
+    private void livingworld$keepOwnedHostilesInPeaceful(CallbackInfoReturnable<Boolean> cir) {
         Monster self = (Monster)(Object)this;
         if (self.level().isClientSide) return;
         var data = self.getPersistentData();

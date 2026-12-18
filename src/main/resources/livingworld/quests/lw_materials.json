@@ -1,7 +1,7 @@
 {
-  "id": "lw_war_stockpile",
-  "title": "quest.dmzlivingworld.lw_war_stockpile.name",
-  "description": "quest.dmzlivingworld.lw_war_stockpile.desc",
+  "id": "lw_materials",
+  "title": "quest.livingworld.lw_materials.name",
+  "description": "quest.livingworld.lw_materials.desc",
   "type": "SIDEQUEST",
   "category": "livingworld",
   "parallel_objectives": false,

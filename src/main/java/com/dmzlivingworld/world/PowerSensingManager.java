@@ -51,7 +51,7 @@ public final class PowerSensingManager {
 
     public static Component senseNow(ServerPlayer player) {
         Sensed sensed = findBest(player);
-        if (sensed == null) return Component.translatable("dmzlivingworld.message.power_sense.none");
+        if (sensed == null) return Component.translatable("livingworld.message.power_sense.none");
         return describe(player, sensed);
     }
 
@@ -62,7 +62,7 @@ public final class PowerSensingManager {
         UUID previous = LAST_SIGNAL.get(player.getUUID());
         if (!forced && previous != null && previous.equals(sensed.fighter.getUUID()) && player.tickCount % 360 != 0) return;
         LAST_SIGNAL.put(player.getUUID(), sensed.fighter.getUUID());
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.power_sense.prefix").withStyle(ChatFormatting.AQUA)
+        player.displayClientMessage(Component.translatable("livingworld.message.power_sense.prefix").withStyle(ChatFormatting.AQUA)
                 .append(describe(player, sensed).copy().withStyle(ChatFormatting.WHITE)), true);
     }
 
@@ -99,11 +99,11 @@ public final class PowerSensingManager {
         AmbientFighterEntity fighter = sensed.fighter;
         int distance = Mth.floor(Math.sqrt(fighter.distanceToSqr(player)));
         if (WorldMenaceManager.isHerobrine(fighter))
-            return Component.translatable("dmzlivingworld.message.power_sense.reading.unreadable", compass(player, fighter.getX(), fighter.getZ()), distance);
+            return Component.translatable("livingworld.message.power_sense.reading.unreadable", compass(player, fighter.getX(), fighter.getZ()), distance);
         String magnitude = fighter.isRememberedFor(player) ? "familiar"
                 : sensed.ratio >= 2.65D ? "overwhelming" : sensed.ratio >= 1.80D ? "massive"
                 : sensed.fighting ? "clashing" : "strong";
-        return Component.translatable("dmzlivingworld.message.power_sense.reading." + magnitude,
+        return Component.translatable("livingworld.message.power_sense.reading." + magnitude,
                 compass(player, fighter.getX(), fighter.getZ()), distance);
     }
 
@@ -114,7 +114,7 @@ public final class PowerSensingManager {
         if (yaw < 0.0D) yaw += 360.0D;
         String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
         String value = names[Math.floorMod((int)Math.round(yaw / 45.0D), 8)];
-        return Component.translatable("dmzlivingworld.direction." + value.toLowerCase(java.util.Locale.ROOT));
+        return Component.translatable("livingworld.direction." + value.toLowerCase(java.util.Locale.ROOT));
     }
 
     private record Sensed(AmbientFighterEntity fighter, double ratio, boolean fighting, double score) {}

@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ClearWantedWish extends Wish {
     public ClearWantedWish() {
         super(LWLang.speechKey("wish.clear_wanted", "Clear my Wanted Level"),
-                "Clear your Living World Wanted record completely.", "dmzlivingworld_clear_wanted");
+                "Clear your Living World Wanted record completely.", "livingworld_clear_wanted");
     }
 
     @Override

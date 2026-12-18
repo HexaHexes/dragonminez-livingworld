@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = KiLaserEntity.class, remap = false)
 public abstract class KiLaserExplosionMixin {
     @Inject(method = "explodeAndDie", at = @At("HEAD"))
-    private void dmzlivingworld$beginSelectiveExplosion(Vec3 hit, CallbackInfo ci) {
+    private void livingworld$beginSelectiveExplosion(Vec3 hit, CallbackInfo ci) {
         KiSafetyManager.beginLaserExplosion((AbstractKiProjectile)(Object)this);
     }
 
     @Inject(method = "explodeAndDie", at = @At("RETURN"))
-    private void dmzlivingworld$endSelectiveExplosion(Vec3 hit, CallbackInfo ci) {
+    private void livingworld$endSelectiveExplosion(Vec3 hit, CallbackInfo ci) {
         KiSafetyManager.endLaserExplosion((AbstractKiProjectile)(Object)this);
     }
 }

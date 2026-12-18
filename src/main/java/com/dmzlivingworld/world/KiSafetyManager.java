@@ -32,8 +32,8 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class KiSafetyManager {
-    private static final String TAG_LW_OWNED = "dmzlivingworld_owned_ki";
-    private static final String TAG_NATIVE_BLOCK_DESTRUCTION = "dmzlivingworld_native_block_destruction";
+    private static final String TAG_LW_OWNED = "livingworld_owned_ki";
+    private static final String TAG_NATIVE_BLOCK_DESTRUCTION = "livingworld_native_block_destruction";
     private static int lastMode = -1;
     private static final ThreadLocal<AbstractKiProjectile> ACTIVE_LW_EXPLOSION = new ThreadLocal<>();
     private static final Set<UUID> SEEN_PROJECTILES = new HashSet<>();

@@ -1,6 +1,6 @@
 {
   "values": [
-    "dmzlivingworld:tick",
+    "livingworld:tick",
     "dbzmeditation:tp_bridge_tick"
   ]
 }

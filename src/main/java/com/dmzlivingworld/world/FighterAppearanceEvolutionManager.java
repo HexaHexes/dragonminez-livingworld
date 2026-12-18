@@ -103,10 +103,10 @@ public final class FighterAppearanceEvolutionManager {
                     com.dmzlivingworld.entity.FighterRank.TRAINED, true);
         }
         if (fighter != null && change(fighter, true)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.appearance_changed", fighter.getFighterName()), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.debug.appearance_changed", fighter.getFighterName()), false);
             return 1;
         }
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.no_appearance_change"), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.debug.no_appearance_change"), false);
         return 0;
     }
 }

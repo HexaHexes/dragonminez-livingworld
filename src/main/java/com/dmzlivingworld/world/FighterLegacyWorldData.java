@@ -17,7 +17,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * does not strand any registry objects in the save.
  */
 public final class FighterLegacyWorldData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_fighter_legacy_v1";
+    private static final String DATA_NAME = "livingworld_fighter_legacy_v1";
     private static final int MAX_FALLEN = 64;
     private static final int MAX_DEAD_RECORD_IDS = 2048;
 

@@ -69,7 +69,7 @@ class LWQuestResourcesTest {
     }
 
     private static JsonObject loadQuest(final String key) throws IOException {
-        final String resource = "/dmzlivingworld/quests/" + key + ".json";
+        final String resource = "/livingworld/quests/" + key + ".json";
         try (InputStream in = LWQuestBridge.class.getResourceAsStream(resource)) {
             assertNotNull(in, "bundled quest resource missing: " + resource);
             final Reader reader = new java.io.InputStreamReader(in, StandardCharsets.UTF_8);
@@ -79,7 +79,7 @@ class LWQuestResourcesTest {
 
     private static JsonObject loadLang() throws IOException {
         final Path lang = locateRepoRoot().resolve(Path.of("src", "main", "resources",
-                "assets", "dmzlivingworld", "lang", "en_us.json"));
+                "assets", "livingworld", "lang", "en_us.json"));
         assertTrue(Files.isRegularFile(lang), "lang file not found at " + lang.toAbsolutePath());
         try (Reader reader = Files.newBufferedReader(lang, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();

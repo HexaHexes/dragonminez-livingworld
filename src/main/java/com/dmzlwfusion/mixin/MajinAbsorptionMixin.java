@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MajinAbsorption.class)
 public abstract class MajinAbsorptionMixin {
     @Inject(method = "onActivate", at = @At("HEAD"), remap = false)
-    private void dmzlivingworld$beginFriendlyFistBypass(RacialContext context,
+    private void livingworld$beginFriendlyFistBypass(RacialContext context,
                                                         CallbackInfoReturnable<Boolean> cir) {
         MajinAbsorptionFriendlyFistBypass.begin(context.player());
     }
 
     @Inject(method = "onActivate", at = @At("RETURN"), remap = false)
-    private void dmzlivingworld$endFriendlyFistBypass(RacialContext context,
+    private void livingworld$endFriendlyFistBypass(RacialContext context,
                                                       CallbackInfoReturnable<Boolean> cir) {
         MajinAbsorptionFriendlyFistBypass.end(context.player());
     }

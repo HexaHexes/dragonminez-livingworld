@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SparkingCompanionTickMixin {
 
     @Inject(method = "recruit", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$recruit(ServerPlayer owner, String key, Entity source,
+    private static void livingworld$recruit(ServerPlayer owner, String key, Entity source,
             boolean own, CallbackInfo ci) {
         if (!LivingWorldConfig.sparkingCompanionsEnabled()) {
             owner.displayClientMessage(Component.literal(
@@ -42,7 +42,7 @@ public abstract class SparkingCompanionTickMixin {
 
     /** The system has no companions left to tick; leave the census (#3). */
     @Inject(method = "onServerTick", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$onServerTick(TickEvent.ServerTickEvent event,
+    private static void livingworld$onServerTick(TickEvent.ServerTickEvent event,
             CallbackInfo ci) {
         if (!LivingWorldConfig.sparkingCompanionsEnabled()) {
             ci.cancel();

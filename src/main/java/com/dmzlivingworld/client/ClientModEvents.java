@@ -16,17 +16,17 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModEvents {
     public static final KeyMapping OPEN_LIVING_WORLD = new KeyMapping(
-            "key.dmzlivingworld.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L,
-            "key.categories.dmzlivingworld");
+            "key.livingworld.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L,
+            "key.categories.livingworld");
     public static final KeyMapping TRACK_LAST_WORLD_EVENT = new KeyMapping(
-            "key.dmzlivingworld.track_last_event", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K,
-            "key.categories.dmzlivingworld");
+            "key.livingworld.track_last_event", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K,
+            "key.categories.livingworld");
     public static final KeyMapping FIGHTER_INTERACT = new KeyMapping(
-            "key.dmzlivingworld.fighter_interact", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT,
-            "key.categories.dmzlivingworld");
+            "key.livingworld.fighter_interact", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT,
+            "key.categories.livingworld");
     public static final KeyMapping TOGGLE_FACTION_QUEST = new KeyMapping(
-            "key.dmzlivingworld.toggle_faction_quest", KeyConflictContext.IN_GAME, KeyModifier.ALT,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, "key.categories.dmzlivingworld");
+            "key.livingworld.toggle_faction_quest", KeyConflictContext.IN_GAME, KeyModifier.ALT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, "key.categories.livingworld");
 
     private ClientModEvents() {}
 

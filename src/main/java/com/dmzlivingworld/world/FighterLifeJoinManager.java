@@ -435,7 +435,7 @@ public final class FighterLifeJoinManager {
     }
 
     private static void message(ServerPlayer player, String text, ChatFormatting color) {
-        if (player != null) player.displayClientMessage(Component.translatable("dmzlivingworld.message.prefix").withStyle(ChatFormatting.GOLD)
+        if (player != null) player.displayClientMessage(Component.translatable("livingworld.message.prefix").withStyle(ChatFormatting.GOLD)
                 .append(LWLang.speech(text).copy().withStyle(color)), false);
     }
     private static void messageKey(ServerPlayer player, String key, ChatFormatting color, Object... args) {
@@ -446,7 +446,7 @@ public final class FighterLifeJoinManager {
             localizedArgs[i] = argument instanceof String text && LWLang.isSpeechKey(text)
                     ? LWLang.speech(text) : argument;
         }
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.go_along." + key, localizedArgs)
+        player.displayClientMessage(Component.translatable("livingworld.message.go_along." + key, localizedArgs)
                 .withStyle(color), false);
     }
 

@@ -6,11 +6,10 @@ and pulled in verbatim — **never hand-edit it.** Everything in this file is th
 repo's own and is edited freely; keep it aligned with the org rules rather than
 restating them.
 
-**Repo:** `HexaHexes/dragonminez-livingworld` — **Mod ID:** `dmzlivingworld` (rename to
-`livingworld` tracked with the identity work) — **Branch:** `main` (Stonecutter tree;
+**Repo:** `HexaHexes/dragonminez-livingworld` - **Mod ID:** `livingworld` - **Branch:** `main` (Stonecutter tree;
 one node today)
 **Platform:** Minecraft 1.20.1 / Forge 47.4.10 on ModDevGradle LegacyForge (Gradle 9,
-JDK 21 toolchain, release 17) — **Jar:** `versions/1.20.1-forge/build/libs/dmzlivingworld-forge-1.20.1-<version>.jar`
+JDK 21 toolchain, release 17) - **Jar:** `versions/1.20.1-forge/build/libs/livingworld-forge-1.20.1-<version>.jar`
 
 One-paragraph description: Living World absorption for the Dragon Ball pack — persistent
 fighters with memories, relationships, factions and daily lives, world events and
@@ -33,9 +32,9 @@ fork of lirou-coder/DragonMineZ-LivingWorld-RENEWED (permitted continuation from
   dependencies ship for Forge 1.20.1 only. Adding a target is a
   `versions/<node>/gradle.properties`, a `settings.gradle.kts` node line and (for a new
   loader) a `build.<loader>.gradle`.
-- The Sparking mixins ship as `dmzlivingworld.sparking.mixins.json` (Jar manifest
+- The Sparking mixins ship as `livingworld.sparking.mixins.json` (Jar manifest
   `MixinConfigs`, next to `dmzlwfusion.mixins.json`); the Mixin annotation processor
-  generates `dmzlivingworld.refmap.json` (both configs declare it). DMZ-targeting
+  generates `livingworld.refmap.json` (both configs declare it). DMZ-targeting
   mixins keep SRG names with `remap = false`; the gametest harness fails the build on
   any `InvalidMixinException` in the log, so a broken apply surfaces in CI.
 - `PunchMachineEntity.hurt` returns before any Forge damage hook - the lesson target

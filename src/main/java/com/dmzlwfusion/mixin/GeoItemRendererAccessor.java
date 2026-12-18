@@ -10,9 +10,9 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 @Mixin(value = GeoItemRenderer.class, remap = false)
 public interface GeoItemRendererAccessor {
     @Accessor("model")
-    GeoModel<?> dmzlivingworld$getModel();
+    GeoModel<?> livingworld$getModel();
 
     @Mutable
     @Accessor("model")
-    void dmzlivingworld$setModel(GeoModel<?> model);
+    void livingworld$setModel(GeoModel<?> model);
 }

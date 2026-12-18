@@ -16,7 +16,7 @@ public abstract class WishesScreenMixin {
             at = @At(value = "INVOKE", target = "Lcom/dragonminez/client/gui/WishesScreen;tr(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;", remap = false),
             remap = false
     )
-    private MutableComponent dmzlivingworld$translateWishName(WishesScreen screen, String key, Object[] arguments) {
+    private MutableComponent livingworld$translateWishName(WishesScreen screen, String key, Object[] arguments) {
         return LWLang.isSpeechKey(key) ? LWLang.speech(key).copy() : Component.translatable(key, arguments);
     }
 }
