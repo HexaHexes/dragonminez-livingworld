@@ -368,8 +368,7 @@ public final class LWLessonManager {
     private static String technique(DamageSource source, ServerPlayer player) {
         Entity direct = source.getDirectEntity();
         if (direct == null || direct == player) return "melee";
-        return direct.getType().unwrapKey()
-                .map(key -> key.identifier().toString()).orElse("melee");
+        return direct.getType().toString();
     }
 
     private static void end(ServerPlayer player, Run run, boolean goal, String failKey) {
