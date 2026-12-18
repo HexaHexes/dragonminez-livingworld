@@ -38,6 +38,9 @@ jobs:
         env:
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
+        # One-shot migration diagnostic (#49).
+        run: ./gradlew :1.20.1-forge:diagnoseSignedIForgeEntity --no-daemon
+
         run: ./gradlew build --no-daemon --stacktrace
 
       # With no test sources :test is NO-SOURCE and build still reports SUCCESS,
