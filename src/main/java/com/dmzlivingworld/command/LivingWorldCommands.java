@@ -12,6 +12,7 @@ import com.dmzlivingworld.network.FactionDossierPacket;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.network.WorldSettingsUpdatePacket;
 import com.dmzlivingworld.training.LWGodKiManager;
+import com.dmzlivingworld.training.LWDestroyerManager;
 import com.dmzlivingworld.training.LWLessonManager;
 import com.dmzlivingworld.world.AmbientFighterSpawner;
 import com.dmzlivingworld.world.AntagonistWorldData;
@@ -121,7 +122,11 @@ public final class LivingWorldCommands {
                         .then(Commands.literal("stop").executes(ctx ->
                                 stopLesson(ctx.getSource().getPlayerOrException())))
                         .then(Commands.literal("menu").executes(ctx ->
-                                openGodKiMenu(ctx.getSource().getPlayerOrException())))));
+                                openGodKiMenu(ctx.getSource().getPlayerOrException()))))
+                // Public destroyer entry (issue #16 T6): same public root.
+                .then(Commands.literal("destroyer")
+                        .then(Commands.literal("menu").executes(ctx ->
+                                openDestroyerMenu(ctx.getSource().getPlayerOrException())))));
         event.getDispatcher().register(
                 Commands.literal("lw")
                         .requires(source -> source.hasPermission(2))
@@ -553,6 +558,11 @@ public final class LivingWorldCommands {
         } else {
             LWLessonManager.stop(player);
         }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int openDestroyerMenu(ServerPlayer player) {
+        LWDestroyerManager.openMenu(player);
         return Command.SINGLE_SUCCESS;
     }
 
