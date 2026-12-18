@@ -127,7 +127,7 @@ public final class FighterWeightGravityManager {
                 fighter.speakKey("dialogue.weight." + (heavy ? "too_heavy." : "too_light.")
                         + fighter.getPersonality().name().toLowerCase(java.util.Locale.ROOT), 70);
                 for (var player : level.players()) if (player.distanceToSqr(fighter) <= 24.0D * 24.0D)
-                    player.displayClientMessage(Component.translatable("dmzlivingworld.message.weight.rejected",
+                    player.displayClientMessage(Component.translatable("livingworld.message.weight.rejected",
                             fighter.getFighterName(), idealWeight(fighter)), false);
             }
             return true;

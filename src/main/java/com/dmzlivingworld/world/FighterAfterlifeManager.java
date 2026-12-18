@@ -341,8 +341,8 @@ public final class FighterAfterlifeManager {
         data.setDirty();
         FighterWishIntegration.refresh(player.getServer());
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                selected.size() == 1 ? "dmzlivingworld.message.afterlife.revived.one"
-                        : "dmzlivingworld.message.afterlife.revived.many", selected.size()), false);
+                selected.size() == 1 ? "livingworld.message.afterlife.revived.one"
+                        : "livingworld.message.afterlife.revived.many", selected.size()), false);
     }
 
     private static void spawnRevived(ServerPlayer player, CompoundTag record) {
@@ -416,7 +416,7 @@ public final class FighterAfterlifeManager {
     public record DeadFighter(UUID id, String name, FighterAlignment alignment, boolean wanted) {}
 
         public static final class Data extends SavedData {
-        private static final String NAME = "dmzlivingworld_afterlife_v1";
+        private static final String NAME = "livingworld_afterlife_v1";
         private final Map<UUID, CompoundTag> dead = new LinkedHashMap<>();
         private final Map<UUID, CompoundTag> recovering = new LinkedHashMap<>();
         private final Set<UUID> assimilated = new HashSet<>();

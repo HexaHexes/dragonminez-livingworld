@@ -23,7 +23,7 @@ public abstract class SparkingReviveNetMixin {
     private static final int ROWS_MOST = 64;
 
     @Inject(method = "send", at = @At("HEAD"))
-    private static void dmzlivingworld$appendDead(ServerPlayer player,
+    private static void livingworld$appendDead(ServerPlayer player,
             com.yami.dmzsparking.living.ReviveOfferS2C packet, CallbackInfo ci) {
         if (packet.closed()) {
             return;

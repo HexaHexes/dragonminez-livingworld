@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = AbstractKiProjectile.class, remap = false)
 public abstract class KiProjectileProtectionMixin {
     @Inject(method = "canKiDestroyBlock", at = @At("HEAD"), cancellable = true)
-    private void dmzlivingworld$protectTrackedPlayerBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+    private void livingworld$protectTrackedPlayerBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         AbstractKiProjectile projectile = (AbstractKiProjectile)(Object)this;
         if (KiSafetyManager.shouldProtectBlock(projectile, pos)) cir.setReturnValue(false);
     }
 
     @Inject(method = "destroyKiBlock", at = @At("RETURN"))
-    private void dmzlivingworld$forgetDirectDestroyedBlock(BlockPos pos, boolean drop,
+    private void livingworld$forgetDirectDestroyedBlock(BlockPos pos, boolean drop,
                                                             CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ()) {
             KiSafetyManager.onDirectKiBlockDestroyed((AbstractKiProjectile)(Object)this, pos);
@@ -26,7 +26,7 @@ public abstract class KiProjectileProtectionMixin {
     }
 
     @Inject(method = "setKiBlockToAir", at = @At("RETURN"))
-    private void dmzlivingworld$forgetDirectAirBlock(BlockPos pos, int flags,
+    private void livingworld$forgetDirectAirBlock(BlockPos pos, int flags,
                                                       CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ()) {
             KiSafetyManager.onDirectKiBlockDestroyed((AbstractKiProjectile)(Object)this, pos);

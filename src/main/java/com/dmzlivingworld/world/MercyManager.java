@@ -156,7 +156,7 @@ public final class MercyManager {
         ReactiveWorldManager.rememberEvent(fighter, "SHOWN_MERCY", player.getGameProfile().getName(),
                 "was spared with Friendly Fist after yielding");
         FactionRequestManager.onMercyDowned(player, fighter);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.mercy.spared", fighter.getFighterName())
+        player.displayClientMessage(Component.translatable("livingworld.message.mercy.spared", fighter.getFighterName())
                 .withStyle(ChatFormatting.GREEN), false);
     }
 
@@ -203,7 +203,7 @@ public final class MercyManager {
             spoke = true;
         }
 
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.mercy.broken", faction.name())
+        player.displayClientMessage(Component.translatable("livingworld.message.mercy.broken", faction.name())
                 .withStyle(ChatFormatting.RED), false);
     }
 

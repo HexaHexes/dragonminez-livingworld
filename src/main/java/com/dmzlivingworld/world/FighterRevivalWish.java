@@ -22,7 +22,7 @@ public final class FighterRevivalWish extends Wish {
 
     public FighterRevivalWish(String name, String description, UUID recordId, String mode,
             String list) {
-        super(name, description, "dmzlivingworld_revive_fighter");
+        super(name, description, "livingworld_revive_fighter");
         this.recordId = recordId == null ? "" : recordId.toString();
         this.mode = mode == null ? "ONE" : mode;
         this.list = list == null ? "shenron" : list;

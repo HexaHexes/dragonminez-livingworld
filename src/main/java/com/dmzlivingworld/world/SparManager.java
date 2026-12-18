@@ -119,7 +119,7 @@ public final class SparManager {
         messageKey(player, "started", ChatFormatting.GREEN, fighter.getFighterName());
         SanctionedMatchGuard.noteSparStart(player, fighter);
         if (SanctionedMatchGuard.isTraceEnabled(player)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.trace_recording")
+            player.displayClientMessage(Component.translatable("livingworld.message.spar.trace_recording")
                     .withStyle(ChatFormatting.AQUA), false);
         }
         return true;
@@ -129,22 +129,22 @@ public final class SparManager {
     public static boolean requestX7(ServerPlayer player, AmbientFighterEntity fighter) {
         if (player == null || fighter == null || !RedRibbonExperimentManager.isExperiment(fighter)) return false;
         if (player.isCreative() || player.isSpectator() || !player.isAlive()) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_bad_state"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.spar.x7_bad_state"), false);
             return false;
         }
         if (player.distanceToSqr(fighter) > 12.0D * 12.0D) return false;
         if (!fighter.isAlive() || fighter.isDefeated() || fighter.isCaptive() || fighter.isSanctionedMatchParticipant()) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_unavailable"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.spar.x7_unavailable"), false);
             return false;
         }
         if (isPlayerInSpar(player) || LWLessonManager.isLessonActive(player)
                 || LWGodKiManager.isActive(player)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_already_active"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.spar.x7_already_active"), false);
             return false;
         }
         for (X7SparSession session : X7_SPARS.values()) {
             if (session.fighterId().equals(fighter.getUUID())) {
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_other_opponent"), false);
+                player.displayClientMessage(Component.translatable("livingworld.message.spar.x7_other_opponent"), false);
                 return false;
             }
         }
@@ -157,7 +157,7 @@ public final class SparManager {
         X7_SPARS.put(player.getUUID(), new X7SparSession(fighter.getUUID(), now));
         SanctionedMatchGuard.noteSparStart(player, fighter);
         fighter.speakKey("dialogue.spar.x7_start", "Very well. Show me what you can do.", 80);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.x7_started"), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.spar.x7_started"), false);
         return true;
     }
 
@@ -401,7 +401,7 @@ public final class SparManager {
             if (player != null) SanctionedMatchGuard.beginPostSparPeace(fighter, player);
         }
         if (player != null && text != null && !text.isBlank())
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.prefix").withStyle(ChatFormatting.GOLD)
+            player.displayClientMessage(Component.translatable("livingworld.message.prefix").withStyle(ChatFormatting.GOLD)
                     .append(LWLang.speech(text)), false);
         if (player != null && decisive) DMZSkillProgressionCompat.onFighterDefeated(player);
     }
@@ -541,7 +541,7 @@ public final class SparManager {
                 int reward = data.applyTpBoosts(TpSource.TRAINING, Math.max(0, baseReward));
                 data.getResources().addTrainingPoints(reward, false);
                 NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar.tp_reward", reward), false);
+                player.displayClientMessage(Component.translatable("livingworld.message.spar.tp_reward", reward), false);
             }
         });
 
@@ -620,7 +620,7 @@ public final class SparManager {
     }
 
     private static void message(ServerPlayer player, String text, ChatFormatting color) {
-        if (player != null) player.displayClientMessage(Component.translatable("dmzlivingworld.message.prefix").withStyle(ChatFormatting.GOLD)
+        if (player != null) player.displayClientMessage(Component.translatable("livingworld.message.prefix").withStyle(ChatFormatting.GOLD)
                 .append(LWLang.speech(text).copy().withStyle(color)), false);
     }
 
@@ -629,7 +629,7 @@ public final class SparManager {
     }
 
     private static void messageKey(ServerPlayer player, String key, ChatFormatting color, Object... args) {
-        if (player != null) player.displayClientMessage(Component.translatable("dmzlivingworld.message.spar." + key, args)
+        if (player != null) player.displayClientMessage(Component.translatable("livingworld.message.spar." + key, args)
                 .withStyle(color), false);
     }
 

@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Persistent singleton lifecycle for the Red Ribbon Prodigy/Experiment world menace. */
 public final class RedRibbonExperimentData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_rr_experiment_v1";
+    private static final String DATA_NAME = "livingworld_rr_experiment_v1";
     private boolean initialized;
     private boolean active;
     private UUID entityId;

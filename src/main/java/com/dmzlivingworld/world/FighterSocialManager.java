@@ -21,19 +21,19 @@ public final class FighterSocialManager {
     public static void talk(ServerPlayer player, AmbientFighterEntity fighter) {
         if (player == null || fighter == null || !fighter.isAlive()) return;
         if (FactionRequestMissionManager.isRequestActionLocked(fighter)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.busy_request", fighter.getFighterName()), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.busy_request", fighter.getFighterName()), false);
             return;
         }
         if (!LivingWorldConfig.socialTalk()) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.disabled"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.disabled"), false);
             return;
         }
         if (fighter.isDefeated() || fighter.isCaptive() || fighter.isMeditating() || fighter.isSanctionedMatchParticipant()) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.bad_moment"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.bad_moment"), false);
             return;
         }
         if (WorldMenaceManager.isWorldMenace(fighter)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.menace_refusal").withStyle(ChatFormatting.DARK_GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.menace_refusal").withStyle(ChatFormatting.DARK_GRAY), false);
             return;
         }
 
@@ -43,7 +43,7 @@ public final class FighterSocialManager {
                 && PlayerAlignmentBridge.alignment(player) <= 32 && relationship >= 45;
         if (fighter.getTarget() == player || (disposition == FighterRelationshipManager.Disposition.HOSTILE && !trustedDespiteAlignment) || relationship <= -35) {
             fighter.speak(hostileLine(fighter), 66);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.unwilling", fighter.getFighterName()).withStyle(ChatFormatting.RED), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.unwilling", fighter.getFighterName()).withStyle(ChatFormatting.RED), false);
             return;
         }
         // Cooldown is a hard availability gate, not another social attempt. Check it before
@@ -51,7 +51,7 @@ public final class FighterSocialManager {
         long talkCooldownRemaining = FighterMemoryManager.socialContactCooldownRemaining(player, fighter);
         if (talkCooldownRemaining > 0L) {
             long seconds = Math.max(1L, talkCooldownRemaining / 20L);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.cooldown", fighter.getFighterName(), seconds).withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.cooldown", fighter.getFighterName(), seconds).withStyle(ChatFormatting.GRAY), false);
             return;
         }
 
@@ -60,7 +60,7 @@ public final class FighterSocialManager {
             fighter.speak(refusal, 90);
             ReactiveWorldManager.rememberEvent(fighter, "DECLINED_TALK", player.getGameProfile().getName(),
                     "did not want to talk while " + ReactiveWorldManager.mood(fighter).label().toLowerCase(java.util.Locale.ROOT));
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.refused", fighter.getFighterName()).withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.refused", fighter.getFighterName()).withStyle(ChatFormatting.GRAY), false);
             return;
         }
 
@@ -80,7 +80,7 @@ public final class FighterSocialManager {
         // answer despite the rejection. Do not create any new speech/reaction while cooling down.
         if (result.coolingDown()) {
             long seconds = Math.max(1L, result.remainingTicks() / 20L);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.cooldown", fighter.getFighterName(), seconds).withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.cooldown", fighter.getFighterName(), seconds).withStyle(ChatFormatting.GRAY), false);
             return;
         }
 
@@ -91,17 +91,17 @@ public final class FighterSocialManager {
         int before = result.relationship() - result.gained();
         String previousStage = FighterRelationshipManager.relationshipStage(before);
         if (result.gained() > 0 && !stage.equals(previousStage)) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.new_stage", fighter.getFighterName(), relationshipLabel(stage)).withStyle(ChatFormatting.GREEN), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.new_stage", fighter.getFighterName(), relationshipLabel(stage)).withStyle(ChatFormatting.GREEN), false);
         } else if (result.gained() > 0) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.went_well", relationshipLabel(stage)).withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.went_well", relationshipLabel(stage)).withStyle(ChatFormatting.GRAY), false);
         } else {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.social.trust_requires_action", fighter.getFighterName()).withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.social.trust_requires_action", fighter.getFighterName()).withStyle(ChatFormatting.GRAY), false);
         }
     }
 
     private static Component relationshipLabel(String stage) {
         String slug = stage.toLowerCase(Locale.ROOT).replace(' ', '_');
-        return Component.translatableWithFallback("dmzlivingworld.label.relationship." + slug, stage);
+        return Component.translatableWithFallback("livingworld.label.relationship." + slug, stage);
     }
 
     /** Uses only state the fighter actually owns; no invented player history or random exposition. */

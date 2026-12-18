@@ -2942,7 +2942,7 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         if (isSanctionedMatchParticipant() || getTarget() != null) {
             if (getTarget() != player && !level().isClientSide && player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.displayClientMessage(Component.translatable(
-                        "dmzlivingworld.message.interaction.fighting").withStyle(ChatFormatting.RED), false);
+                        "livingworld.message.interaction.fighting").withStyle(ChatFormatting.RED), false);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -3023,7 +3023,7 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         // Sneak + supported equipment is an intentional gift.
         if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
                 && FighterArsenalManager.tryGift(serverPlayer, this, held, false)) {
-            serverPlayer.displayClientMessage(Component.translatable("dmzlivingworld.message.interaction.equipment_accepted",
+            serverPlayer.displayClientMessage(Component.translatable("livingworld.message.interaction.equipment_accepted",
                     getFighterName(), FighterArsenalManager.summary(this)).withStyle(ChatFormatting.GRAY), false);
             return InteractionResult.CONSUME;
         }

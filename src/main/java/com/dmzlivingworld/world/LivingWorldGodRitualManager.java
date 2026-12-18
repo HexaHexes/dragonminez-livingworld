@@ -76,14 +76,14 @@ public final class LivingWorldGodRitualManager {
             if (candidates.isEmpty()) return false;
             PENDING.put(player.getUUID(), new Pending(player.getUUID(), helpers.stream().map(AmbientFighterEntity::getUUID).toList(), new ArrayList<>(), player.level().getGameTime() + 600L));
             for (ServerPlayer candidate : candidates) {
-                candidate.sendSystemMessage(Component.translatable("dmzlivingworld.message.god_ritual.request",
+                candidate.sendSystemMessage(Component.translatable("livingworld.message.god_ritual.request",
                                 player.getGameProfile().getName())
                         .append(Component.literal(" "))
-                        .append(Component.translatable("dmzlivingworld.message.god_ritual.yes").withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GREEN)
+                        .append(Component.translatable("livingworld.message.god_ritual.yes").withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GREEN)
                                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
                                         "/livingworld godritual accept " + player.getUUID()))))
                         .append(Component.literal(" "))
-                        .append(Component.translatable("dmzlivingworld.message.god_ritual.no").withStyle(s -> s.withColor(net.minecraft.ChatFormatting.RED)
+                        .append(Component.translatable("livingworld.message.god_ritual.no").withStyle(s -> s.withColor(net.minecraft.ChatFormatting.RED)
                                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
                                         "/livingworld godritual decline " + player.getUUID())))));
             }
@@ -168,7 +168,7 @@ public final class LivingWorldGodRitualManager {
         PENDING.entrySet().removeIf(entry -> {
             if (entry.getValue().expires() > now) return false;
             ServerPlayer owner = event.getServer().getPlayerList().getPlayer(entry.getKey());
-            if (owner != null) owner.displayClientMessage(Component.translatable("dmzlivingworld.message.god_ritual.no_helpers"), false);
+            if (owner != null) owner.displayClientMessage(Component.translatable("livingworld.message.god_ritual.no_helpers"), false);
             return true;
         });
         if (ACTIVE.isEmpty()) return;

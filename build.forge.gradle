@@ -298,7 +298,7 @@ jar {
                 'Implementation-Vendor'   : modAuthors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
                 'Implementation-License'  : 'GPL-3.0-only',
-                'MixinConfigs'            : 'dmzlwfusion.mixins.json,dmzlivingworld.sparking.mixins.json'
+                'MixinConfigs'            : 'dmzlwfusion.mixins.json,livingworld.sparking.mixins.json'
         ])
     }
 }

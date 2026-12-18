@@ -1,7 +1,7 @@
 {
-  "id": "lw_provisions",
-  "title": "quest.dmzlivingworld.lw_provisions.name",
-  "description": "quest.dmzlivingworld.lw_provisions.desc",
+  "id": "lw_reparations",
+  "title": "quest.livingworld.lw_reparations.name",
+  "description": "quest.livingworld.lw_reparations.desc",
   "type": "SIDEQUEST",
   "category": "livingworld",
   "parallel_objectives": false,

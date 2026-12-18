@@ -201,11 +201,11 @@ public final class FighterPracticeSparManager {
         for (int i = 0; i < nearby.size(); i++) for (int j = i + 1; j < nearby.size(); j++) {
             AmbientFighterEntity a = nearby.get(i), b = nearby.get(j);
             if (sociallySafePair(a, b) && start(a, b, level.getServer().overworld().getGameTime())) {
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.practice_spar_started", a.getFighterName(), b.getFighterName()), false);
+                player.displayClientMessage(Component.translatable("livingworld.message.debug.practice_spar_started", a.getFighterName(), b.getFighterName()), false);
                 return 1;
             }
         }
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.debug.practice_spar_failed"), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.debug.practice_spar_failed"), false);
         return 0;
     }
 

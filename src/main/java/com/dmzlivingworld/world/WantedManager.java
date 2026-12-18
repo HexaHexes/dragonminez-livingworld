@@ -170,10 +170,10 @@ public final class WantedManager {
         root.putLong("LastCrime", player.getServer().overworld().getGameTime());
         player.getPersistentData().put(PLAYER_WANTED, root);
         if (severity > old && severity > 0) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.gained",
+            player.displayClientMessage(Component.translatable("livingworld.message.wanted.gained",
                     "★".repeat(severity), crime), false);
         } else if (severity == 0 && acts > 0) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.pressure", acts, PLAYER_WANTED_THRESHOLD), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.wanted.pressure", acts, PLAYER_WANTED_THRESHOLD), true);
         }
     }
 
@@ -298,11 +298,11 @@ public final class WantedManager {
         WantedWorldData.WantedProfile profile = data.bySlot(slot);
         if (profile == null || profile.eliminated) {
             clearTrack(player);
-            if (profile != null) player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.track_eliminated", profile.name), true);
+            if (profile != null) player.displayClientMessage(Component.translatable("livingworld.message.wanted.track_eliminated", profile.name), true);
             return;
         }
         if (!(player.level() instanceof ServerLevel current) || LivingWorldDimensions.realm(current) != profile.realm) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.track_realm",
+            player.displayClientMessage(Component.translatable("livingworld.message.wanted.track_realm",
                     profile.name, profile.realm.displayName(), "★".repeat(profile.severity)), true);
             return;
         }
@@ -310,7 +310,7 @@ public final class WantedManager {
         int z = profile.lastZ != 0 ? profile.lastZ : profile.anchorZ;
         int distance = (int)Math.round(Math.hypot(x - player.getX(), z - player.getZ()));
         String direction = FactionManager.direction(player.getX(), player.getZ(), x, z);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.track_position",
+        player.displayClientMessage(Component.translatable("livingworld.message.wanted.track_position",
                 profile.name, direction, distance, "★".repeat(profile.severity)), true);
     }
 
@@ -352,7 +352,7 @@ public final class WantedManager {
                 data.markEliminated(profile, wantedLevel.getServer().overworld().getGameTime());
                 if (attacker instanceof ServerPlayer player) {
                     if (trackedSlot(player) == profile.slot) clearTrack(player);
-                    player.displayClientMessage(Component.translatable("dmzlivingworld.message.wanted.eliminated",
+                    player.displayClientMessage(Component.translatable("livingworld.message.wanted.eliminated",
                             profile.name, profile.crime), false);
                     PlayerWorldManager.recordWantedElimination(player);
                     List<WorldFaction> factions = FactionManager.factionsForRealm(wantedLevel);

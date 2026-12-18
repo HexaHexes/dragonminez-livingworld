@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.dmzrevamp.racial.impl.NamekianRevampRacialSkill", remap = false)
 public abstract class NamekianRevampRacialSkillMixin {
     @Inject(method = "assimilate", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void dmzlivingworld$namekFighter(ServerPlayer player, StatsData data, CallbackInfo ci) {
+    private static void livingworld$namekFighter(ServerPlayer player, StatsData data, CallbackInfo ci) {
         if (NamekAssimilationCompat.tryRevamp(player, data)) ci.cancel();
     }
 }

@@ -16,7 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * round instead of losing it.
  */
 public final class LWTournamentData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_tournament";
+    private static final String DATA_NAME = "livingworld_tournament";
 
     public enum Phase { NONE, SIGNUP, RUNNING, DONE }
 

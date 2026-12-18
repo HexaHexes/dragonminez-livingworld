@@ -33,7 +33,7 @@ public abstract class SparkingCompanionRecruitMixin {
 
     /** Non-candidates already return false; the stand-down makes every fighter one. */
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$clicked(SaiyanResident resident, ServerPlayer player,
+    private static void livingworld$clicked(SaiyanResident resident, ServerPlayer player,
             CallbackInfoReturnable<Boolean> cir) {
         if (!LivingWorldConfig.sparkingCompanionsEnabled()) {
             cir.setReturnValue(false);
@@ -41,7 +41,7 @@ public abstract class SparkingCompanionRecruitMixin {
     }
 
     @Inject(method = "offerFighter", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$offerFighter(ServerPlayer player, String key, Entity source,
+    private static void livingworld$offerFighter(ServerPlayer player, String key, Entity source,
             boolean own, CallbackInfo ci) {
         if (!LivingWorldConfig.sparkingCompanionsEnabled()) {
             refuse(player);
@@ -50,7 +50,7 @@ public abstract class SparkingCompanionRecruitMixin {
     }
 
     @Inject(method = "accept", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$accept(ServerPlayer player, long token, CallbackInfo ci) {
+    private static void livingworld$accept(ServerPlayer player, long token, CallbackInfo ci) {
         if (!LivingWorldConfig.sparkingCompanionsEnabled()) {
             refuse(player);
             ci.cancel();

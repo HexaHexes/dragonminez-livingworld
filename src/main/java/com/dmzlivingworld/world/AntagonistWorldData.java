@@ -12,7 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Persistent registry for antagonist organizations and their actual recurring core members. */
 public final class AntagonistWorldData extends SavedData {
-    private static final String DATA_NAME = "dmzlivingworld_antagonists_v1";
+    private static final String DATA_NAME = "livingworld_antagonists_v1";
     private final CompoundTag factions = new CompoundTag();
 
     public static AntagonistWorldData get(ServerLevel anyLevel) {

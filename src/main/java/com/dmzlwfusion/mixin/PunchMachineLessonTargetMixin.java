@@ -27,7 +27,7 @@ public abstract class PunchMachineLessonTargetMixin {
             cancellable = true,
             remap = false
     )
-    private void dmzlivingworld$lessonTarget(DamageSource source, float amount,
+    private void livingworld$lessonTarget(DamageSource source, float amount,
                                              CallbackInfoReturnable<Boolean> cir) {
         if (LWLessonManager.hitTarget((Entity) (Object) this, source)) {
             cir.setReturnValue(false);

@@ -26,12 +26,12 @@ public final class FighterFullPowerManager {
         if (player == null || fighter == null || fighter.level().isClientSide || WorldMenaceManager.isWorldMenace(fighter)) return false;
         int relationship = fighter.isRememberedFor(player) ? fighter.getMemoryRelationship() : 0;
         if (relationship < 35) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.full_power.requires_friendship"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.full_power.requires_friendship"), false);
             return false;
         }
         if (fighter.isDefeated() || fighter.isCaptive() || fighter.isRecovering() || fighter.isSanctionedMatchParticipant()
                 || fighter.getTarget() != null || fighter.isKaiokenActive() || fighter.isAwakening() || fighter.isRacialFormActive()) {
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.full_power.unavailable", fighter.getFighterName()), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.full_power.unavailable", fighter.getFighterName()), false);
             return false;
         }
         boolean hasRacialForm = fighter.canUseRacialFormNow();
@@ -46,7 +46,7 @@ public final class FighterFullPowerManager {
                 case CAUTIOUS -> "cautious";
             };
             fighter.speakKey("dialogue.full_power.no_stronger_form." + responseKey, 90);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.full_power.no_stronger_form"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.full_power.no_stronger_form"), false);
             return false;
         }
 
@@ -70,12 +70,12 @@ public final class FighterFullPowerManager {
         fighter.getPersistentData().putBoolean(AmbientFighterEntity.TEMPORARY_AWAKENING, true);
         if (!fighter.beginAwakening()) {
             clearMarkers(fighter);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.full_power.no_stronger_form"), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.full_power.no_stronger_form"), false);
             return false;
         }
         fighter.setKiCharge(true);
         fighter.flareAura((int) DURATION);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.full_power.started", fighter.getFighterName()), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.full_power.started", fighter.getFighterName()), false);
         return true;
     }
 

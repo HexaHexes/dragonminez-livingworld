@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Every literal key passed to {@code LWLang.text/string} in the sources must
  * exist in {@code en_us.json} - a missing key renders as the raw
- * {@code dmzlivingworld.*} string in game. Dynamic (concatenated) keys are
+ * {@code livingworld.*} string in game. Dynamic (concatenated) keys are
  * out of scope; this guards the fixed ones.
  */
 class LangKeyCoverageTest {
@@ -47,7 +47,7 @@ class LangKeyCoverageTest {
                         continue;
                     }
                     found++;
-                    final String key = "dmzlivingworld." + literal;
+                    final String key = "livingworld." + literal;
                     if (!lang.has(key)) {
                         missing.add(file.getFileName() + ": " + key);
                     }
@@ -61,7 +61,7 @@ class LangKeyCoverageTest {
 
     private static JsonObject loadLang() throws IOException {
         final Path lang = locateRepoRoot().resolve(Path.of("src", "main", "resources",
-                "assets", "dmzlivingworld", "lang", "en_us.json"));
+                "assets", "livingworld", "lang", "en_us.json"));
         assertTrue(Files.isRegularFile(lang), "lang file not found at " + lang);
         try (Reader reader = Files.newBufferedReader(lang, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();

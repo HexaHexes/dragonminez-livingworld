@@ -41,7 +41,7 @@ public record FighterActionPacket(String action, UUID fighterId) {
                 if (fighter.isSanctionedMatchParticipant() || fighter.getTarget() != null) {
                     if (fighter.getTarget() != sender) {
                         sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                                "dmzlivingworld.message.interaction.fighting")
+                                "livingworld.message.interaction.fighting")
                                 .withStyle(net.minecraft.ChatFormatting.RED), false);
                     }
                     return;
@@ -49,14 +49,14 @@ public record FighterActionPacket(String action, UUID fighterId) {
                 if ("deliver".equals(msg.action)) {
                     if (!FactionRequestManager.deliverToReceiver(sender, fighter)) {
                         sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                                "dmzlivingworld.message.action.not_supply_receiver"), false);
+                                "livingworld.message.action.not_supply_receiver"), false);
                     }
                     return;
                 }
                 if ("clearmessages".equals(msg.action)) {
                     fighter.clearDialogueHistory();
                     sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                            "dmzlivingworld.message.action.messages_cleared", fighter.getFighterName()), false);
+                            "livingworld.message.action.messages_cleared", fighter.getFighterName()), false);
                     return;
                 }
                 // An accepted faction request owns this participant until it releases them. Delivery is
@@ -64,19 +64,19 @@ public record FighterActionPacket(String action, UUID fighterId) {
                 // requests are rejected server-side even if a stale/modified client tries to send one.
                 if (FactionRequestMissionManager.isRequestActionLocked(fighter)) {
                     sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                            "dmzlivingworld.message.action.busy_request", fighter.getFighterName()), false);
+                            "livingworld.message.action.busy_request", fighter.getFighterName()), false);
                     return;
                 }
                 // World Menaces expose no social/action surface. Keep the obsolete spar_x7 packet
                 // value rejected here too so an old client or manual packet cannot bypass the rule.
                 if (WorldMenaceManager.isWorldMenace(fighter)) {
-                    sender.displayClientMessage(net.minecraft.network.chat.Component.translatable("dmzlivingworld.message.action.world_menace"), false);
+                    sender.displayClientMessage(net.minecraft.network.chat.Component.translatable("livingworld.message.action.world_menace"), false);
                     return;
                 }
                 if ("godritual".equals(msg.action)) {
                     if (!LivingWorldGodRitualManager.start(sender, fighter)) {
                         sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                                "dmzlivingworld.message.god_ritual.unavailable"), false);
+                                "livingworld.message.god_ritual.unavailable"), false);
                     }
                     return;
                 }
@@ -86,7 +86,7 @@ public record FighterActionPacket(String action, UUID fighterId) {
                     if (refusal != null) {
                         fighter.speak(refusal, 90);
                         sender.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                                "dmzlivingworld.message.action.refused", fighter.getFighterName()), false);
+                                "livingworld.message.action.refused", fighter.getFighterName()), false);
                         return;
                     }
                 }

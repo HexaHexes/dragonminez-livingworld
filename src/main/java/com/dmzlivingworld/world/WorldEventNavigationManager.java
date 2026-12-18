@@ -37,22 +37,22 @@ public final class WorldEventNavigationManager {
                 .then(net.minecraft.commands.Commands.literal("last").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     if (TARGETS.remove(player.getUUID()) != null) {
-                        player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.stopped").withStyle(ChatFormatting.GRAY), false);
+                        player.displayClientMessage(Component.translatable("livingworld.message.navigation.stopped").withStyle(ChatFormatting.GRAY), false);
                         return 1;
                     }
                     Target latest = LATEST.get(player.getUUID());
                     if (latest == null) {
-                        player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.none").withStyle(ChatFormatting.GRAY), false);
+                        player.displayClientMessage(Component.translatable("livingworld.message.navigation.none").withStyle(ChatFormatting.GRAY), false);
                         return 0;
                     }
                     TARGETS.put(player.getUUID(), latest);
-                    player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.latest", LWLang.speechEmbedded(latest.label)).withStyle(ChatFormatting.GOLD), false);
+                    player.displayClientMessage(Component.translatable("livingworld.message.navigation.latest", LWLang.speechEmbedded(latest.label)).withStyle(ChatFormatting.GOLD), false);
                     return 1;
                 }))
                 .then(net.minecraft.commands.Commands.literal("clear").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     TARGETS.remove(player.getUUID());
-                    player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.cleared").withStyle(ChatFormatting.GRAY), false);
+                    player.displayClientMessage(Component.translatable("livingworld.message.navigation.cleared").withStyle(ChatFormatting.GRAY), false);
                     return 1;
                 })));
     }
@@ -67,12 +67,12 @@ public final class WorldEventNavigationManager {
         Target active = TARGETS.get(player.getUUID());
         if (active != null) {
             TARGETS.remove(player.getUUID());
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.stopped").withStyle(ChatFormatting.GRAY), false);
+            player.displayClientMessage(Component.translatable("livingworld.message.navigation.stopped").withStyle(ChatFormatting.GRAY), false);
             return;
         }
         TARGETS.put(player.getUUID(), new Target(player.level().dimension(), pos.immutable(), label == null || label.isBlank() ? LWLang.speechKey("message.navigation.world_event", "World Event") : label));
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.tracking",
-                label == null ? Component.translatable("dmzlivingworld.message.navigation.world_event") : LWLang.speechEmbedded(label)).withStyle(ChatFormatting.GOLD), false);
+        player.displayClientMessage(Component.translatable("livingworld.message.navigation.tracking",
+                label == null ? Component.translatable("livingworld.message.navigation.world_event") : LWLang.speechEmbedded(label)).withStyle(ChatFormatting.GOLD), false);
     }
 
     @SubscribeEvent
@@ -82,18 +82,18 @@ public final class WorldEventNavigationManager {
             Target target = TARGETS.get(player.getUUID());
             if (target == null) continue;
             if (!player.level().dimension().equals(target.dimension)) {
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.other_dimension", LWLang.speechEmbedded(target.label)).withStyle(ChatFormatting.GRAY), true);
+                player.displayClientMessage(Component.translatable("livingworld.message.navigation.other_dimension", LWLang.speechEmbedded(target.label)).withStyle(ChatFormatting.GRAY), true);
                 continue;
             }
             double dx = target.pos.getX() + 0.5D - player.getX(), dz = target.pos.getZ() + 0.5D - player.getZ();
             double distance = Math.sqrt(dx*dx + dz*dz);
             if (distance <= 12.0D) {
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.reached", LWLang.speechEmbedded(target.label)).withStyle(ChatFormatting.GREEN), true);
+                player.displayClientMessage(Component.translatable("livingworld.message.navigation.reached", LWLang.speechEmbedded(target.label)).withStyle(ChatFormatting.GREEN), true);
                 TARGETS.remove(player.getUUID());
                 continue;
             }
             Component dir = direction(dx, dz);
-            player.displayClientMessage(Component.translatable("dmzlivingworld.message.navigation.distance", LWLang.speechEmbedded(target.label), Math.round(distance), dir).withStyle(ChatFormatting.GOLD), true);
+            player.displayClientMessage(Component.translatable("livingworld.message.navigation.distance", LWLang.speechEmbedded(target.label), Math.round(distance), dir).withStyle(ChatFormatting.GOLD), true);
         }
     }
 
@@ -102,7 +102,7 @@ public final class WorldEventNavigationManager {
         if (angle < 0) angle += 360.0D;
         String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
         String value = names[(int)Math.floor((angle + 22.5D) / 45.0D) & 7];
-        return Component.translatable("dmzlivingworld.direction." + value.toLowerCase(java.util.Locale.ROOT));
+        return Component.translatable("livingworld.direction." + value.toLowerCase(java.util.Locale.ROOT));
     }
 
     public static void clearRuntime() { TARGETS.clear(); LATEST.clear(); }

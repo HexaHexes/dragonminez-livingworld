@@ -57,7 +57,7 @@ public final class BondInterventionManager {
         noteIntervention(helper, null, player.getGameProfile().getName());
         if (helper.isRememberedFor(player)) FighterMemoryManager.strengthenRelationship(player, helper, 1, FighterRelationshipManager.BondEvent.PROTECTION, "Intervened to protect you");
         helper.speakKey("dialogue.intervention.back_off", 44);
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.intervention.protected", helper.getFighterName())
+        player.displayClientMessage(Component.translatable("livingworld.message.intervention.protected", helper.getFighterName())
                 .withStyle(ChatFormatting.GREEN), false);
     }
 

@@ -48,7 +48,7 @@ import org.slf4j.Logger;
 public final class DBZMeditation {
     public static final String MODID = "dbzmeditation";
     /** Forge owner mod id; assets/legacy NBT retain the historic dbzmeditation namespace. */
-    public static final String OWNER_MODID = "dmzlivingworld";
+    public static final String OWNER_MODID = "livingworld";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final String SEAT_NAME = "DBZMeditationSeat";
 
@@ -187,10 +187,10 @@ public final class DBZMeditation {
         // handlers on parallel construction threads. Atomic idempotence is sufficient.
         if (!INITIALIZED.compareAndSet(false, true)) return;
         ModLoadingContext.get().registerConfig(
-            ModConfig.Type.SERVER, MeditationConfig.SERVER_SPEC, "dmzlivingworld-meditation-server.toml"
+            ModConfig.Type.SERVER, MeditationConfig.SERVER_SPEC, "livingworld-meditation-server.toml"
         );
         ModLoadingContext.get().registerConfig(
-            ModConfig.Type.CLIENT, MeditationConfig.CLIENT_SPEC, "dmzlivingworld-meditation-client.toml"
+            ModConfig.Type.CLIENT, MeditationConfig.CLIENT_SPEC, "livingworld-meditation-client.toml"
         );
         PARTICLE_TYPES.register(modEventBus);
         // Event handlers do not depend on registry completion. Register them once

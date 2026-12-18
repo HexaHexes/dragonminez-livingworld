@@ -27,7 +27,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 @Mod(LivingWorldMod.MOD_ID)
 public final class LivingWorldMod {
 
-    public static final String MOD_ID = "dmzlivingworld";
+    public static final String MOD_ID = "livingworld";
 
     public LivingWorldMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();

@@ -525,11 +525,11 @@ public final class LivingWorldCommands {
     private static int acceptGodRitual(ServerPlayer player, String ownerText) {
         try {
             if (LivingWorldGodRitualManager.accept(player, UUID.fromString(ownerText))) {
-                player.displayClientMessage(Component.translatable("dmzlivingworld.message.god_ritual.accepted"), true);
+                player.displayClientMessage(Component.translatable("livingworld.message.god_ritual.accepted"), true);
                 return 1;
             }
         } catch (IllegalArgumentException ignored) { }
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.god_ritual.invalid"), true);
+        player.displayClientMessage(Component.translatable("livingworld.message.god_ritual.invalid"), true);
         return 0;
     }
 
@@ -2260,7 +2260,7 @@ public final class LivingWorldCommands {
             for (WantedWorldData.WantedProfile p : data.profiles()) {
                 if (p.realm != realm) continue;
                 any = true;
-                java.util.UUID cardId = java.util.UUID.nameUUIDFromBytes(("dmzlivingworld:wanted:" + p.id)
+                java.util.UUID cardId = java.util.UUID.nameUUIDFromBytes(("livingworld:wanted:" + p.id)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 String status = p.eliminated ? dossierText("wanted.status.eliminated", "ELIMINATED")
                         : p.spawned ? dossierText("wanted.status.last_known", "last known in world")
@@ -2408,7 +2408,7 @@ public final class LivingWorldCommands {
     }
 
     private static int sense(ServerPlayer player) {
-        player.displayClientMessage(Component.translatable("dmzlivingworld.message.power_sense.command_prefix")
+        player.displayClientMessage(Component.translatable("livingworld.message.power_sense.command_prefix")
                 .append(PowerSensingManager.senseNow(player)).withStyle(ChatFormatting.AQUA), false);
         return Command.SINGLE_SUCCESS;
     }

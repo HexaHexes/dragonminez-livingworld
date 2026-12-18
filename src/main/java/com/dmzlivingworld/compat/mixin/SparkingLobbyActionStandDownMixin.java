@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SparkingLobbyActionStandDownMixin {
 
     @Inject(method = "handle", at = @At("HEAD"), cancellable = true)
-    private void dmzlivingworld$handle(Supplier<NetworkEvent.Context> context, CallbackInfo ci) {
+    private void livingworld$handle(Supplier<NetworkEvent.Context> context, CallbackInfo ci) {
         if (!SparkingStandDown.off()) return;
         SparkingStandDown.refuse(context.get().getSender());
         ci.cancel();

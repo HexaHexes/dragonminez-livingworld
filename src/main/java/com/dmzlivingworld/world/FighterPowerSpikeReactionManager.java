@@ -282,8 +282,8 @@ public final class FighterPowerSpikeReactionManager {
         SOURCE_COOLDOWN.remove(player.getUUID());
         react(level, player, bp, false, transform, level.getServer().overworld().getGameTime(), true);
         player.displayClientMessage(Component.translatable(transform
-                ? "dmzlivingworld.message.debug.power_reaction.player_transform"
-                : "dmzlivingworld.message.debug.power_reaction.player_charge"), false);
+                ? "livingworld.message.debug.power_reaction.player_transform"
+                : "livingworld.message.debug.power_reaction.player_charge"), false);
         return 1;
     }
 
@@ -298,8 +298,8 @@ public final class FighterPowerSpikeReactionManager {
         react(level, source, source.getBattlePower(), true, transform, level.getServer().overworld().getGameTime(), true);
         if (!transform) source.getPersistentData().putLong("LWDebugStopChargeAt", level.getGameTime() + 55L);
         player.displayClientMessage(Component.translatable(transform
-                ? "dmzlivingworld.message.debug.power_reaction.npc_transform"
-                : "dmzlivingworld.message.debug.power_reaction.npc_charge", source.getFighterName()), false);
+                ? "livingworld.message.debug.power_reaction.npc_transform"
+                : "livingworld.message.debug.power_reaction.npc_charge", source.getFighterName()), false);
         return 1;
     }
 

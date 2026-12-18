@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class SparkingAccess {
 
-    private static final Logger LOG = Logger.getLogger("dmzlivingworld");
+    private static final Logger LOG = Logger.getLogger("livingworld");
     private static volatile boolean resolved;
     private static Method wishOffer;
     private static Method peopleOf;

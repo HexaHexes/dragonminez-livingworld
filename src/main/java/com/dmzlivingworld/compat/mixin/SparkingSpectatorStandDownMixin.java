@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SparkingSpectatorStandDownMixin {
 
     @Inject(method = "onTick", at = @At("HEAD"), cancellable = true)
-    private static void dmzlivingworld$onTick(
+    private static void livingworld$onTick(
             net.minecraftforge.event.TickEvent.ServerTickEvent event, CallbackInfo ci) {
         if (SparkingStandDown.off()) {
             ci.cancel();

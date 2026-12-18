@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.dmzrevamp.racial.impl.MajinRevampRacialSkill", remap = false)
 public abstract class MajinRevampFriendlyFistMixin {
     @Inject(method = "killAbsorbedTarget", at = @At("HEAD"), remap = false)
-    private static void dmzlivingworld$begin(ServerPlayer player, LivingEntity target, CallbackInfo ci) {
+    private static void livingworld$begin(ServerPlayer player, LivingEntity target, CallbackInfo ci) {
         MajinAbsorptionFriendlyFistBypass.begin(player);
     }
 
     @Inject(method = "killAbsorbedTarget", at = @At("RETURN"), remap = false)
-    private static void dmzlivingworld$end(ServerPlayer player, LivingEntity target, CallbackInfo ci) {
+    private static void livingworld$end(ServerPlayer player, LivingEntity target, CallbackInfo ci) {
         MajinAbsorptionFriendlyFistBypass.end(player);
     }
 }
