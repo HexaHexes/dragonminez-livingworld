@@ -138,6 +138,36 @@ dependencies {
         dependsOn 'createMinecraftArtifacts'
     }
 
+    // NFRT keeps the Mojang signature files (SHA-384 .SF entries) in the
+    // remapped Minecraft artifact on some platforms while the class bytes are
+    // remapped underneath them - the JVM then rejects every class load from
+    // the jar (CI, 2026-12-18). Strip the stale signature files; the manifest
+    // stays.
+    tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+        doLast {
+            def jarFile = minecraftArtifact.get().asFile
+            if (!jarFile.exists()) return
+            def zip = new java.util.zip.ZipFile(jarFile)
+            def signed = zip.entries().hasMoreElements() && zip.getEntry('META-INF/MANIFEST.MF') != null &&
+                    zip.entries().toList().any { it.name.matches('META-INF/.*\\.(SF|RSA|DSA|EC)') }
+            if (!signed) { zip.close(); return }
+            def tmp = new File(jarFile.parentFile, jarFile.name + '.unsigned')
+            def out = new java.util.jar.JarOutputStream(new FileOutputStream(tmp))
+            zip.entries().each { e ->
+                if (e.name.matches('META-INF/.*\\.(SF|RSA|DSA|EC)')) return
+                def entry = new java.util.zip.ZipEntry(e.name)
+                out.putNextEntry(entry)
+                if (!e.isDirectory()) out.write(zip.getInputStream(e).bytes)
+                out.closeEntry()
+            }
+            out.close()
+            zip.close()
+            jarFile.delete()
+            tmp.renameTo(jarFile)
+            logger.lifecycle("Stripped stale signature files from " + jarFile.name)
+        }
+    }
+
     // Pins ride with the dependency, not gradle.properties (the version
     // doctrine keeps that file for version bumps only). File ids are the
     // pack's installed files.
