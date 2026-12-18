@@ -97,10 +97,8 @@ jobs:
               NODE=$(dirname "$PROPS" | xargs basename)
               LOADER=$(grep '^loader_id=' "$PROPS" | cut -d= -f2 | tr -d '[:space:]')
               MC=$(grep '^minecraft_version=' "$PROPS" | cut -d= -f2 | tr -d '[:space:]')
-              if [ "$LOADER-$MC" != "$GITHUB_REF_NAME" ]; then
-                echo "$NODE ($LOADER-$MC) is not the pushed line ($GITHUB_REF_NAME); skipping."
-                continue
-              fi
+              # Single-target repo: the pushed line is main and the node list
+              # is exactly what this repo ships, so every node releases.
               TAG="$LOADER-$MC-$VERSION"
               # Ask GitHub rather than the local refs: actions/checkout does
               # not fetch tags by default, so a refs/tags probe would never
