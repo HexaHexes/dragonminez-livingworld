@@ -7,6 +7,7 @@ import com.dmzlivingworld.entity.combat.ai.LWCombatContext;
 import com.dmzlivingworld.entity.combat.ai.LWSagasCombatBrain;
 import com.dmzlivingworld.entity.combat.ai.v2.AiProfile;
 import com.dmzlivingworld.entity.combat.ai.v2.EnemyBrain;
+import com.dmzlivingworld.entity.combat.goals.LWSagasMeleeGoal;
 import com.dmzlivingworld.entity.combat.goals.LWSagasUseSkillGoal;
 import com.dmzlivingworld.entity.combat.helper.LWComboManager;
 import com.dmzlivingworld.entity.combat.helper.LWDBSagasAnimationHandler;
@@ -57,7 +58,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -682,27 +682,7 @@ public abstract class LivingWorldSagasEntity extends PathfinderMob implements Ge
         });
 
         this.goalSelector.addGoal(2, new LWSagasUseSkillGoal(this));
-        this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.8D, false) {
-            @Override
-            public boolean canUse() {
-                return LivingWorldSagasEntity.this.isMeleeAllowed() && !LivingWorldSagasEntity.this.isStunned() && super.canUse();
-            }
-
-            @Override
-            public boolean canContinueToUse() {
-                return LivingWorldSagasEntity.this.isMeleeAllowed() && !LivingWorldSagasEntity.this.isStunned() && super.canContinueToUse();
-            }
-
-            @Override
-            protected int getAttackInterval() {
-                double attackSpeed = this.mob.getAttributeValue(Attributes.ATTACK_SPEED);
-
-                if (attackSpeed <= 0) return 20;
-
-                //Si tiene 4.0, golpea cada 5 ticks. Si tiene 8.0 (Kid Buu), golpea cada 2.5 ticks.
-                return (int) Math.max(2, 20.0D / attackSpeed);
-            }
-        });
+        this.goalSelector.addGoal(3, new LWSagasMeleeGoal(this, 1.8D));
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 45.0F));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
