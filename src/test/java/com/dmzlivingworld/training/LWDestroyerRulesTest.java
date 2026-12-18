@@ -148,4 +148,68 @@ class LWDestroyerRulesTest {
         assertEquals(8, LWDestroyerRules.TARGET_HITS);
         assertEquals(2, LWDestroyerRules.TARGET_BUDGET);
     }
+
+    @Test
+    void t6bParityConstants() {
+        assertEquals(100.0D, LWDestroyerRules.EGO_FULL);
+        assertEquals(50.0D, LWDestroyerRules.EGO_WINDOW_MIN);
+        assertEquals(85.0D, LWDestroyerRules.EGO_WINDOW_MAX);
+        assertEquals(400, LWDestroyerRules.EGO_HOLD_TICKS);
+        assertEquals(36.0D, LWDestroyerRules.CLOSE_DISTANCE);
+        assertEquals(60, LWDestroyerRules.RETREAT_GRACE);
+        assertEquals(0.5D, LWDestroyerRules.RETREAT_STEP);
+        assertEquals(1.5D, LWDestroyerRules.VENT_PER_POINT);
+        assertEquals(250.0D, LWDestroyerRules.FILL_PER_DAMAGE_FRACTION);
+        assertEquals(0.15D, LWDestroyerRules.BAR_FLOOR);
+    }
+
+    @Test
+    void egoHitsFillProportionallyToTheDamageTaken() {
+        assertEquals(25.0D, LWDestroyerRules.egoHit(0.0D, 10.0D, 100.0D));
+        assertEquals(100.0D, LWDestroyerRules.egoHit(90.0D, 10.0D, 100.0D));
+        assertEquals(40.0D, LWDestroyerRules.egoHit(40.0D, Double.NaN, 100.0D));
+        assertEquals(0.0D, LWDestroyerRules.egoHit(Double.NaN, 10.0D, 100.0D));
+        assertEquals(50.0D, LWDestroyerRules.egoHit(50.0D, 10.0D, 0.0D));
+    }
+
+    @Test
+    void theMeterRetreatsOnlyPastTheGraceTicks() {
+        assertEquals(50.0D, LWDestroyerRules.egoRetreat(50.0D, 60));
+        assertEquals(49.5D, LWDestroyerRules.egoRetreat(50.0D, 61));
+        assertEquals(0.0D, LWDestroyerRules.egoRetreat(0.0D, 999));
+        assertEquals(0.0D, LWDestroyerRules.egoRetreat(-3.0D, 61));
+    }
+
+    @Test
+    void theReadingTargetIsAThirdOfTheBarBelowTheFill() {
+        assertEquals(2.0D / 3.0D, LWDestroyerRules.egoTarget(1.0D), 1.0E-9);
+        assertEquals(0.0D, LWDestroyerRules.egoTarget(0.2D));
+        assertEquals(0.0D, LWDestroyerRules.egoTarget(Double.NaN));
+    }
+
+    @Test
+    void loweringTheReleaseVentsTheMeter() {
+        assertEquals(75.0D, LWDestroyerRules.egoVent(90.0D, 10));
+        assertEquals(0.0D, LWDestroyerRules.egoVent(10.0D, 50));
+        assertEquals(60.0D, LWDestroyerRules.egoVent(60.0D, -3));
+        assertEquals(60.0D, LWDestroyerRules.egoVent(60.0D, 0));
+    }
+
+    @Test
+    void theMasteryHoldClimbsInTheWindowNearBeerus() {
+        assertEquals(11, LWDestroyerRules.egoHold(10, 60.0D, true));
+        assertEquals(10, LWDestroyerRules.egoHold(10, 60.0D, false));
+        assertEquals(10, LWDestroyerRules.egoHold(10, 40.0D, true));
+        assertEquals(8, LWDestroyerRules.egoHold(10, 90.0D, true));
+        assertEquals(0, LWDestroyerRules.egoHold(1, 99.0D, true));
+        assertEquals(11, LWDestroyerRules.egoHold(10, 85.0D, true));
+    }
+
+    @Test
+    void beerusHealthBarReadsZeroAtTheFifteenPercentFloor() {
+        assertEquals(0.0D, LWDestroyerRules.bar(15.0D, 100.0D));
+        assertEquals(1.0D, LWDestroyerRules.bar(100.0D, 100.0D));
+        assertEquals(0.0D, LWDestroyerRules.bar(Double.NaN, 100.0D));
+        assertEquals(0.5D, LWDestroyerRules.bar(57.5D, 100.0D), 1.0E-9);
+    }
 }

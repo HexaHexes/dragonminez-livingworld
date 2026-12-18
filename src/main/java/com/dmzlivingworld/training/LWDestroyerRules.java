@@ -119,4 +119,77 @@ public final class LWDestroyerRules {
     public static boolean techniqueOk(String locked, String used) {
         return used != null && !"melee".equals(used) && (locked == null || locked.equals(used));
     }
+
+    // --------------------------------------------------- T6b: the ego meter
+
+    /** The meter fills to 100, holds between the mastery window, drains past it. */
+    public static final double EGO_FULL = 100.0D;
+    public static final double EGO_WINDOW_MIN = 50.0D;
+    public static final double EGO_WINDOW_MAX = 85.0D;
+    /** The mastery lesson: hold the meter in the window, near Beerus, for 20 s. */
+    public static final int EGO_HOLD_TICKS = 400;
+    /** Distance (blocks) at which Beerus counts as "close" for the hold. */
+    public static final double CLOSE_DISTANCE = 36.0D;
+    /** Ticks of distance before the meter starts retreating, and its per-tick step. */
+    public static final int RETREAT_GRACE = 60;
+    public static final double RETREAT_STEP = 0.5D;
+    /** Venting: each point of released power drains the meter by this much. */
+    public static final double VENT_PER_POINT = 1.5D;
+    /** The reading lesson: each point of damage-per-max-health fills this much. */
+    public static final double FILL_PER_DAMAGE_FRACTION = 250.0D;
+    /** The bar's floor: Beerus's health bar reads 0 at 15% health. */
+    public static final double BAR_FLOOR = 0.15D;
+
+    /**
+     * A hit from Beerus fills the meter proportionally to the damage taken
+     * against the player's own max health (10 damage on a 100-max player = 25).
+     */
+    public static double egoHit(double fill, double damage, double playerMaxHealth) {
+        if (!isFinite(fill) || !isFinite(damage) || !isFinite(playerMaxHealth) || playerMaxHealth <= 0.0D) {
+            return clampMeter(fill);
+        }
+        return clampMeter(fill + damage / playerMaxHealth * FILL_PER_DAMAGE_FRACTION);
+    }
+
+    /** Away from Beerus past the grace ticks the meter drains half a point per tick. */
+    public static double egoRetreat(double fill, int farTicks) {
+        return farTicks > RETREAT_GRACE ? Math.max(0.0D, fill - RETREAT_STEP) : clampMeter(fill);
+    }
+
+    /** The reading pass target: one third of the bar below where the meter filled. */
+    public static double egoTarget(double bar) {
+        if (!isFinite(bar)) return 0.0D;
+        return Math.max(0.0D, bar - 1.0D / 3.0D);
+    }
+
+    /** Lowering the power release vents the meter: 1.5 points per release point. */
+    public static double egoVent(double fill, int releaseDrop) {
+        if (!isFinite(fill) || releaseDrop <= 0) return clampMeter(fill);
+        return Math.max(0.0D, fill - releaseDrop * VENT_PER_POINT);
+    }
+
+    /**
+     * The mastery hold: inside the 50-85 window and near Beerus the hold
+     * counter climbs; above the window it drains twice as fast as it builds.
+     */
+    public static int egoHold(int held, double fill, boolean close) {
+        if (!isFinite(fill)) return held;
+        if (fill > EGO_WINDOW_MAX) return Math.max(0, held - 2);
+        return fill >= EGO_WINDOW_MIN && close ? held + 1 : held;
+    }
+
+    /** Beerus's health bar: 0 at the 15% floor, 1 at full, clamped. */
+    public static double bar(double health, double maxHealth) {
+        if (!isFinite(health) || !isFinite(maxHealth) || maxHealth <= 0.0D) return 0.0D;
+        return Math.max(0.0D, Math.min(1.0D, (health - maxHealth * BAR_FLOOR) / (maxHealth * (1.0D - BAR_FLOOR))));
+    }
+
+    private static boolean isFinite(double v) {
+        return Double.isFinite(v);
+    }
+
+    private static double clampMeter(double fill) {
+        if (!isFinite(fill)) return 0.0D;
+        return Math.max(0.0D, Math.min(EGO_FULL, fill));
+    }
 }

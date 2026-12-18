@@ -9,6 +9,7 @@ import com.dmzlivingworld.network.LWDestroyerMenuPacket.Req;
 import com.dmzlivingworld.network.LWDestroyerMenuPacket.Row;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dmzlivingworld.world.SparManager;
+import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
 import java.util.ArrayList;
@@ -49,8 +50,9 @@ public final class LWDestroyerManager {
     private static final long ACTION_INTERVAL_TICKS = 4L;
     private static final String ULTRA_EGO_SKILL = "ultraego";
 
-    /** Sub-phases land behind this set: T6a runs the UE target drill only. */
-    private static final Set<Integer> SUPPORTED = Set.of(LWDestroyerRules.UE_TARGETS);
+    /** Sub-phases land behind this set: T6b adds the ego-meter fights. */
+    private static final Set<Integer> SUPPORTED = Set.of(LWDestroyerRules.UE_TARGETS,
+            LWDestroyerRules.UE_SIGN, LWDestroyerRules.UE_MASTERY);
 
     private static final Map<UUID, Panel> PANELS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new HashMap<>();
@@ -105,7 +107,18 @@ public final class LWDestroyerManager {
             send(player, true, why.copy().withStyle(ChatFormatting.RED));
             return;
         }
-        Component refusal = LWLessonManager.start(player, LWLessonManager.Kind.UE_TARGETS);
+        // T6a/b ship the three UE lessons; the z-missions and FINAL land in T6c/e.
+        LWLessonManager.Kind kind = switch (step) {
+            case LWDestroyerRules.UE_TARGETS -> LWLessonManager.Kind.UE_TARGETS;
+            case LWDestroyerRules.UE_SIGN -> LWLessonManager.Kind.UE_SIGN;
+            case LWDestroyerRules.UE_MASTERY -> LWLessonManager.Kind.UE_MASTERY;
+            default -> null;
+        };
+        if (kind == null) {
+            send(player, true, LWLang.text("destroyer.not_ready").copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        Component refusal = LWLessonManager.start(player, kind);
         if (refusal != null) {
             send(player, true, refusal.copy().withStyle(ChatFormatting.RED));
             return;
@@ -138,6 +151,27 @@ public final class LWDestroyerManager {
             return LWLang.text("destroyer." + LWDestroyerRules.missing(step, held,
                     divine(data), ego(data), mastery(data, "sign"),
                     mastery(data, "mastered")));
+        }
+        // Sparking's DestroyerCareer.start: the native UE stack form must be
+        // unlocked (FormRequisites), the release must sit at 100, and the
+        // mastery lesson additionally requires the Sign form to be ACTIVE.
+        if (step == LWDestroyerRules.UE_SIGN || step == LWDestroyerRules.UE_MASTERY) {
+            String form = step == LWDestroyerRules.UE_SIGN ? "sign" : "mastered";
+            com.dragonminez.common.config.FormConfig.FormData native_ =
+                    ConfigManager.getStackForm("ultraego", form);
+            var lock = native_ == null ? null
+                    : com.dragonminez.common.util.FormRequisites.check(data, native_, false);
+            if (lock == null || lock.isLocked()) return LWLang.text("destroyer.need.native");
+            if (data.getResources().getPowerRelease() < 100) {
+                return LWLang.text("destroyer.need.release");
+            }
+            if (step == LWDestroyerRules.UE_MASTERY) {
+                var character = data.getCharacter();
+                boolean inSign = character != null
+                        && "ultraego".equals(character.getActiveStackFormGroup())
+                        && "sign".equals(character.getActiveStackForm());
+                if (!inSign) return LWLang.text("destroyer.need.stance");
+            }
         }
         if (!SUPPORTED.contains(step)) return LWLang.text("destroyer.not_ready");
         return null;

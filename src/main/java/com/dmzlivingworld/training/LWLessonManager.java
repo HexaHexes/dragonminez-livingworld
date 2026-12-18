@@ -17,6 +17,7 @@ import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.network.NetworkHandler;
 import com.dragonminez.common.network.S2C.StatsSyncS2C;
 import com.dragonminez.common.stats.StatsCapability;
+import com.dragonminez.common.stats.StatsData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -77,9 +79,26 @@ public final class LWLessonManager {
 
     private LWLessonManager() {}
 
-    /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, UE_TARGETS in T6a. */
+    /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, the UE fights in T6b. */
     public enum Kind {
-        TARGETS, EXAM, UE_TARGETS
+        TARGETS(7), EXAM(3), UE_TARGETS(0), UE_SIGN(1), UE_MASTERY(2);
+
+        /** The destroyer-career stage this kind drives (god ki modules for the rest). */
+        private final int careerStep;
+
+        Kind(int careerStep) {
+            this.careerStep = careerStep;
+        }
+
+        /** The stage handed to {@code LWDestroyerManager.lessonResult}; -1 for non-career kinds. */
+        public int careerStep() {
+            return careerStep;
+        }
+
+        /** The UE ego-meter lessons: the proctor fights and the meter is the mechanic. */
+        public boolean egoFight() {
+            return this == UE_SIGN || this == UE_MASTERY;
+        }
     }
 
     public static boolean isLessonActive(ServerPlayer player) {
@@ -194,15 +213,97 @@ public final class LWLessonManager {
             end(player, run, false, "timeout");
             return;
         }
-        // Proctor state every tick: goals off, ambient/combat directors cancelled, facing player.
-        freeze(teacher, player);
-        if (now < run.begins) return;
+        if (!player.isAlive()) {
+            end(player, run, false, "ended");
+            return;
+        }
+        // Proctor state every tick: for the target drills the proctor freezes
+        // (goals off, directors cancelled, facing the player); for the UE fights
+        // it unfreezes and fights - the meter is fed by its hits.
+        if (run.kind.egoFight()) {
+            if (now < run.begins) return;
+        } else {
+            freeze(teacher, player);
+            if (now < run.begins) return;
+        }
 
         switch (run.kind) {
             case TARGETS -> tickTargets(player, run, level, now);
             case EXAM -> tickExam(player, run, level, now, teacher);
             case UE_TARGETS -> tickTargets(player, run, level, now);
+            case UE_SIGN, UE_MASTERY -> tickEgo(player, run, level, now, teacher);
             default -> end(player, run, false, "ended");
+        }
+    }
+
+    /**
+     * The UE ego-meter lessons: the proctor is unfrozen and fights (Sparking's
+     * {@code frozen = false}), and the meter is the whole mechanic - Beerus's
+     * hits fill it (reading), distance drains it, and lowering the power
+     * release vents it (mastery).
+     */
+    private static void tickEgo(ServerPlayer player, Run run, ServerLevel level, long now,
+            AmbientFighterEntity teacher) {
+        if (teacher.isNoAi()) teacher.setNoAi(false);
+        teacher.setTarget(player);
+        StatsData data = LWGodKiManager.data(player);
+        if (data == null) return;
+
+        boolean close = player.distanceToSqr(teacher) <= LWDestroyerRules.CLOSE_DISTANCE
+                * LWDestroyerRules.CLOSE_DISTANCE;
+        run.far = close ? 0 : run.far + 1;
+        if (run.far == LWDestroyerRules.RETREAT_GRACE + 1) {
+            player.displayClientMessage(
+                    LWLang.text("destroyer.ego.retreat").copy().withStyle(ChatFormatting.GOLD), true);
+        }
+        run.ego = LWDestroyerRules.egoRetreat(run.ego, run.far);
+
+        if (run.kind == Kind.UE_SIGN) {
+            double bar = LWDestroyerRules.bar(teacher.getHealth(), teacher.getMaxHealth());
+            if (run.barTarget < 0.0D && run.ego >= LWDestroyerRules.EGO_FULL) {
+                run.barTarget = LWDestroyerRules.egoTarget(bar);
+                level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
+                board(player, LWLang.string("destroyer.board.title"),
+                        LWLang.string("destroyer.ego.full", (int) Math.round(100.0D * run.barTarget)));
+            } else if (run.barTarget >= 0.0D && run.ego < LWDestroyerRules.EGO_FULL) {
+                run.barTarget = -1.0D;
+                board(player, LWLang.string("destroyer.board.title"), LWLang.string("destroyer.ego.lost"));
+            }
+        } else {
+            int release = data.getResources().getPowerRelease();
+            if (run.lastRelease >= 0 && release < run.lastRelease) {
+                run.ego = LWDestroyerRules.egoVent(run.ego, run.lastRelease - release);
+            }
+            run.lastRelease = release;
+            run.held = LWDestroyerRules.egoHold(run.held, run.ego, close);
+            boolean frenzy = run.ego > LWDestroyerRules.EGO_WINDOW_MAX;
+            if (frenzy != run.frenzy) {
+                run.frenzy = frenzy;
+                board(player, LWLang.string("destroyer.board.title"), LWLang.string(frenzy ? "destroyer.ego.frenzy" : "destroyer.ego.calm"));
+            }
+            if (run.held >= LWDestroyerRules.EGO_HOLD_TICKS) {
+                run.passed = true;
+                end(player, run, true, null);
+                return;
+            }
+        }
+        egoAura(player, run, level);
+        if (now % LWLessonRules.HUD_INTERVAL_TICKS == 0) hud(player, run);
+    }
+
+    /** The meter's aura: dust rings around the player, white past the full mark. */
+    private static void egoAura(ServerPlayer player, Run run, ServerLevel level) {
+        int n = 1 + (int) (run.ego / 20.0D);
+        Vector3f colour = run.ego >= LWDestroyerRules.EGO_FULL || run.frenzy ? DUST_BLUE : DUST_PILLAR;
+        Random random = run.random;
+        for (int i = 0; i < n; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double rad = 0.35D + random.nextDouble() * 0.25D;
+            level.sendParticles(new DustParticleOptions(colour, 1.0F),
+                    player.getX() + Math.cos(angle) * rad,
+                    player.getY() + 0.2D + random.nextDouble() * 1.6D,
+                    player.getZ() + Math.sin(angle) * rad, 0, 0.0D, 0.0D, 0.0D, 0.0D);
         }
     }
 
@@ -371,6 +472,45 @@ public final class LWLessonManager {
         return direct.getType().toString();
     }
 
+    /**
+     * The UE fights' damage seam: Beerus's hits fill the player's ego meter
+     * (both lessons), and in the reading lesson the player's hit that brings
+     * the proctor down to the stored bar target is cancelled and passes the
+     * run. Direct proctor damage in the target drills is cancelled - only the
+     * punch-machine hook scores there.
+     */
+    @SubscribeEvent
+    public static void onLivingDamage(LivingDamageEvent event) {
+        if (event.isCanceled() || RUNS.isEmpty()) return;
+        if (event.getEntity() instanceof ServerPlayer hurt) {
+            Entity attacker = event.getSource().getEntity();
+            if (attacker == null) return;
+            Run run = RUNS.get(hurt.getUUID());
+            if (run == null || !run.teacher.equals(attacker.getUUID())) return;
+            if (run.kind.egoFight()) {
+                run.ego = LWDestroyerRules.egoHit(run.ego, event.getAmount(), hurt.getMaxHealth());
+            }
+            return;
+        }
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        Run run = RUNS.get(player.getUUID());
+        if (run == null || !event.getEntity().getUUID().equals(run.teacher)) return;
+        switch (run.kind) {
+            case UE_SIGN -> {
+                if (run.barTarget < 0.0D) return;
+                double bar = LWDestroyerRules.bar(
+                        event.getEntity().getHealth() - event.getAmount(),
+                        event.getEntity().getMaxHealth());
+                if (bar > run.barTarget + 1.0E-9D) return;
+                event.setCanceled(true);
+                run.passed = true;
+                end(player, run, true, null);
+            }
+            case TARGETS, EXAM, UE_TARGETS -> event.setCanceled(true);
+            default -> { }
+        }
+    }
+
     private static void end(ServerPlayer player, Run run, boolean goal, String failKey) {
         if (!RUNS.remove(run.player, run)) return;
         MinecraftServer server = player.getServer();
@@ -380,6 +520,13 @@ public final class LWLessonManager {
         if (run.kind == Kind.UE_TARGETS) {
             LWDestroyerManager.lessonResult(player, 0, LWLessonRules.success(goal, run.passed),
                     LWGodKiRules.score(run.errors, run.budget));
+            return;
+        }
+        if (run.kind.egoFight()) {
+            int survival = (int) Math.round(100.0D * player.getHealth()
+                    / Math.max(1.0D, player.getMaxHealth()));
+            LWDestroyerManager.lessonResult(player, run.kind.careerStep(),
+                    LWLessonRules.success(goal, run.passed), survival);
             return;
         }
         if (run.kind == Kind.EXAM) {
@@ -652,6 +799,14 @@ public final class LWLessonManager {
         // UE target drill: the technique locked by the first hit and each machine's pillar.
         String technique;
         final Map<UUID, UUID> pillarOf = new HashMap<>();
+        // UE ego-meter lessons: the meter, the distance counter, the reading
+        // target, the last seen power release (venting) and the mastery hold.
+        double ego;
+        int far;
+        double barTarget = -1.0D;
+        int lastRelease = -1;
+        int held;
+        boolean frenzy;
 
         Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
             this.kind = kind;
