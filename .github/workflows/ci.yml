@@ -38,6 +38,8 @@ jobs:
         env:
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
+        run: ./gradlew :1.20.1-forge:diagnoseSignedJars --no-daemon
+
         run: ./gradlew build --no-daemon --stacktrace
 
       # With no test sources :test is NO-SOURCE and build still reports SUCCESS,
