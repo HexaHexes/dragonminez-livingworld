@@ -140,7 +140,7 @@ public final class LWGodKiManager {
         Panel panel = PANELS.get(player.getUUID());
         if (panel == null || token == null || !panel.token().equals(token)
                 || now > panel.expires()) return;
-        if (module < LWGodKiActionPacket.PAUSE || module > LWGodKiRules.ERRAND) return;
+        if (module < LWGodKiActionPacket.PAUSE || (module > LWGodKiRules.ERRAND && (module < 100 || module > 102))) return;
         Long last = LAST_ACTION.get(player.getUUID());
         if (last != null && now - last < ACTION_INTERVAL_TICKS) return;
         LAST_ACTION.put(player.getUUID(), now);
@@ -177,6 +177,10 @@ public final class LWGodKiManager {
                 return;
             }
             send(player, false, Component.empty());
+            return;
+        }
+        if (module >= 100 && module <= 102) {
+            instinctStart(player, module - 100, data, saved);
             return;
         }
         String failure = start(player, data, module);
@@ -983,6 +987,120 @@ public final class LWGodKiManager {
 
     private static void boardClear(ServerPlayer player) {
         LWNetwork.sendLessonBoard(player, new LWLessonBoardPacket(false, "", "", 0));
+    }
+
+    // -------------------------------------------------------------- instinct
+
+    private static final String INSTINCT = "instinct";
+    private static final String UI_SKILL = "ultrainstinct";
+
+    static int instinctLesson(ServerPlayer player) {
+        StatsData data = data(player);
+        int saved = LWInstinctRules.migrate(record(player).getInt(INSTINCT));
+        return data == null ? saved
+                : LWInstinctRules.held(saved, data.getSkills().getSkillLevel(UI_SKILL));
+    }
+
+    static boolean instinctDodged(ServerPlayer player) {
+        return instinctLesson(player) > 0;
+    }
+
+    private static int uiLevel(StatsData data) {
+        return data == null || data.getSkills() == null
+                ? 0 : data.getSkills().getSkillLevel(UI_SKILL);
+    }
+
+    private static boolean instinctMeditated(ServerPlayer player) {
+        return LWGodKiRules.has(record(player).getInt(MASK), LWGodKiRules.MEDITATE);
+    }
+
+    private static boolean instinctHeavy(ServerPlayer player) {
+        return LWGodKiRules.has(record(player).getInt(MASK), LWGodKiRules.HEAVY);
+    }
+
+    private static double instinctSignMastery(StatsData data) {
+        if (data == null || data.getCharacter() == null) return 0.0D;
+        return Math.max(
+                data.getCharacter().getStackFormMasteries().getMastery("ultrainstinct", "sign"),
+                data.getCharacter().getFormMasteries().getMastery("ultrainstinct", "sign"));
+    }
+
+    /** Starts an instinct lesson (modules 100-102); the gates mirror Beerus'. */
+    private static void instinctStart(ServerPlayer player, int step, StatsData data,
+            CompoundTag saved) {
+        if (!LivingWorldConfig.lwTrainingEnabled() || !LivingWorldConfig.lwTrainingGodKiEnabled()) {
+            send(player, true, LWLang.text("godki.disabled").copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (LWLessonManager.isLessonActive(player) || SparManager.isPlayerInSpar(player)) {
+            send(player, true, LWLang.text("godki.busy").copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        boolean divine = divine(data);
+        if (!LWInstinctRules.available(step, divine, instinctMeditated(player),
+                instinctHeavy(player), uiLevel(data), instinctSignMastery(data))) {
+            send(player, true, LWLang.text("need." + LWInstinctRules.missing(step, divine,
+                    instinctMeditated(player), instinctHeavy(player), uiLevel(data),
+                    instinctSignMastery(data))).copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (step >= 1) {
+            String form = step == 1 ? "sign" : "mastered";
+            com.dragonminez.common.config.FormConfig.FormData native_ =
+                    ConfigManager.getStackForm("ultrainstinct", form);
+            var lock = native_ == null ? null
+                    : com.dragonminez.common.util.FormRequisites.check(data, native_, false);
+            if (lock == null || lock.isLocked()) {
+                send(player, true, LWLang.text("destroyer.need.native")
+                        .copy().withStyle(ChatFormatting.RED));
+                return;
+            }
+        }
+        if (step == 2) {
+            var character = data.getCharacter();
+            boolean inSign = character != null
+                    && "ultrainstinct".equals(character.getActiveStackFormGroup())
+                    && "sign".equals(character.getActiveStackForm());
+            if (!inSign) {
+                send(player, true, LWLang.text("destroyer.need.stance")
+                        .copy().withStyle(ChatFormatting.RED));
+                return;
+            }
+        }
+        if (!baseForm(data) || !player.onGround()) {
+            send(player, true, LWLang.text("godki.base").copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        LWLessonManager.Kind kind = step == 0 ? LWLessonManager.Kind.DODGE
+                : (step == 1 ? LWLessonManager.Kind.UI_SIGN : LWLessonManager.Kind.UI_MASTERED);
+        Component refusal = LWLessonManager.start(player, kind);
+        if (refusal != null) {
+            send(player, true, refusal.copy().withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** The instinct outcome: record values, bests and the {@code ultrainstinct} grants. */
+    static void instinctResult(ServerPlayer player, int step, boolean success, int score) {
+        if (!success) {
+            player.displayClientMessage(LWLang.text("destroyer.failed"), false);
+            send(player, false, Component.empty());
+            return;
+        }
+        CompoundTag saved = record(player);
+        saved.putInt(INSTINCT, Math.max(saved.getInt(INSTINCT), LWInstinctRules.after(step)));
+        rememberBest(saved, 100 + step, score);
+        StatsData data = data(player);
+        int level = LWInstinctRules.grants(step);
+        if (level > 0 && data != null && data.getSkills() != null
+                && level > data.getSkills().getSkillLevel(UI_SKILL)) {
+            if (data.getSkills().getMaxSkillLevel(UI_SKILL) < level) {
+                data.getSkills().registerDefaultSkill(UI_SKILL, 2);
+            }
+            data.getSkills().setSkillLevel(UI_SKILL, level);
+            NetworkHandler.sendToTrackingEntityAndSelf(new ProgressionSyncS2C(player), player);
+        }
+        player.displayClientMessage(LWLang.text("destroyer.passed"), false);
+        send(player, false, Component.empty());
     }
 
     // ------------------------------------------------------------------ exam record
