@@ -263,3 +263,29 @@ jar {
         ])
     }
 }
+
+tasks.register('printTestClasspath') {
+    doLast {
+        sourceSets.test.compileClasspath.each { println "TCP:" + it }
+    }
+}
+
+tasks.register('printTestRuntimeClasspath') {
+    doLast {
+        sourceSets.test.runtimeClasspath.each { println "TRP:" + it }
+    }
+}
+
+// One-shot migration diagnostic (#49): which test-classpath jar carries
+// IForgeEntity, and does it still carry signature files? Removed with the fix.
+tasks.register('diagnoseSignedIForgeEntity') {
+    doLast {
+        sourceSets.test.runtimeClasspath.filter { it.name.endsWith('.jar') }.files.each { j ->
+            def hit = zipTree(j).matching { include 'net/minecraftforge/common/extensions/IForgeEntity.class' }
+            if (!hit.isEmpty()) {
+                def scan = zipTree(j).matching { include 'META-INF/*.SF'; include 'META-INF/*.RSA'; include 'META-INF/*.DSA' }
+                println "IFORGE-JAR: " + j + " signatureFiles=" + scan.files.size()
+            }
+        }
+    }
+}
