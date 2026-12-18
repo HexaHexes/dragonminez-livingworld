@@ -30,8 +30,8 @@ on:
       # releases itself, tagged with its own line. There is no main. Every
       # supported loader pattern is listed so this file stays byte-identical
       # across lines (issue #114) - add yours here.
-      - 'neoforge-*'
-      - 'forge-*'
+      # This repo's single-target line is main (no per-loader branches).
+      - 'main'
   # Retry entry for the post-merge version bump: the bump pushes with a PAT
   # whose push cascades into this workflow, so Release normally fires from the
   # bump itself - dispatch here to re-run a Release that failed (e.g. an auth
