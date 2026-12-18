@@ -79,11 +79,12 @@ public final class LWLessonManager {
 
     private LWLessonManager() {}
 
-    /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, the UE fights in T6b. */
+    /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, the UE fights and instinct in T6. */
     public enum Kind {
-        TARGETS(7), EXAM(3), UE_TARGETS(0), UE_SIGN(1), UE_MASTERY(2);
+        TARGETS(7), EXAM(3), UE_TARGETS(0), UE_SIGN(1), UE_MASTERY(2),
+        DODGE(-1), UI_SIGN(-1), UI_MASTERED(-1);
 
-        /** The destroyer-career stage this kind drives (god ki modules for the rest). */
+        /** The destroyer-career stage this kind drives (-1 for god ki/instinct kinds). */
         private final int careerStep;
 
         Kind(int careerStep) {
@@ -98,6 +99,11 @@ public final class LWLessonManager {
         /** The UE ego-meter lessons: the proctor fights and the meter is the mechanic. */
         public boolean egoFight() {
             return this == UE_SIGN || this == UE_MASTERY;
+        }
+
+        /** The instinct lessons: telegraphed combos the player must survive. */
+        public boolean instinct() {
+            return this == DODGE || this == UI_SIGN || this == UI_MASTERED;
         }
     }
 
@@ -232,8 +238,179 @@ public final class LWLessonManager {
             case EXAM -> tickExam(player, run, level, now, teacher);
             case UE_TARGETS -> tickTargets(player, run, level, now);
             case UE_SIGN, UE_MASTERY -> tickEgo(player, run, level, now, teacher);
+            case DODGE, UI_SIGN, UI_MASTERED -> tickPatterns(player, run, level, now, teacher);
             default -> end(player, run, false, "ended");
         }
+    }
+
+    /**
+     * The instinct lessons: telegraphed strike combos the player must survive.
+     * Each strike is a telegraphed {@code Attack} - the player must move out of
+     * its shape before it lands. A combo counts when the player took no hit
+     * (dodge/sign) or countered during the window (mastered).
+     */
+    private static void tickPatterns(ServerPlayer player, Run run, ServerLevel level, long now,
+            AmbientFighterEntity teacher) {
+        if (run.plan == null) {
+            int step = run.kind == Kind.DODGE ? 0 : (run.kind == Kind.UI_SIGN ? 1 : 2);
+            run.plan = LWInstinctRules.plan(step, LWGodKiRules.WINDUP_FIRST, LWGodKiRules.WINDUP_LAST);
+        }
+        if (run.attack != null) {
+            strike(player, run, teacher, now, 0.06F);
+            return;
+        }
+        if (run.windowUntil >= 0L) {
+            if (now <= run.windowUntil) return;
+            run.windowUntil = -1L;
+            if (run.plan.counted(false, run.windowUsed)) {
+                run.combo++;
+            } else {
+                player.displayClientMessage(
+                        LWLang.text("destroyer.uncounted.counter").copy().withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+        if (now < run.nextAt) return;
+        if (run.queue.isEmpty()) {
+            if (run.combo >= run.plan.combos()) {
+                run.section++;
+                run.combo = 0;
+                run.counters = 0;
+                if (run.section >= run.plan.sections()) {
+                    run.passed = true;
+                    end(player, run, true, null);
+                    return;
+                }
+                run.nextAt = now + 40L;
+                hud(player, run);
+                return;
+            }
+            run.comboHit = false;
+            int length = run.plan.minLength()
+                    + run.random.nextInt(run.plan.maxLength() - run.plan.minLength() + 1);
+            for (int i = 0; i < length; i++) {
+                int next;
+                while ((next = run.random.nextInt(3)) == run.lastPattern) { }
+                run.lastPattern = next;
+                run.queue.add(next);
+            }
+        }
+        windup(player, run, teacher, run.queue.poll(), now, run.plan.windup(run.section));
+    }
+
+    /** Telegraphs one strike: sound, attack message, the shape fixed at wind-up. */
+    private static void windup(ServerPlayer player, Run run, Entity teacher, int kind, long now,
+            int ticks) {
+        run.attack = new LWInstinctRules.Attack(kind,
+                new LWInstinctRules.P(teacher.getX(), teacher.getY(), teacher.getZ()),
+                new LWInstinctRules.P(player.getX(), player.getY(), player.getZ()),
+                run.random.nextInt(6));
+        run.strikeAt = now + ticks;
+        level(player).playSound(null, teacher.getX(), teacher.getY(), teacher.getZ(),
+                SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 1.2F,
+                kind == 0 ? 1.6F : (kind == 1 ? 0.6F : 1.0F));
+        player.displayClientMessage(LWLang.text("destroyer.attack." + kind)
+                .copy().withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    /** Resolves the telegraphed strike: telegraph particles, then the hit check. */
+    private static void strike(ServerPlayer player, Run run, Mob teacher, long now, float share) {
+        ServerLevel level = player.serverLevel();
+        if ((now - run.strikeAt) % 3L == 0L) telegraphAttack(level, run.attack);
+        if (now < run.strikeAt) return;
+        LWInstinctRules.Attack a = run.attack;
+        run.attack = null;
+        boolean auto = run.plan.counters();
+        boolean hit = !auto && a.hits(body(player));
+        if (auto) {
+            level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                    SoundSource.PLAYERS, 1.0F, 1.2F);
+        }
+        if (hit) {
+            run.comboHit = true;
+            run.errors++;
+            player.displayClientMessage(
+                    LWLang.text("destroyer.mistake.hit").copy().withStyle(ChatFormatting.RED), true);
+            level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1.0D,
+                    player.getZ(), 20, 0.4D, 0.5D, 0.4D, 0.2D);
+            level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_HURT,
+                    SoundSource.HOSTILE, 1.0F, 0.9F);
+            player.hurt(player.damageSources().mobAttack(teacher),
+                    Math.max(1.0F, player.getMaxHealth() * share));
+        } else {
+            run.done++;
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, a.spot().x(), a.spot().y(), a.spot().z(),
+                    3, 0.5D, 0.2D, 0.5D, 0.0D);
+            level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_SNARE.value(),
+                    SoundSource.HOSTILE, 0.7F, 1.3F);
+        }
+        if (!run.queue.isEmpty()) {
+            run.nextAt = now + 6L;
+            return;
+        }
+        if (run.plan.counters()) {
+            run.windowFrom = now + 2L;
+            run.windowUntil = now + LWInstinctRules.COUNTER_WINDOW;
+            run.windowUsed = false;
+            run.nextAt = run.windowUntil + 10L;
+            level.playSound(null, teacher.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(),
+                    SoundSource.NEUTRAL, 1.2F, 2.0F);
+            player.displayClientMessage(
+                    LWLang.text("destroyer.counter.now").copy().withStyle(ChatFormatting.GOLD), true);
+        } else {
+            if (run.plan.counted(run.comboHit, false)) {
+                run.combo++;
+            } else {
+                player.displayClientMessage(LWLang.text("destroyer.uncounted.hit")
+                        .copy().withStyle(ChatFormatting.GOLD), true);
+            }
+            run.nextAt = now + 20L;
+        }
+    }
+
+    /** The attack-shape particles: thrust line, whirl/great ring, volley ring. */
+    private static void telegraphAttack(ServerLevel level, LWInstinctRules.Attack a) {
+        switch (a.kind()) {
+            case LWInstinctRules.THRUST -> {
+                LWInstinctRules.P o = a.origin();
+                LWInstinctRules.P s = a.spot();
+                LWInstinctRules.P axis = s.minus(o);
+                double reach = axis.length();
+                if (reach < 1.0E-6D) return;
+                for (double t = 0.0D; t <= reach + 4.0D; t += 0.7D) {
+                    level.sendParticles(ParticleTypes.CRIT,
+                            o.x() + axis.x() / reach * t, o.y() + axis.y() / reach * t,
+                            o.z() + axis.z() / reach * t, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                }
+            }
+            case LWInstinctRules.WHIRL, LWInstinctRules.GREAT -> {
+                double radius = a.kind() == LWInstinctRules.WHIRL
+                        ? LWInstinctRules.WHIRL_RADIUS : LWInstinctRules.GREAT_RADIUS;
+                int n = a.kind() == LWInstinctRules.WHIRL ? 14 : 28;
+                for (int i = 0; i < n; i++) {
+                    double ang = Math.PI * 2.0D * i / n;
+                    level.sendParticles(ParticleTypes.CLOUD,
+                            a.spot().x() + Math.cos(ang) * radius, a.spot().y() - 0.5D,
+                            a.spot().z() + Math.sin(ang) * radius, 1, 0.0D, 0.4D, 0.0D, 0.0D);
+                }
+            }
+            default -> {
+                for (LWInstinctRules.P c : LWInstinctRules.volley(a.spot(), a.gap())) {
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x(), c.y(), c.z(),
+                            3, 0.4D, 0.4D, 0.4D, 0.0D);
+                }
+            }
+        }
+    }
+
+    /** The player's body centre for the attack-shape checks. */
+    private static LWInstinctRules.P body(ServerPlayer player) {
+        return new LWInstinctRules.P(player.getX(),
+                player.getY() + player.getBbHeight() * 0.5D, player.getZ());
+    }
+
+    /** The node's level for effects (the run's level, not the player's). */
+    private static ServerLevel level(ServerPlayer player) {
+        return player.serverLevel();
     }
 
     /**
@@ -506,9 +683,23 @@ public final class LWLessonManager {
                 run.passed = true;
                 end(player, run, true, null);
             }
-            case TARGETS, EXAM, UE_TARGETS -> event.setCanceled(true);
+            case UI_MASTERED -> {
+                // The counter window: the player's hit during the window counts.
+                event.setCanceled(true);
+                if (now0(event) < run.windowFrom || now0(event) > run.windowUntil || run.windowUsed) return;
+                run.windowUsed = true;
+                run.counters++;
+                level(player).playSound(null, player.blockPosition(),
+                        SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.2F);
+            }
+            case TARGETS, EXAM, UE_TARGETS, DODGE, UI_SIGN -> event.setCanceled(true);
             default -> { }
         }
+    }
+
+    /** The game time of the damage event's level (the counter-window clock). */
+    private static long now0(LivingDamageEvent event) {
+        return event.getEntity().level().getGameTime();
     }
 
     private static void end(ServerPlayer player, Run run, boolean goal, String failKey) {
@@ -526,6 +717,14 @@ public final class LWLessonManager {
             int survival = (int) Math.round(100.0D * player.getHealth()
                     / Math.max(1.0D, player.getMaxHealth()));
             LWDestroyerManager.lessonResult(player, run.kind.careerStep(),
+                    LWLessonRules.success(goal, run.passed), survival);
+            return;
+        }
+        if (run.kind.instinct()) {
+            int step = run.kind == Kind.DODGE ? 0 : (run.kind == Kind.UI_SIGN ? 1 : 2);
+            int survival = (int) Math.round(100.0D * player.getHealth()
+                    / Math.max(1.0D, player.getMaxHealth()));
+            LWGodKiManager.instinctResult(player, step,
                     LWLessonRules.success(goal, run.passed), survival);
             return;
         }
@@ -807,6 +1006,21 @@ public final class LWLessonManager {
         int lastRelease = -1;
         int held;
         boolean frenzy;
+        // Instinct lessons: the combo plan, the strike queue, section/combo
+        // progress, the counter window and the telegraphed attack in flight.
+        LWInstinctRules.Plan plan;
+        final java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+        int section;
+        int combo;
+        int counters;
+        int lastPattern = -1;
+        boolean comboHit;
+        boolean windowUsed;
+        long windowFrom;
+        long windowUntil = -1L;
+        LWInstinctRules.Attack attack;
+        long strikeAt;
+        long nextAt;
 
         Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
             this.kind = kind;

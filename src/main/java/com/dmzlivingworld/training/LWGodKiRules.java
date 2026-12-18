@@ -82,6 +82,10 @@ public final class LWGodKiRules {
             "req.unfused", "req.standing", "req.no_fight", "req.teacher"
     };
 
+    /** Instinct combo wind-up spans: the first strikes and the fastest. */
+    public static final int WINDUP_FIRST = 40;
+    public static final int WINDUP_LAST = 30;
+
     private LWGodKiRules() {}
 
     /** Completion bit for a module; modules without a bit (exam/form/instinct) return 0. */
