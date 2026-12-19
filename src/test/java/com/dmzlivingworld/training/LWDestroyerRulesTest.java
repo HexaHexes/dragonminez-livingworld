@@ -212,4 +212,24 @@ class LWDestroyerRulesTest {
         assertEquals(0.0D, LWDestroyerRules.bar(Double.NaN, 100.0D));
         assertEquals(0.5D, LWDestroyerRules.bar(57.5D, 100.0D), 1.0E-9);
     }
+
+    @Test
+    void judgmentAnswersAreFixedPerScenario() {
+        assertEquals(2, LWDestroyerRules.z3Answer(0));
+        assertEquals(1, LWDestroyerRules.z3Answer(1));
+        assertEquals(0, LWDestroyerRules.z3Answer(2));
+        assertTrue(LWDestroyerRules.judged(0, 2));
+        assertTrue(LWDestroyerRules.judged(1, 1));
+        assertTrue(LWDestroyerRules.judged(2, 0));
+        assertFalse(LWDestroyerRules.judged(0, 0));
+        assertFalse(LWDestroyerRules.judged(-1, 2));
+        assertFalse(LWDestroyerRules.judged(3, 2));
+    }
+
+    @Test
+    void interveneViolationsNeedBothConditions() {
+        assertFalse(LWDestroyerRules.violation(true, false));
+        assertFalse(LWDestroyerRules.violation(false, true));
+        assertTrue(LWDestroyerRules.violation(true, true));
+    }
 }
