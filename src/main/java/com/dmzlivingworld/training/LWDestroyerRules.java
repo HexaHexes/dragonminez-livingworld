@@ -250,6 +250,33 @@ public final class LWDestroyerRules {
         return bar > 2.0D / 3.0D ? 1 : (bar > 1.0D / 3.0D ? 2 : 3);
     }
 
+    // ------------------------------------------------ T6c: the z-missions
+
+    /** The mission failure budget: two mistakes fail a mission stage. */
+    public static final int MISSION_ERRORS = 2;
+    /** The judgment scenarios and their correct choices (Sparking's z3). */
+    public static final int Z3_SCENARIOS = 3;
+    /** The observation goal: ticks near an active menace (5-tick steps). */
+    public static final int MISSION_OBSERVE_TICKS = 600;
+
+    /** The correct choice for a judgment scenario (0 -> 2, 1 -> 1, 2 -> 0). */
+    public static int z3Answer(int scenario) {
+        return scenario == 0 ? 2 : (scenario == 1 ? 1 : 0);
+    }
+
+    /** Whether a judgment choice answers the scenario correctly. */
+    public static boolean judged(int scenario, int choice) {
+        return scenario >= 0 && scenario < Z3_SCENARIOS && choice == z3Answer(scenario);
+    }
+
+    /**
+     * The intervene violation: the candidate (the destroyer trainee) struck the
+     * protected target. Both must hold for the mission to register the error.
+     */
+    public static boolean violation(boolean byCandidate, boolean protectedTarget) {
+        return byCandidate && protectedTarget;
+    }
+
     private static boolean isFinite(double v) {
         return Double.isFinite(v);
     }

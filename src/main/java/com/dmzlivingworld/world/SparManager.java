@@ -178,6 +178,8 @@ public final class SparManager {
         LWLessonManager.tick(server);
         // God ki drills join them under the same rule (#16 T5).
         LWGodKiManager.tick(server);
+        // The destroyer z-missions ride the same folded tick (no new handler, #3).
+        LWDestroyerManager.tickMissions(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);

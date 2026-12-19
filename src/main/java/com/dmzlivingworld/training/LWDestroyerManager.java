@@ -21,6 +21,7 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -41,6 +42,11 @@ public final class LWDestroyerManager {
     private static final String BEST = "best";
     private static final String BEATEN = "beaten";
     private static final String JUDGED = "judged";
+    private static final String MISSION = "mission";
+    private static final String MISSION_ERRORS_KEY = "mission_errors";
+    private static final String MISSION_TICKS = "mission_ticks";
+    private static final String MISSION_CASE = "mission_case";
+    private static final String MISSION_DONE = "mission_done";
 
     /** Best-score keys per step (Sparking's ue1..z4). */
     static final String[] KEYS = {"ue1", "ue2", "ue3", "z1", "z2", "z3", "z4"};
@@ -84,7 +90,8 @@ public final class LWDestroyerManager {
         Panel panel = PANELS.get(player.getUUID());
         if (panel == null || token == null || !panel.token().equals(token)
                 || now > panel.expires()) return;
-        if (step < LWDestroyerActionPacket.PAUSE || step > LWDestroyerRules.FINAL) return;
+        if (step < LWDestroyerActionPacket.PAUSE
+                || (step > LWDestroyerRules.FINAL && (step < 10 || step > 12))) return;
         Long last = LAST_ACTION.get(player.getUUID());
         if (last != null && now - last < ACTION_INTERVAL_TICKS) return;
         LAST_ACTION.put(player.getUUID(), now);
@@ -107,7 +114,16 @@ public final class LWDestroyerManager {
             send(player, true, why.copy().withStyle(ChatFormatting.RED));
             return;
         }
-        // T6a/b ship the three UE lessons; the z-missions and FINAL land in T6c/e.
+        // The z-missions are menu-driven: the row action begins/abandons, the
+        // world goal completes them, and the judgment answers are actions 10-12.
+        if (step >= LWDestroyerRules.OBSERVE && step <= LWDestroyerRules.JUDGE) {
+            mission(player, step, 0);
+            return;
+        }
+        if (step >= 10 && step <= 12 && judgmentStep(record(player)) >= 0) {
+            judgmentAnswer(player, step - 10);
+            return;
+        }
         LWLessonManager.Kind kind = switch (step) {
             case LWDestroyerRules.UE_TARGETS -> LWLessonManager.Kind.UE_TARGETS;
             case LWDestroyerRules.UE_SIGN -> LWLessonManager.Kind.UE_SIGN;
@@ -183,6 +199,123 @@ public final class LWDestroyerManager {
         int held = lessonStage(player);
         return LWDestroyerRules.available(held, held, LWGodKiManager.divine(data), ego(data),
                 mastery(data, "sign"), mastery(data, "mastered"));
+    }
+
+    // -------------------------------------------------------------- z-missions
+
+    private static int missionAccepted(CompoundTag saved) {
+        return saved.contains(MISSION) ? saved.getInt(MISSION) : -1;
+    }
+
+    private static int judgmentStep(CompoundTag saved) {
+        int accepted = missionAccepted(saved);
+        return LWDestroyerRules.judgment(accepted) ? accepted : -1;
+    }
+
+    /** Begins a mission stage (the row action on an unaccepted stage). */
+    private static void mission(ServerPlayer player, int step, int choice) {
+        CompoundTag saved = record(player);
+        if (missionAccepted(saved) == step) {
+            if (goalMet(player, step, saved)) {
+                saved.putInt(MISSION, -1);
+                lessonResult(player, step, true, 100);
+            } else {
+                send(player, true, LWLang.text("destroyer.mission.status",
+                        missionStatus(player, step)).copy().withStyle(ChatFormatting.YELLOW));
+            }
+            return;
+        }
+        saved.putInt(MISSION, step);
+        saved.putInt(MISSION_ERRORS_KEY, 0);
+        saved.putInt(MISSION_TICKS, 0);
+        saved.putInt(MISSION_CASE, 0);
+        saved.putBoolean(MISSION_DONE, false);
+        player.displayClientMessage(
+                LWLang.text("destroyer.mission.accepted." + step), false);
+        send(player, true, Component.empty());
+    }
+
+    private static boolean goalMet(ServerPlayer player, int step, CompoundTag saved) {
+        if (step == LWDestroyerRules.OBSERVE) {
+            return saved.getInt(MISSION_TICKS) >= LWDestroyerRules.MISSION_OBSERVE_TICKS;
+        }
+        if (step == LWDestroyerRules.INTERVENE) {
+            return saved.getBoolean(MISSION_DONE);
+        }
+        return false;
+    }
+
+    private static String missionStatus(ServerPlayer player, int step) {
+        CompoundTag saved = record(player);
+        if (step == LWDestroyerRules.OBSERVE) {
+            return LWLang.string("destroyer.mission.observe",
+                    saved.getInt(MISSION_TICKS) * 100 / LWDestroyerRules.MISSION_OBSERVE_TICKS);
+        }
+        if (step == LWDestroyerRules.INTERVENE) {
+            return LWLang.string("destroyer.mission.intervene",
+                    saved.getInt(MISSION_ERRORS_KEY));
+        }
+        return LWLang.string("destroyer.mission.judge", saved.getInt(MISSION_CASE) + 1,
+                LWDestroyerRules.Z3_SCENARIOS);
+    }
+
+    /** The judgment answer flow: a right answer advances, all right sets judged. */
+    private static void judgmentAnswer(ServerPlayer player, int choice) {
+        CompoundTag saved = record(player);
+        int step = judgmentStep(saved);
+        int scenario = saved.getInt(MISSION_CASE);
+        if (LWDestroyerRules.judged(scenario, choice)) {
+            if (scenario + 1 < LWDestroyerRules.Z3_SCENARIOS) {
+                saved.putInt(MISSION_CASE, scenario + 1);
+                player.displayClientMessage(
+                        LWLang.text("destroyer.mission.judgment.right"), false);
+            } else {
+                saved.putBoolean(JUDGED, true);
+                saved.putInt(MISSION, -1);
+                lessonResult(player, step, true, 100);
+            }
+        } else {
+            player.displayClientMessage(
+                    LWLang.text("destroyer.mission.judgment.recheck"), false);
+        }
+        send(player, true, Component.empty());
+    }
+
+    /** A menace death during an intervene mission marks its goal met. */
+    public static void onMenaceDefeated(ServerPlayer player) {
+        CompoundTag saved = record(player);
+        if (missionAccepted(saved) == LWDestroyerRules.INTERVENE) {
+            saved.putBoolean(MISSION_DONE, true);
+        }
+    }
+
+    /** The z-mission tick, folded into the menace handler - no new tick handler (#3). */
+    /** The z-mission tick, folded into the menace handler - no new tick handler (#3). */
+    public static void tickMissions(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            tickPlayerMissions(player);
+        }
+    }
+
+    private static void tickPlayerMissions(ServerPlayer player) {
+        CompoundTag saved = record(player);
+        if (missionAccepted(saved) != LWDestroyerRules.OBSERVE) return;
+        if (!player.isAlive() || player.isCreative()) return;
+        boolean near = false;
+        for (var entity : player.level().getEntities(player, player.getBoundingBox().inflate(48.0D))) {
+            if (entity instanceof com.dmzlivingworld.entity.AmbientFighterEntity fighter
+                    && com.dmzlivingworld.world.WorldMenaceManager.isWorldMenace(fighter)) {
+                near = true;
+                break;
+            }
+        }
+        if (!near) return;
+        int ticks = saved.getInt(MISSION_TICKS) + 5;
+        saved.putInt(MISSION_TICKS, ticks);
+        if (ticks % 100 == 0) {
+            player.displayClientMessage(LWLang.text("destroyer.mission.observe.progress",
+                    ticks * 100 / LWDestroyerRules.MISSION_OBSERVE_TICKS), true);
+        }
     }
 
     // ------------------------------------------------------------------ record
