@@ -52,7 +52,7 @@ public final class LWDestroyerManager {
 
     /** Sub-phases land behind this set: T6b adds the ego-meter fights. */
     private static final Set<Integer> SUPPORTED = Set.of(LWDestroyerRules.UE_TARGETS,
-            LWDestroyerRules.UE_SIGN, LWDestroyerRules.UE_MASTERY);
+            LWDestroyerRules.UE_SIGN, LWDestroyerRules.UE_MASTERY, LWDestroyerRules.FINAL);
 
     private static final Map<UUID, Panel> PANELS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new HashMap<>();
@@ -112,6 +112,7 @@ public final class LWDestroyerManager {
             case LWDestroyerRules.UE_TARGETS -> LWLessonManager.Kind.UE_TARGETS;
             case LWDestroyerRules.UE_SIGN -> LWLessonManager.Kind.UE_SIGN;
             case LWDestroyerRules.UE_MASTERY -> LWLessonManager.Kind.UE_MASTERY;
+            case LWDestroyerRules.FINAL -> LWLessonManager.Kind.FINAL;
             default -> null;
         };
         if (kind == null) {
@@ -155,7 +156,8 @@ public final class LWDestroyerManager {
         // Sparking's DestroyerCareer.start: the native UE stack form must be
         // unlocked (FormRequisites), the release must sit at 100, and the
         // mastery lesson additionally requires the Sign form to be ACTIVE.
-        if (step == LWDestroyerRules.UE_SIGN || step == LWDestroyerRules.UE_MASTERY) {
+        if (step == LWDestroyerRules.UE_SIGN || step == LWDestroyerRules.UE_MASTERY
+                || step == LWDestroyerRules.FINAL) {
             String form = step == LWDestroyerRules.UE_SIGN ? "sign" : "mastered";
             com.dragonminez.common.config.FormConfig.FormData native_ =
                     ConfigManager.getStackForm("ultraego", form);
@@ -165,13 +167,13 @@ public final class LWDestroyerManager {
             if (data.getResources().getPowerRelease() < 100) {
                 return LWLang.text("destroyer.need.release");
             }
-            if (step == LWDestroyerRules.UE_MASTERY) {
-                var character = data.getCharacter();
-                boolean inSign = character != null
-                        && "ultraego".equals(character.getActiveStackFormGroup())
-                        && "sign".equals(character.getActiveStackForm());
-                if (!inSign) return LWLang.text("destroyer.need.stance");
-            }
+        }
+        if (step == LWDestroyerRules.UE_MASTERY) {
+            var character = data.getCharacter();
+            boolean inSign = character != null
+                    && "ultraego".equals(character.getActiveStackFormGroup())
+                    && "sign".equals(character.getActiveStackForm());
+            if (!inSign) return LWLang.text("destroyer.need.stance");
         }
         if (!SUPPORTED.contains(step)) return LWLang.text("destroyer.not_ready");
         return null;
