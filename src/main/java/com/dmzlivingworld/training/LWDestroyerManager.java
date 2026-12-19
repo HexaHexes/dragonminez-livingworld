@@ -47,6 +47,7 @@ public final class LWDestroyerManager {
     private static final String MISSION_TICKS = "mission_ticks";
     private static final String MISSION_CASE = "mission_case";
     private static final String MISSION_DONE = "mission_done";
+    private static final String SEAT_CONFIRM = "seat_confirm";
 
     /** Best-score keys per step (Sparking's ue1..z4). */
     static final String[] KEYS = {"ue1", "ue2", "ue3", "z1", "z2", "z3", "z4"};
@@ -112,6 +113,12 @@ public final class LWDestroyerManager {
         Component why = refuse(player, step);
         if (why != null) {
             send(player, true, why.copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        // A won FINAL bout offers the commission instead of a rematch: the first
+        // press asks for confirmation, the second takes the seat and appoints.
+        if (step == LWDestroyerRules.FINAL && record(player).getBoolean(BEATEN)) {
+            commission(player);
             return;
         }
         // The z-missions are menu-driven: the row action begins/abandons, the
@@ -232,6 +239,7 @@ public final class LWDestroyerManager {
         saved.putBoolean(MISSION_DONE, false);
         player.displayClientMessage(
                 LWLang.text("destroyer.mission.accepted." + step), false);
+        if (step == LWDestroyerRules.JUDGE) presentCase(player, saved.getInt(MISSION_CASE));
         send(player, true, Component.empty());
     }
 
@@ -269,6 +277,7 @@ public final class LWDestroyerManager {
                 saved.putInt(MISSION_CASE, scenario + 1);
                 player.displayClientMessage(
                         LWLang.text("destroyer.mission.judgment.right"), false);
+                presentCase(player, scenario + 1);
             } else {
                 saved.putBoolean(JUDGED, true);
                 saved.putInt(MISSION, -1);
@@ -279,6 +288,18 @@ public final class LWDestroyerManager {
                     LWLang.text("destroyer.mission.judgment.recheck"), false);
         }
         send(player, true, Component.empty());
+    }
+
+    /** The staff shows the case: its header line, then the scenario text. */
+    private static void presentCase(ServerPlayer player, int scenario) {
+        player.displayClientMessage(LWLang.text("destroyer.mission.judge",
+                scenario + 1, LWDestroyerRules.Z3_SCENARIOS), false);
+        player.displayClientMessage(caseText(scenario), false);
+    }
+
+    /** The localized judgment case for a scenario (Sparking's z3.clue lore). */
+    private static Component caseText(int scenario) {
+        return LWLang.text("destroyer.mission.judge.case." + scenario + ".text");
     }
 
     /** A menace death during an intervene mission marks its goal met. */
@@ -316,6 +337,32 @@ public final class LWDestroyerManager {
             player.displayClientMessage(LWLang.text("destroyer.mission.observe.progress",
                     ticks * 100 / LWDestroyerRules.MISSION_OBSERVE_TICKS), true);
         }
+    }
+
+    // ------------------------------------------------------------------ seat
+
+    /**
+     * The commission (Sparking's DestroyerCareer commission): a won FINAL bout
+     * takes Beerus' seat - open, or the holder's own - and appoints stage 7.
+     * The first press only asks for confirmation; taking the seat is final.
+     */
+    private static void commission(ServerPlayer player) {
+        CompoundTag saved = record(player);
+        LWDestroyerSeatData seat = LWDestroyerSeatData.get(player.serverLevel());
+        if (!seat.mayTake(player.getUUID())) {
+            send(player, true, LWLang.text("destroyer.seat.held", seat.holderName()));
+            return;
+        }
+        if (!saved.getBoolean(SEAT_CONFIRM)) {
+            saved.putBoolean(SEAT_CONFIRM, true);
+            send(player, true, LWLang.text("destroyer.confirm"));
+            return;
+        }
+        saved.putBoolean(SEAT_CONFIRM, false);
+        seat.claim(player.getUUID(), player.getGameProfile().getName());
+        saved.putInt(STAGE, LWDestroyerRules.APPOINTED);
+        player.displayClientMessage(LWLang.text("destroyer.commissioned"), false);
+        send(player, false, Component.empty());
     }
 
     // ------------------------------------------------------------------ record
@@ -392,7 +439,6 @@ public final class LWDestroyerManager {
             List<Req> shared) {
         int stage = lessonStage(player);
         boolean divine = divine(data);
-        boolean beaten = saved.getBoolean(BEATEN);
         CompoundTag best = saved.getCompound(BEST);
         List<Row> out = new ArrayList<>();
         for (int s = 0; s <= LWDestroyerRules.FINAL; s++) {
@@ -407,8 +453,9 @@ public final class LWDestroyerManager {
                 out.add(new Row(100, LWLang.text("destroyer.row.candidate"),
                         candidate ? Row.DONE : Row.LOCKED, 0, reqs));
             }
-            boolean done = s < stage || stage == LWDestroyerRules.APPOINTED
-                    || (s == LWDestroyerRules.FINAL && beaten);
+            // A won FINAL bout stays selectable: its action is the commission,
+            // not a rematch - only the appointment closes the ladder.
+            boolean done = s < stage || stage == LWDestroyerRules.APPOINTED;
             boolean current = s == stage && s == lessonStage(player)
                     && LWDestroyerRules.missing(s, stage, divine, ego(data),
                             mastery(data, "sign"), mastery(data, "mastered")).isEmpty();
@@ -419,11 +466,38 @@ public final class LWDestroyerManager {
                 LWDestroyerRules.prerequisites(s, stage, divine, ego(data),
                         mastery(data, "sign"), mastery(data, "mastered"))
                         .forEach((key, met) -> reqs.add(new Req(met, LWLang.text(key))));
+                if (s == LWDestroyerRules.FINAL) reqs.add(seatReq(player));
+                if (s == LWDestroyerRules.JUDGE && judgmentStep(saved) == LWDestroyerRules.JUDGE) {
+                    reqs.add(new Req(true, caseText(saved.getInt(MISSION_CASE))));
+                }
             }
             out.add(new Row(s, LWLang.text("destroyer.row." + KEYS[s]), status,
                     best.getInt(KEYS[s]), reqs));
         }
+        appendJudgmentAnswers(saved, out);
         return out;
+    }
+
+    /** The seat line on the FINAL row: the commission needs an open seat. */
+    private static Req seatReq(ServerPlayer player) {
+        LWDestroyerSeatData seat = LWDestroyerSeatData.get(player.serverLevel());
+        boolean open = seat.mayTake(player.getUUID());
+        return new Req(open, LWLang.text(open ? "destroyer.seat.free" : "destroyer.seat.held",
+                seat.holderName()));
+    }
+
+    /**
+     * A pending judgment shows Whis' staff cases: the answer rows carry ids
+     * 10-12, which the action handler routes into {@link #judgmentAnswer}.
+     */
+    private static void appendJudgmentAnswers(CompoundTag saved, List<Row> out) {
+        if (judgmentStep(saved) != LWDestroyerRules.JUDGE) return;
+        int scenario = saved.getInt(MISSION_CASE);
+        for (int choice = 0; choice < 3; choice++) {
+            out.add(new Row(10 + choice, LWLang.text("destroyer.mission.judge.case."
+                    + scenario + ".choice." + choice), Row.READY, 0,
+                    List.of(new Req(true, caseText(scenario)))));
+        }
     }
 
     private static void send(ServerPlayer player, boolean open, Component notice) {
