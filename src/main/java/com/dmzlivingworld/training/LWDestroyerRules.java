@@ -139,6 +139,67 @@ public final class LWDestroyerRules {
     public static final double FILL_PER_DAMAGE_FRACTION = 250.0D;
     /** The bar's floor: Beerus's health bar reads 0 at 15% health. */
     public static final double BAR_FLOOR = 0.15D;
+    /** The pass floor for the FINAL bout: the hit that crosses 15% passes. */
+    public static final double FINAL_PASS_FLOOR = 0.15D;
+
+    // ------------------------------------------------- T6e: the FINAL bout
+
+    /** Beerus at factor 1.5: factor x Jiren ToP 35 on each value (health, melee, ki). */
+    public static final double BEERUS_FACTOR = 1.5D;
+    public static final double BEERUS_BASE_HEALTH = 4032731.0D;
+    public static final double BEERUS_BASE_MELEE = 61473.4D;
+    public static final double BEERUS_BASE_KI = 55864.9D;
+
+    /** Attack wind-ups: great blasts tell for 40 ticks, everything else 30. */
+    public static final int FINAL_WINDUP = 30;
+    public static final int GREAT_WINDUP = 40;
+    /** Damage shares of the player's max health per landed strike. */
+    public static final double SHARE_GREAT = 0.40D;
+    public static final double SHARE_THRUST = 0.12D;
+    public static final double SHARE_OTHER = 0.15D;
+    /** Phase cadence: ticks between attacks per phase. */
+    public static final int PHASE1_GAP = 160;
+    public static final int PHASE2_GAP = 140;
+    public static final int PHASE3_GAP = 120;
+    /** The counter stance: tell 40t before, held 40t, every 200t, punish 15%. */
+    public static final int COUNTER_PERIOD = 200;
+    public static final int COUNTER_TELL_TICKS = 40;
+    public static final int COUNTER_HOLD = 40;
+    public static final double COUNTER_PUNISH = 0.15D;
+    public static final int COUNTER_PUNISH_COOLDOWN = 10;
+
+    /** Beerus's scaled stats at a factor (factor x Jiren ToP 35 on each value). */
+    public static double[] beerus(double factor) {
+        double f = isFinite(factor) && factor > 0.0D ? factor : BEERUS_FACTOR;
+        return new double[] {BEERUS_BASE_HEALTH * f, BEERUS_BASE_MELEE * f, BEERUS_BASE_KI * f};
+    }
+
+    /** The attack wind-up of a FINAL strike kind. */
+    public static int finalWindup(int kind) {
+        return kind == LWInstinctRules.GREAT ? LWDestroyerRules.GREAT_WINDUP : LWDestroyerRules.FINAL_WINDUP;
+    }
+
+    /** The damage share of a FINAL strike kind (of the player's max health). */
+    public static double finalShare(int kind) {
+        return kind == LWInstinctRules.GREAT ? SHARE_GREAT : (kind == LWInstinctRules.THRUST ? SHARE_THRUST : SHARE_OTHER);
+    }
+
+    /** The strike kind of a FINAL phase: 1: thrust; 2: whirl/volley alternating; 3: great/thrust. */
+    public static int finalStrikeKind(int phase, int round) {
+        return phase == 1 ? LWInstinctRules.THRUST
+                : (phase == 2 ? (round % 2 == 0 ? LWInstinctRules.WHIRL : LWInstinctRules.VOLLEY)
+                : (round % 2 == 0 ? LWInstinctRules.GREAT : LWInstinctRules.THRUST));
+    }
+
+    /** The ticks between FINAL attacks per phase. */
+    public static int finalGap(int phase) {
+        return phase == 1 ? PHASE1_GAP : (phase == 2 ? PHASE2_GAP : PHASE3_GAP);
+    }
+
+    /** The FINAL pass: a hit that would cross the 15% floor is the winning blow. */
+    public static boolean finalPass(double incoming, double health, double maxHealth) {
+        return incoming >= health - maxHealth * FINAL_PASS_FLOOR;
+    }
 
     /**
      * A hit from Beerus fills the meter proportionally to the damage taken
@@ -182,6 +243,11 @@ public final class LWDestroyerRules {
     public static double bar(double health, double maxHealth) {
         if (!isFinite(health) || !isFinite(maxHealth) || maxHealth <= 0.0D) return 0.0D;
         return Math.max(0.0D, Math.min(1.0D, (health - maxHealth * BAR_FLOOR) / (maxHealth * (1.0D - BAR_FLOOR))));
+    }
+
+    /** The bar's phase: 1 above two thirds, 2 above one third, 3 below. */
+    public static int barPhase(double bar) {
+        return bar > 2.0D / 3.0D ? 1 : (bar > 1.0D / 3.0D ? 2 : 3);
     }
 
     private static boolean isFinite(double v) {

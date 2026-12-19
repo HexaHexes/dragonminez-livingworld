@@ -82,7 +82,7 @@ public final class LWLessonManager {
     /** Lesson kinds. TARGETS is the T4 core; EXAM joins in T5c, the UE fights and instinct in T6. */
     public enum Kind {
         TARGETS(7), EXAM(3), UE_TARGETS(0), UE_SIGN(1), UE_MASTERY(2),
-        DODGE(-1), UI_SIGN(-1), UI_MASTERED(-1);
+        DODGE(-1), UI_SIGN(-1), UI_MASTERED(-1), FINAL(6);
 
         /** The destroyer-career stage this kind drives (-1 for god ki/instinct kinds). */
         private final int careerStep;
@@ -143,6 +143,9 @@ public final class LWLessonManager {
         } else if (ue) {
             needed = LWDestroyerRules.TARGET_HITS;
             budget = LWDestroyerRules.TARGET_BUDGET;
+        } else if (kind == Kind.FINAL) {
+            needed = 1;
+            budget = Integer.MAX_VALUE;
         } else {
             Long readyAt = READY_AT.get(player.getUUID());
             if (readyAt != null && !LWLessonRules.cooldownReady(now, readyAt)) {
@@ -163,6 +166,7 @@ public final class LWLessonManager {
         run.marks = marks;
         run.phase = exam ? LWGodKiManager.examPhase(player) : 0;
         RUNS.put(player.getUUID(), run);
+        if (run.kind == Kind.FINAL) prepareFinalProctor(teacher);
         // The marker lands after the run exists so the join guard recognises this entity.
         teacher.getPersistentData().putUUID(TEACHER_MARKER, player.getUUID());
         freeze(teacher, player);
@@ -226,7 +230,7 @@ public final class LWLessonManager {
         // Proctor state every tick: for the target drills the proctor freezes
         // (goals off, directors cancelled, facing the player); for the UE fights
         // it unfreezes and fights - the meter is fed by its hits.
-        if (run.kind.egoFight()) {
+        if (run.kind.egoFight() || run.kind == Kind.FINAL) {
             if (now < run.begins) return;
         } else {
             freeze(teacher, player);
@@ -239,8 +243,19 @@ public final class LWLessonManager {
             case UE_TARGETS -> tickTargets(player, run, level, now);
             case UE_SIGN, UE_MASTERY -> tickEgo(player, run, level, now, teacher);
             case DODGE, UI_SIGN, UI_MASTERED -> tickPatterns(player, run, level, now, teacher);
+            case FINAL -> tickFinal(player, run, level, now, teacher);
             default -> end(player, run, false, "ended");
         }
+    }
+
+    /** Scales the FINAL proctor to Beerus at the configured factor and heals it. */
+    private static void prepareFinalProctor(AmbientFighterEntity teacher) {
+        double[] stats = LWDestroyerRules.beerus(LWDestroyerRules.BEERUS_FACTOR);
+        var health = teacher.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (health != null) health.setBaseValue(stats[0]);
+        var damage = teacher.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (damage != null) damage.setBaseValue(stats[1]);
+        teacher.setHealth((float) stats[0]);
     }
 
     /**
@@ -403,14 +418,76 @@ public final class LWLessonManager {
     }
 
     /** The player's body centre for the attack-shape checks. */
+    /** The node's level for effects (the run's level, not the player's). */
+    private static ServerLevel level(ServerPlayer player) {
+        return player.serverLevel();
+    }
+
     private static LWInstinctRules.P body(ServerPlayer player) {
         return new LWInstinctRules.P(player.getX(),
                 player.getY() + player.getBbHeight() * 0.5D, player.getZ());
     }
 
-    /** The node's level for effects (the run's level, not the player's). */
-    private static ServerLevel level(ServerPlayer player) {
-        return player.serverLevel();
+    /**
+     * The FINAL bout: three attack phases by Beerus's health bar, a 200-t
+     * counter stance the player must respect (attacks during it are punished),
+     * and the pass at the hit that would cross the 15% floor. Beerus is
+     * unfrozen and scaled to factor 1.5.
+     */
+    private static void tickFinal(ServerPlayer player, Run run, ServerLevel level, long now,
+            AmbientFighterEntity teacher) {
+        double bar = LWDestroyerRules.bar(teacher.getHealth(), teacher.getMaxHealth());
+        int phase = LWDestroyerRules.barPhase(bar);
+        if (phase != run.phase) {
+            run.phase = phase;
+            run.nextAt = Math.max(run.nextAt, now + 40L);
+            player.displayClientMessage(LWLang.text("destroyer.final.phase." + phase)
+                    .copy().withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        }
+        if (run.attack != null) {
+            strike(player, run, teacher, now,
+                    (float) LWDestroyerRules.finalShare(run.attack.kind()));
+            return;
+        }
+        if (phase >= 2) {
+            tickCounterStance(player, run, level, now, teacher);
+        } else {
+            run.stance = 1;
+        }
+        if (now < run.nextAt) return;
+        int kind = LWDestroyerRules.finalStrikeKind(phase, run.round++);
+        windup(player, run, teacher, kind, now, LWDestroyerRules.finalWindup(kind));
+        run.nextAt = now + LWDestroyerRules.finalGap(phase);
+    }
+
+    /** The counter-stance cadence: a bell tell 40t ahead, then 40t of counters. */
+    private static void tickCounterStance(ServerPlayer player, Run run, ServerLevel level,
+            long now, AmbientFighterEntity teacher) {
+        if (run.stance == 2) {
+            if (now >= run.stanceEnds) {
+                run.stance = 1;
+                run.counterAt = now + LWInstinctRules.COUNTER_WINDOW + 140L;
+            }
+        } else {
+            if (run.counterAt == 0L) run.counterAt = now + LWInstinctRules.COUNTER_WINDOW + 140L;
+            if (!run.counterTold && now >= run.counterAt - LWInstinctRules.COUNTER_TELL) {
+                run.counterTold = true;
+                level.playSound(null, teacher.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(),
+                        SoundSource.HOSTILE, 1.0F, 0.5F);
+                board(player, LWLang.string("destroyer.board.title"),
+                        LWLang.string("destroyer.stance.coming"));
+            } else if (run.counterTold && now >= run.counterAt) {
+                run.counterTold = false;
+                run.stance = 2;
+                run.stanceEnds = now + LWInstinctRules.COUNTER_TELL;
+                board(player, LWLang.string("destroyer.board.title"),
+                        LWLang.string("destroyer.stance.counter"));
+            }
+        }
+        if (run.stance == 2 && now % 4L == 0L) {
+            level.sendParticles(ParticleTypes.FLAME, teacher.getX(), teacher.getY() + 1.2D,
+                    teacher.getZ(), 6, 0.5D, 0.7D, 0.5D, 0.01D);
+        }
     }
 
     /**
@@ -692,6 +769,25 @@ public final class LWLessonManager {
                 level(player).playSound(null, player.blockPosition(),
                         SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.2F);
             }
+            case FINAL -> {
+                // The counter stance: attacks are punished, not merely absorbed.
+                if (run.stance == 2) {
+                    event.setCanceled(true);
+                    if (now0(event) - run.lastError < LWDestroyerRules.COUNTER_PUNISH_COOLDOWN) return;
+                    run.lastError = now0(event);
+                    player.displayClientMessage(LWLang.text("destroyer.mistake.counter")
+                            .copy().withStyle(ChatFormatting.RED), true);
+                    player.hurt(player.damageSources().mobAttack(event.getEntity()),
+                            (float) Math.max(1.0D, player.getMaxHealth()
+                                    * LWDestroyerRules.COUNTER_PUNISH));
+                    return;
+                }
+                if (!LWDestroyerRules.finalPass(event.getAmount(), event.getEntity().getHealth(),
+                        event.getEntity().getMaxHealth())) return;
+                event.setCanceled(true);
+                run.passed = true;
+                end(player, run, true, null);
+            }
             case TARGETS, EXAM, UE_TARGETS, DODGE, UI_SIGN -> event.setCanceled(true);
             default -> { }
         }
@@ -713,7 +809,7 @@ public final class LWLessonManager {
                     LWGodKiRules.score(run.errors, run.budget));
             return;
         }
-        if (run.kind.egoFight()) {
+        if (run.kind.egoFight() || run.kind == Kind.FINAL) {
             int survival = (int) Math.round(100.0D * player.getHealth()
                     / Math.max(1.0D, player.getMaxHealth()));
             LWDestroyerManager.lessonResult(player, run.kind.careerStep(),
@@ -992,7 +1088,6 @@ public final class LWLessonManager {
         int errors;
         long swapAt;
         // Exam state: the phase under way, its control marks and its live drill.
-        int phase;
         List<Vec3> marks = List.of();
         LWGodKiManager.Exercise drill;
         // UE target drill: the technique locked by the first hit and each machine's pillar.
@@ -1021,6 +1116,15 @@ public final class LWLessonManager {
         LWInstinctRules.Attack attack;
         long strikeAt;
         long nextAt;
+        // FINAL: the bout phase (by Beerus's health bar), the counter stance and
+        // the attack round counter.
+        int phase;
+        int stance = 1;
+        long stanceEnds;
+        long counterAt;
+        boolean counterTold;
+        int round;
+        long lastError;
 
         Run(Kind kind, UUID player, UUID teacher, long begins, long startedAt, int needed, int budget) {
             this.kind = kind;
