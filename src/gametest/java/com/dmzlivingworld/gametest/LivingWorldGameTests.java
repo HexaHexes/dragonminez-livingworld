@@ -4,23 +4,43 @@ import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.quest.LWProgressObjective;
 import com.dmzlivingworld.quest.LWQuestBridge;
+import com.dmzlivingworld.wish.LWWishRules;
 import com.dmzlivingworld.world.ClearWantedWish;
 import com.dmzlivingworld.world.FighterRevivalWish;
 import com.dmzlivingworld.world.FighterWishIntegration;
+import com.dragonminez.common.network.C2S.GrantWishC2S;
 import com.dragonminez.common.quest.Quest;
 import com.dragonminez.common.quest.QuestRegistry;
+import com.dragonminez.common.util.types.items.GenericItemDTO;
 import com.dragonminez.common.wish.DragonWishRegistry;
 import com.dragonminez.common.wish.Wish;
+import com.dragonminez.common.wish.wishes.AttributePointsWish;
+import com.dragonminez.common.wish.wishes.AttributesWish;
+import com.dragonminez.common.wish.wishes.ChangeDifficultyWish;
+import com.dragonminez.common.wish.wishes.CommandWish;
+import com.dragonminez.common.wish.wishes.ItemListWish;
+import com.dragonminez.common.wish.wishes.ItemWish;
+import com.dragonminez.common.wish.wishes.MultiItemWish;
+import com.dragonminez.common.wish.wishes.PassiveResetWish;
+import com.dragonminez.common.wish.wishes.ReCustomizeWish;
+import com.dragonminez.common.wish.wishes.RelocateStatsWish;
+import com.dragonminez.common.wish.wishes.ResetStoryWish;
 import com.dragonminez.common.wish.wishes.ReviveWish;
+import com.dragonminez.common.wish.wishes.SkillWish;
+import com.dragonminez.common.wish.wishes.TPSWish;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -30,7 +50,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * registered entity type constructs, the ambient fighter joins a world, and
  * the merged revive wish (issue #2) retires DMZ's native one idempotently, and
  * the faction-request quest records (issue #15 Q2) install into the world and
- * load through DragonMineZ's real quest parser.
+ * load through DragonMineZ's real quest parser, and the wish-layer merge
+ * (issue #17 W1) survives interleaved Sparking re-ensures without losing or
+ * duplicating entries while DMZ's packet decoder round-trips the pick model.
  *
  * <p>Keep the {@code expectedTests} count in {@code build.gradle} in sync
  * with the number of {@code @GameTest} methods here, or the harness fails
@@ -150,5 +172,199 @@ public final class LivingWorldGameTests {
                     key + ": record must sit on the percent scale, got " + objective.getRequired());
         }
         helper.succeed();
+    }
+
+    /**
+     * Builds one wish of each of the fourteen DMZ native types (in table order)
+     * so the test also pins the type strings the rules table is keyed by.
+     */
+    private static List<Wish> nativeWishes() {
+        return List.of(new AttributesWish("lw native", "native", 1),
+                new AttributePointsWish("lw native", "native", 1),
+                new TPSWish("lw native", "native", 1),
+                new SkillWish("lw native", "native", "fly", 1),
+                new ItemListWish("lw native", "native", new ArrayList<GenericItemDTO>()),
+                new ItemWish("lw native", "native", "minecraft:stone", 1),
+                new MultiItemWish("lw native", "native",
+                        new ArrayList<Tuple<String, Integer>>()),
+                new PassiveResetWish("lw native", "native"),
+                new ReCustomizeWish("lw native", "native"),
+                new RelocateStatsWish("lw native", "native"),
+                new ChangeDifficultyWish("lw native", "native"),
+                new ResetStoryWish("lw native", "native"),
+                new ReviveWish("lw native revive", "native", 3),
+                new CommandWish("lw native", "native", "say x"));
+    }
+
+    /** Sparking's three injectors' entries for a dragon (shenron 4, porunga 2). */
+    private static List<Wish> sparkingWishes(String dragon) {
+        List<Wish> out = new ArrayList<>();
+        boolean shenron = "shenron".equals(dragon);
+        boolean porunga = "porunga".equals(dragon);
+        if (shenron) {
+            out.add(new ItemWish("lw sparking potential", "sparking",
+                    "dmzsparking:potential_wish", 1));
+            out.add(new CommandWish("lw sparking companion create", "sparking", "say create"));
+        }
+        if (shenron || porunga) {
+            out.add(new CommandWish("lw sparking companion separate", "sparking",
+                    "say separate"));
+            out.add(new CommandWish("lw sparking restore planet", "sparking", "say planet"));
+        }
+        return out;
+    }
+
+    /**
+     * Sparking's re-ensure pipeline is idempotent: after every command it re-reads
+     * the registry and re-adds its own entries only when missing. This models one
+     * read-modify-write pass of that pipeline for the interleave.
+     */
+    private static void simulateSparkingReensure() {
+        final Map<String, List<Wish>> rebuilt = new LinkedHashMap<>();
+        DragonWishRegistry.getServerWishes().forEach((dragon, wishes) -> {
+            final List<Wish> copy = new ArrayList<>(wishes);
+            for (Wish entry : sparkingWishes(dragon)) {
+                boolean present = copy.stream()
+                        .anyMatch(w -> w.getName().equals(entry.getName())
+                                && w.getType().equals(entry.getType()));
+                if (!present) copy.add(entry);
+            }
+            rebuilt.put(dragon, copy);
+        });
+        DragonWishRegistry.setServerWishes(rebuilt);
+    }
+
+    /**
+     * Issue #17 W1: the merge contract (plan finding 4) - after LW's
+     * {@link FighterWishIntegration} rebuild, interleaved with Sparking's
+     * re-ensure, the registry holds exactly LW's wishes plus the DMZ native and
+     * Sparking entries: the native revive retires, LW's revive choice and
+     * clear-wanted land once per supported dragon (Sparking's reviveListed
+     * check), nothing is lost and nothing is duplicated.
+     */
+    @GameTest(template = "empty")
+    public static void wish_merge_registry_invariant(final GameTestHelper helper) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        final Map<String, List<Wish>> registry = new LinkedHashMap<>();
+        final Map<String, List<Wish>> seeded = new LinkedHashMap<>();
+        for (final String dragon : List.of("shenron", "shenlong", "porunga",
+                "porunga_daima")) {
+            final List<Wish> wishes = new ArrayList<>(nativeWishes());
+            wishes.addAll(sparkingWishes(dragon));
+            seeded.put(dragon, wishes);
+            registry.put(dragon, new ArrayList<>(wishes));
+        }
+        // The corpus pins each constructed native's type against the rules table.
+        final List<String> nativeTypes = seeded.get("shenron").stream()
+                .limit(LWWishRules.DMZ_TYPES.size())
+                .map(Wish::getType).toList();
+        helper.assertTrue(nativeTypes.equals(LWWishRules.DMZ_TYPES),
+                "DMZ wish classes disagree with the rules table: " + nativeTypes);
+        DragonWishRegistry.setServerWishes(registry);
+        FighterWishIntegration.refresh(server);
+        simulateSparkingReensure();
+        FighterWishIntegration.refresh(server);
+        final Map<String, List<Wish>> after = DragonWishRegistry.getServerWishes();
+        for (final Map.Entry<String, List<Wish>> dragonEntry : seeded.entrySet()) {
+            final String dragon = dragonEntry.getKey();
+            final List<Wish> list = after.get(dragon);
+            helper.assertTrue(list != null, "wish list missing: " + dragon);
+            final boolean supported = List.of("shenron", "shenlong", "porunga")
+                    .contains(dragon);
+            final long nativeRevive = list.stream()
+                    .filter(w -> w instanceof ReviveWish).count();
+            final long choice = list.stream()
+                    .filter(w -> w instanceof FighterRevivalWish).count();
+            final long clear = list.stream()
+                    .filter(w -> w instanceof ClearWantedWish).count();
+            helper.assertTrue(nativeRevive == 0,
+                    dragon + ": native revive wish not retired: " + nativeRevive);
+            helper.assertTrue(choice == (supported ? 1 : 0),
+                    dragon + ": choice wish count " + choice);
+            helper.assertTrue(clear == (supported ? 1 : 0),
+                    dragon + ": clear-wanted count " + clear);
+            if (supported) {
+                helper.assertTrue(choice == 1,
+                        dragon + ": no listed revive, Sparking's connect() would refuse");
+            }
+            // Every seeded entry except the retired native revive survives, exactly once.
+            for (final Wish entry : dragonEntry.getValue()) {
+                if (entry instanceof ReviveWish) continue;
+                final long found = list.stream().filter(w -> w == entry).count();
+                helper.assertTrue(found == 1,
+                        dragon + ": '" + entry.getName() + "' found " + found + " times");
+            }
+            // No stray type ids: everything is a DMZ type or an LW wish type.
+            final long stray = list.stream()
+                    .filter(w -> !LWWishRules.DMZ_TYPES.contains(w.getType())
+                            && !LWWishRules.LW_WISH_TYPES.contains(w.getType()))
+                    .count();
+            helper.assertTrue(stray == 0, dragon + ": " + stray + " wishes with unknown type ids");
+            // Expected size: natives minus the retired revive, plus Sparking's and LW's.
+            final int expectedSize = LWWishRules.DMZ_TYPES.size() - 1
+                    + sparkingWishes(dragon).size() + (supported ? 2 : 0);
+            helper.assertTrue(list.size() == expectedSize,
+                    dragon + ": list holds " + list.size() + ", expected " + expectedSize);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Issue #17 W1 (Sparking's packet corpus): the pick model's output feeds
+     * DragonMineZ's {@code GrantWishC2S} constructor, and the encoder/decoder
+     * round-trip reproduces the exact bytes, so the W2 screen can submit
+     * through DMZ's packet unchanged.
+     */
+    @GameTest(template = "empty")
+    public static void wish_pick_packet_roundtrips(final GameTestHelper helper) {
+        final UUID a = new UUID(1L, 1L);
+        final UUID b = new UUID(2L, 2L);
+        final UUID c = new UUID(3L, 3L);
+        final LWWishRules.Picks life = LWWishRules.Picks.of(3,
+                List.of(new LWWishRules.Spec(true, 0), new LWWishRules.Spec(true, 3),
+                        new LWWishRules.Spec(true, 1)));
+        life.setTargets(List.of(a, b, c));
+        life.add(0);
+        life.add(1);
+        life.add(2);
+        helper.assertTrue(life.confirmPressed() == LWWishRules.Step.PICKER
+                        && life.pickerSlot() == 1,
+                "first revive slot does not open the target choice");
+        life.togglePick(b);
+        life.togglePick(a);
+        helper.assertTrue(life.confirmPressed() == LWWishRules.Step.PICKER
+                        && life.pickerSlot() == 2,
+                "second revive slot does not open the target choice");
+        life.togglePick(a);
+        life.togglePick(c);
+        helper.assertTrue(life.confirmPressed() == LWWishRules.Step.READY,
+                "all targets chosen but not ready");
+        final List<Integer> indices = life.indices();
+        final List<List<UUID>> targets = life.targets();
+        helper.assertTrue(indices.equals(List.of(0, 1, 2)), "indices: " + indices);
+        helper.assertTrue(targets.equals(List.of(List.of(), List.of(b, a), List.of(c))),
+                "targets: " + targets);
+        final byte[] ours = encode(new GrantWishC2S(77, "porunga",
+                new ArrayList<>(indices), new ArrayList<>(targets)));
+        final byte[] direct = encode(new GrantWishC2S(77, "porunga",
+                new ArrayList<>(List.of(0, 1, 2)),
+                new ArrayList<>(List.of(List.of(), List.of(b, a), List.of(c)))));
+        helper.assertTrue(java.util.Arrays.equals(ours, direct),
+                "the pick model's packet bytes differ from DMZ's constructor");
+        final FriendlyByteBuf reader = new FriendlyByteBuf(Unpooled.wrappedBuffer(ours));
+        final GrantWishC2S back = GrantWishC2S.decode(reader);
+        helper.assertTrue(java.util.Arrays.equals(encode(back), ours),
+                "DMZ's decoder does not read the packet back unchanged");
+        helper.succeed();
+    }
+
+    private static byte[] encode(final GrantWishC2S packet) {
+        final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            GrantWishC2S.encode(packet, buf);
+            return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
+        } finally {
+            buf.release();
+        }
     }
 }
