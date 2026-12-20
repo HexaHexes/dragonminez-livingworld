@@ -3,6 +3,7 @@ package com.dmzlivingworld.training;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
 import com.dmzlivingworld.client.particle.LWKiTrainingParticles;
+import com.dmzlivingworld.compat.CharacterSlotsCompat;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.network.LWGodKiActionPacket;
@@ -116,6 +117,7 @@ public final class LWGodKiManager {
     /** Opens the training menu ({@code /livingworld lesson menu}). */
     public static void openMenu(ServerPlayer player) {
         if (player == null) return;
+        CharacterSlotsCompat.sync(player);
         long now = player.serverLevel().getGameTime();
         Long last = LAST_ACTION.get(player.getUUID());
         if (last != null && now - last < ACTION_INTERVAL_TICKS) return;
@@ -136,6 +138,7 @@ public final class LWGodKiManager {
     /** Menu action: start a module, refresh the rows or pause the running exercise. */
     public static void action(ServerPlayer player, UUID token, int module) {
         if (player == null) return;
+        CharacterSlotsCompat.sync(player);
         long now = player.serverLevel().getGameTime();
         Panel panel = PANELS.get(player.getUUID());
         if (panel == null || token == null || !panel.token().equals(token)

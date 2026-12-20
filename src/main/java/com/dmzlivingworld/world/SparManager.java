@@ -322,6 +322,22 @@ public final class SparManager {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        endSessions(player, true);
+    }
+
+    /**
+     * Character-switch teardown ({@code CharacterSlotsCompat}): the same
+     * session teardown as a logout, but without the reconnect bookkeeping -
+     * the suspended spar belongs to the character that started it, so its
+     * reconnect state must not be written into the incoming character's
+     * persistent data.
+     */
+    public static void onCharacterSwitch(ServerPlayer player) {
+        if (player == null) return;
+        endSessions(player, false);
+    }
+
+    private static void endSessions(ServerPlayer player, boolean recordReconnect) {
         // Lesson runs fold into the same logout path - their board clears while the
         // player connection is still open (#16 T4). God ki drills fold in as well.
         LWLessonManager.onLogout(player);
@@ -342,11 +358,11 @@ public final class SparManager {
         if (fighter != null) {
             fighter.clearFire();
             fighter.setPersistenceRequired();
-            rememberReconnectState(player, fighter, elapsed);
+            if (recordReconnect) rememberReconnectState(player, fighter, elapsed);
             // End only the live combat ownership while the player is gone. The SPAR progressive
             // advance is deliberately retained and reconciled if this same session resumes.
             fighter.endSanctionedMatch();
-        } else {
+        } else if (recordReconnect) {
             player.getPersistentData().putLong(RECONNECT_ELAPSED, elapsed);
         }
     }
