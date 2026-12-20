@@ -176,6 +176,7 @@ dependencies {
     def curiosVersionId = 'IPQlZkz1'            // curios-forge-5.14.1+1.20.1
     def terrablenderVersionId = 'IfcgopfA'      // terrablender-forge-1.20.1-3.0.1.11
     def dmzSparkingFileId = '9657085'           // dmzsparking-1.5.1 (project dmzsparking-1663613)
+    def characterSlotsVersion = '1.0.0'         // dragonminezcharactersplus-1.0.0 (InmortalPx)
 
     // Integration targets: compile against the real APIs, never ship them.
     // DragonMine Z and GeckoLib are mandatory in mods.toml - the mod cannot
@@ -185,6 +186,11 @@ dependencies {
     modCompileOnly "maven.modrinth:curios:${curiosVersionId}"
     modCompileOnly "maven.modrinth:terrablender:${terrablenderVersionId}"
     modCompileOnly "curse.maven:dmzsparking-1663613:${dmzSparkingFileId}"
+
+    // DragonMine Z: Character Slots - LW's per-player data follows character
+    // switches (compat/CharacterSlotsCompat). Compile-only: LW gates everything
+    // on ModList at runtime, so the gate's mod graph does not include it.
+    modCompileOnly "maven.modrinth:dragonminezcharactersplus:${characterSlotsVersion}"
 
     // GameTest runtime: the exact mod graph the pack runs - DMZ with its
     // mandatory dependencies (not transitive under MDG, so they are listed),

@@ -16,6 +16,19 @@ public final class LivingWorldLifecycle {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        clearPlayerRuntime(player);
+        // SparManager owns its PlayerLoggedOutEvent cleanup because it must also release the
+        // fighter's sanctioned-match state. Do not remove its session here before that handler
+        // can perform the paired NPC cleanup.
+    }
+
+    /**
+     * Full process-local teardown of one player's runtime state. Shared by the
+     * logout path above and the Character Slots switch path
+     * ({@code CharacterSlotsCompat}): an outgoing character's runtime entries
+     * must not follow the account into the incoming one.
+     */
+    public static void clearPlayerRuntime(ServerPlayer player) {
         PowerSensingManager.clearRuntime(player.getUUID());
         LivingBondManager.clearRuntime(player.getUUID());
         RescueMissionManager.clearRuntime(player);
@@ -23,9 +36,6 @@ public final class LivingWorldLifecycle {
         FighterPowerSpikeReactionManager.clearRuntime(player.getUUID());
         FighterTransformationReactionManager.clearRuntime(player.getUUID());
         WorldEventNavigationManager.clearRuntime(player.getUUID());
-        // SparManager owns its PlayerLoggedOutEvent cleanup because it must also release the
-        // fighter's sanctioned-match state. Do not remove its session here before that handler
-        // can perform the paired NPC cleanup.
     }
 
     @SubscribeEvent

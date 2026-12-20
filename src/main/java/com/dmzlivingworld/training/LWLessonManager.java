@@ -2,6 +2,7 @@ package com.dmzlivingworld.training;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
+import com.dmzlivingworld.compat.CharacterSlotsCompat;
 import com.dmzlivingworld.config.LivingWorldConfig;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
@@ -120,6 +121,7 @@ public final class LWLessonManager {
      * Starts a lesson run. Returns null on success, or a refusal component the caller shows.
      */
     public static Component start(ServerPlayer player, Kind kind) {
+        CharacterSlotsCompat.sync(player);
         if (!LivingWorldConfig.lwTrainingEnabled() || !LivingWorldConfig.lwTrainingLessonsEnabled()) {
             return LWLang.text("lesson.disabled");
         }
@@ -182,6 +184,7 @@ public final class LWLessonManager {
 
     /** Cancels the caller's active lesson without reward or cooldown. */
     public static void stop(ServerPlayer player) {
+        CharacterSlotsCompat.sync(player);
         Run run = player == null ? null : RUNS.get(player.getUUID());
         if (run == null) {
             if (player != null) player.displayClientMessage(LWLang.text("lesson.none"), true);
