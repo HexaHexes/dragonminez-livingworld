@@ -339,10 +339,12 @@ public final class SparManager {
 
     private static void endSessions(ServerPlayer player, boolean recordReconnect) {
         // Lesson runs fold into the same logout path - their board clears while the
-        // player connection is still open (#16 T4). God ki drills fold in as well.
+        // player connection is still open (#16 T4). God ki drills and the wish
+        // screen panel (#17 W2) clear here too; stale tokens must not survive.
         LWLessonManager.onLogout(player);
         LWGodKiManager.onLogout(player);
         LWDestroyerManager.onLogout(player);
+        com.dmzlivingworld.wish.LWWishScreenHandler.onLogout(player);
         if (X7_SPARS.containsKey(player.getUUID())) {
             finishX7(player.getServer(), player.getUUID(), false, null, false);
             return;

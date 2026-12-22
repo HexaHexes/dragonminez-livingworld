@@ -72,6 +72,7 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.IntValue LW_TRAINING_LESSON_REWARD_TP;
     public static final ForgeConfigSpec.IntValue LW_TRAINING_LESSON_COOLDOWN_TICKS;
     public static final ForgeConfigSpec.BooleanValue LW_TRAINING_GODKI_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue WISH_SCREEN_ENABLED;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -350,6 +351,9 @@ public final class LivingWorldConfig {
                         "God ki acquisition training (issue #16 T5): the Whis training menu, release drills,",
                         "meditations, chores, the exam and the divine ki grant. Requires lwTrainingEnabled.")
                 .define("lwTrainingGodKiEnabled", true);
+        WISH_SCREEN_ENABLED = builder
+                .comment("Living World's wish screen replaces DMZ's own wish screen.")
+                .define("lwWishScreenEnabled", true);
         builder.pop();
 
         builder.pop();
@@ -470,6 +474,7 @@ public final class LivingWorldConfig {
     public static int lwTrainingLessonRewardTp() { return LW_TRAINING_LESSON_REWARD_TP.get(); }
     public static int lwTrainingLessonCooldownTicks() { return LW_TRAINING_LESSON_COOLDOWN_TICKS.get(); }
     public static boolean lwTrainingGodKiEnabled() { return LW_TRAINING_GODKI_ENABLED.get(); }
+    public static boolean lwWishScreenEnabled() { return WISH_SCREEN_ENABLED.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }

@@ -107,7 +107,7 @@ spotless {
 // Grade the run on the log summary (the task's exit code is not a reliable
 // signal, and a run with zero tests still exits 0). Keep expectedTests in sync
 // with the @GameTest methods.
-def expectedTests = 7
+def expectedTests = 9
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def startedAt = 0L
     doFirst {

@@ -126,7 +126,12 @@ public final class LivingWorldCommands {
                 // Public destroyer entry (issue #16 T6): same public root.
                 .then(Commands.literal("destroyer")
                         .then(Commands.literal("menu").executes(ctx ->
-                                openDestroyerMenu(ctx.getSource().getPlayerOrException())))));
+                                openDestroyerMenu(ctx.getSource().getPlayerOrException()))))
+                // Public wish entry (issue #17 W2): the screen opens only when
+                // the player's own summoned dragon stands within reach; the
+                // handler validates config, panel token and rate limit itself.
+                .then(Commands.literal("wish").executes(ctx ->
+                        openWishScreen(ctx.getSource().getPlayerOrException()))));
         event.getDispatcher().register(
                 Commands.literal("lw")
                         .requires(source -> source.hasPermission(2))
@@ -568,6 +573,11 @@ public final class LivingWorldCommands {
 
     private static int openGodKiMenu(ServerPlayer player) {
         LWGodKiManager.openMenu(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int openWishScreen(ServerPlayer player) {
+        com.dmzlivingworld.wish.LWWishScreenHandler.open(player);
         return Command.SINGLE_SUCCESS;
     }
 

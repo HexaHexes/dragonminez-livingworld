@@ -2,6 +2,8 @@ package com.dmzlivingworld.world;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.client.LWLang;
+import com.dragonminez.common.dragonball.DragonBallDefinitions;
+import com.dragonminez.common.init.entities.dragon.DragonWishEntity;
 import com.dragonminez.common.network.NetworkHandler;
 import com.dragonminez.common.network.S2C.SyncWishesS2C;
 import com.dragonminez.common.wish.DragonWishRegistry;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TickEvent;
@@ -69,6 +72,25 @@ public final class FighterWishIntegration {
     /** Marks the registry for a safe server-thread merge after DMZ has finished reloading it. */
     public static void requestRefresh() {
         refreshPending = true;
+    }
+
+    /**
+     * The dragon the player's wishes are listed under (the registry key).
+     * The player's wish list lives under the dragon they summoned, so the
+     * screen is that dragon's screen; return null when no dragon is active.
+     */
+    public static String activeDragonId(ServerPlayer player) {
+        if (player == null) return null;
+        ServerLevel level = player.serverLevel();
+        for (DragonWishEntity dragon : level.getEntitiesOfClass(DragonWishEntity.class,
+                player.getBoundingBox().inflate(50.0D))) {
+            if (dragon.isRemoved() || dragon.isFading() || dragon.hasGrantedWish()) continue;
+            if (!dragon.getOwnerName().equals(player.getName().getString())) continue;
+            String definitionId = dragon.getDragonDefinitionId();
+            if (definitionId != null && !definitionId.isBlank()
+                    && DragonBallDefinitions.getDragon(definitionId) != null) return definitionId;
+        }
+        return null;
     }
 
     private static boolean supportsLivingWorldWishes(String dragonId) {
