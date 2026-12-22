@@ -5179,6 +5179,18 @@
     "livingworld.wish.mark.no_effect":  "Would grant nothing",
     "livingworld.wish.mark.locked":  "Locked by the dragon",
     "livingworld.wish.mark.unknown":  "Unknown wish",
+
+    "livingworld.wish.screen.title":  "WISHES",
+    "livingworld.wish.screen.pick":  "Pick",
+    "livingworld.wish.screen.confirm":  "Confirm",
+    "livingworld.wish.screen.takeback":  "Take Back",
+    "livingworld.wish.screen.close":  "Close",
+    "livingworld.wish.screen.no_dragon":  "No dragon is waiting for your wish right now.",
+    "livingworld.wish.screen.submitted":  "Your wish has been spoken.",
+    "livingworld.wish.screen.confirm.needed":  "%s needs an extra confirmation step before it can be granted.",
+    "livingworld.wish.screen.confirm.all":  "Every pick must survive the confirm step.",
+    "livingworld.wish.screen.confirm.header":  "BEFORE YOU WISH",
+
     "livingworld.wish.idle.no_character":  "You have no character to train yet.",
     "livingworld.wish.idle.nothing_given":  "This wish would grant nothing.",
     "livingworld.wish.idle.skill_reached":  "You already meet the asked level.",
