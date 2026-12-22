@@ -2,6 +2,8 @@ package com.dmzlivingworld.gametest;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.LWEntities;
+import com.dmzlivingworld.network.LWWishActionPacket;
+import com.dmzlivingworld.network.LWWishScreenPacket;
 import com.dmzlivingworld.quest.LWProgressObjective;
 import com.dmzlivingworld.quest.LWQuestBridge;
 import com.dmzlivingworld.wish.LWWishRules;
@@ -38,6 +40,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Tuple;
@@ -52,7 +55,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * the faction-request quest records (issue #15 Q2) install into the world and
  * load through DragonMineZ's real quest parser, and the wish-layer merge
  * (issue #17 W1) survives interleaved Sparking re-ensures without losing or
- * duplicating entries while DMZ's packet decoder round-trips the pick model.
+ * duplicating entries while DMZ's packet decoder round-trips the pick model,
+ * and the wish screen's snapshot and action packets (issue #17 W2) survive
+ * their own codecs, including the null-field fallbacks.
  *
  * <p>Keep the {@code expectedTests} count in {@code build.gradle} in sync
  * with the number of {@code @GameTest} methods here, or the harness fails
@@ -356,6 +361,89 @@ public final class LivingWorldGameTests {
         helper.assertTrue(java.util.Arrays.equals(encode(back), ours),
                 "DMZ's decoder does not read the packet back unchanged");
         helper.succeed();
+    }
+
+    /** The wish screen's snapshot packet survives its codec (issue #17 W2). */
+    @GameTest(template = "empty")
+    public static void wish_screen_snapshot_roundtrip(final GameTestHelper helper) {
+        final UUID token = new UUID(4L, 4L);
+        final List<LWWishScreenPacket.Entry> entries = List.of(
+                new LWWishScreenPacket.Entry("attributes",
+                        Component.literal("Power"), Component.literal("Affects only you"),
+                        true, false, true),
+                new LWWishScreenPacket.Entry("resetstory",
+                        Component.literal("Story"), Component.literal("Cannot be undone"),
+                        false, true, true));
+        final List<LWWishScreenPacket.Req> confirms = List.of(
+                new LWWishScreenPacket.Req(true,
+                        Component.literal("Every pick must survive the confirm step.")));
+        final LWWishScreenPacket screen = new LWWishScreenPacket(true, token,
+                Component.literal("notice"), "shenron", entries, confirms);
+        final LWWishScreenPacket back = LWWishScreenPacket.decode(
+                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeScreen(screen))));
+        helper.assertTrue(back.open() && token.equals(back.token()),
+                "the screen header did not survive the round trip");
+        helper.assertTrue("shenron".equals(back.dragonId())
+                && "notice".equals(back.notice().getString()),
+                "the dragon id or notice did not survive the round trip");
+        final LWWishScreenPacket.Entry first = back.entries().get(0);
+        final LWWishScreenPacket.Entry second = back.entries().get(1);
+        helper.assertTrue(back.entries().size() == 2, "the entry count changed");
+        helper.assertTrue("attributes".equals(first.type()) && first.picked()
+                && !first.needsConfirm(), "the first entry did not survive");
+        helper.assertTrue("resetstory".equals(second.type()) && !second.picked()
+                && second.needsConfirm(), "the second entry did not survive");
+        helper.assertTrue("Power".equals(first.themeLabel().getString())
+                && "Cannot be undone".equals(second.markLabel().getString()),
+                "the labels did not survive");
+        helper.assertTrue(back.confirms().size() == 1
+                && back.confirms().get(0).met()
+                && back.confirms().get(0).text().getString().contains("confirm step"),
+                "the confirm requirements did not survive the round trip");
+        helper.succeed();
+    }
+
+    /** The wish screen's action packet survives its codec (issue #17 W2). */
+    @GameTest(template = "empty")
+    public static void wish_screen_action_roundtrip(final GameTestHelper helper) {
+        final UUID token = new UUID(5L, 5L);
+        final LWWishActionPacket action = new LWWishActionPacket(token,
+                LWWishActionPacket.PICK, "attributes");
+        final LWWishActionPacket back = LWWishActionPacket.decode(
+                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeAction(action))));
+        helper.assertTrue(token.equals(back.token()),
+                "the action token did not survive the round trip");
+        helper.assertTrue(back.action() == LWWishActionPacket.PICK
+                && "attributes".equals(back.wishType()),
+                "the action did not survive the round trip");
+        final LWWishActionPacket blank = LWWishActionPacket.decode(
+                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeAction(
+                        new LWWishActionPacket(null, LWWishActionPacket.CLOSE, null)))));
+        helper.assertTrue(new UUID(0L, 0L).equals(blank.token())
+                && blank.action() == LWWishActionPacket.CLOSE
+                && "".equals(blank.wishType()),
+                "the null fallbacks did not survive the round trip");
+        helper.succeed();
+    }
+
+    private static byte[] encodeScreen(final LWWishScreenPacket packet) {
+        final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            LWWishScreenPacket.encode(packet, buf);
+            return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
+        } finally {
+            buf.release();
+        }
+    }
+
+    private static byte[] encodeAction(final LWWishActionPacket packet) {
+        final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            LWWishActionPacket.encode(packet, buf);
+            return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
+        } finally {
+            buf.release();
+        }
     }
 
     private static byte[] encode(final GrantWishC2S packet) {

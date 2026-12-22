@@ -23,7 +23,7 @@
     <suppress checks="RegexpMultilineCheck" files="FighterPowerStatScaler\.java" lines="41,102"/>
     <suppress checks="RegexpMultilineCheck" files="FighterRelationshipManager\.java" lines="221"/>
     <suppress checks="RegexpMultilineCheck" files="FighterScientistManager\.java" lines="258,548"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterWishIntegration\.java" lines="34"/>
+    <suppress checks="RegexpMultilineCheck" files="FighterWishIntegration\.java" lines="37"/>
     <suppress checks="RegexpMultilineCheck" files="LivingWorldGodRitualManager\.java" lines="63"/>
     <suppress checks="RegexpMultilineCheck" files="PhysicalContinuityManager\.java" lines="261"/>
     <suppress checks="RegexpMultilineCheck" files="RedRibbonExperimentManager\.java" lines="197"/>

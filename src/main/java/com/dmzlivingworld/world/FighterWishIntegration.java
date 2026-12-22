@@ -82,7 +82,6 @@ public final class FighterWishIntegration {
     public static String activeDragonId(ServerPlayer player) {
         if (player == null) return null;
         ServerLevel level = player.serverLevel();
-        if (level == null) return null;
         for (DragonWishEntity dragon : level.getEntitiesOfClass(DragonWishEntity.class,
                 player.getBoundingBox().inflate(50.0D))) {
             if (dragon.isRemoved() || dragon.isFading() || dragon.hasGrantedWish()) continue;
