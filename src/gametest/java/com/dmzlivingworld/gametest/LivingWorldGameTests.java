@@ -379,18 +379,21 @@ public final class LivingWorldGameTests {
                 new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeScreen(screen))));
         helper.assertTrue(back.open() && back.dragonEntityId() == 77,
                 "the dragon entity id did not survive the round trip");
-        helper.assertTrue("shenron".equals(back.dragonType()) && back.maxWishes() == 1
-                && back.storyFactor() == 0.5D,
+        helper.assertTrue("shenron".equals(back.dragonType()) && back.maxWishes() == 1,
                 "the screen header did not survive the round trip");
+        helper.assertTrue(Double.compare(back.storyFactor(), 0.5D) == 0,
+                "the story factor did not survive the round trip");
         final LWWishScreenPacket.Entry first = back.entries().get(0);
         final LWWishScreenPacket.Entry second = back.entries().get(1);
         helper.assertTrue(back.entries().size() == 2, "the entry count changed");
         helper.assertTrue(first.index() == 0 && "attributes".equals(first.type())
-                && first.repeatable() && first.maxTargets() == 0
-                && !first.needsConfirm(), "the first entry did not survive");
-        helper.assertTrue(second.index() == 1 && "resetstory".equals(second.type())
-                && !second.repeatable() && second.needsConfirm(),
+                && first.repeatable(), "the first entry did not survive");
+        helper.assertTrue(first.maxTargets() == 0 && !first.needsConfirm(),
+                "the first entry's pick rules did not survive");
+        helper.assertTrue(second.index() == 1 && "resetstory".equals(second.type()),
                 "the second entry did not survive");
+        helper.assertTrue(!second.repeatable() && second.needsConfirm(),
+                "the second entry's pick rules did not survive");
         helper.assertTrue("Power".equals(first.label().getString())
                 && "Cannot be undone".equals(second.marks().getString()),
                 "the labels did not survive");
@@ -423,9 +426,11 @@ public final class LivingWorldGameTests {
     public static void wish_screen_pick_grant(final GameTestHelper helper) {
         final LWWishRules.Picks picks = LWWishRules.Picks.of(1, List.of(
                 new LWWishRules.Spec(true, 0), new LWWishRules.Spec(true, 1)));
-        picks.setTargets(List.of(new UUID(8L, 8L)));
         helper.assertTrue(picks.locked(1),
                 "a target wish with no targets must be locked");
+        picks.setTargets(List.of(new UUID(8L, 8L)));
+        helper.assertTrue(!picks.locked(1),
+                "a target wish with a roster must unlock");
         picks.add(0);
         helper.assertTrue(picks.confirmPressed() == LWWishRules.Step.READY,
                 "a single wish without targets should be ready at once");

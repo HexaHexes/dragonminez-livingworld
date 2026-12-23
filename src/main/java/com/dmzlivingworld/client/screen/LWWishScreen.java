@@ -356,6 +356,11 @@ public final class LWWishScreen extends Screen implements LivingWorldScreenMarke
                             .map(e -> new LWWishRules.Spec(e.repeatable(), e.maxTargets()))
                             .toList());
             confirmArmed = false;
+            // The rebuilt model lost the target roster; refetch it so a target
+            // wish can be re-picked without a server round-trip.
+            if (state.entries().stream().anyMatch(e -> e.maxTargets() > 0)) {
+                LWNetwork.requestWishTargets();
+            }
             return true;
         }
         if (hit(mouseX, mouseY, panelWidth - BUTTON_WIDTH - 16, by, true)) {

@@ -5191,6 +5191,7 @@
     "livingworld.wish.screen.confirm.all":  "Every pick must survive the confirm step.",
     "livingworld.wish.screen.confirm.header":  "BEFORE YOU WISH",
     "livingworld.wish.screen.confirm.title":  "CONFIRM YOUR WISHES",
+    "livingworld.wish.screen.confirm.scroll":  "Scroll to read every consequence.",
     "livingworld.wish.screen.count":  "Wishes %s of %s",
     "livingworld.wish.screen.state.ok":  "The dragon waits.",
     "livingworld.wish.screen.state.gone":  "The dragon is gone.",
