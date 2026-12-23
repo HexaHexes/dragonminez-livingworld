@@ -2,8 +2,8 @@ package com.dmzlivingworld.gametest;
 
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.LWEntities;
-import com.dmzlivingworld.network.LWWishActionPacket;
 import com.dmzlivingworld.network.LWWishScreenPacket;
+import com.dmzlivingworld.network.LWWishTargetsPacket;
 import com.dmzlivingworld.quest.LWProgressObjective;
 import com.dmzlivingworld.quest.LWQuestBridge;
 import com.dmzlivingworld.wish.LWWishRules;
@@ -363,66 +363,78 @@ public final class LivingWorldGameTests {
         helper.succeed();
     }
 
-    /** The wish screen's snapshot packet survives its codec (issue #17 W2). */
+    /** The wish screen's snapshot packet survives its codec (issue #17 W3). */
     @GameTest(template = "empty")
     public static void wish_screen_snapshot_roundtrip(final GameTestHelper helper) {
-        final UUID token = new UUID(4L, 4L);
         final List<LWWishScreenPacket.Entry> entries = List.of(
-                new LWWishScreenPacket.Entry("attributes",
-                        Component.literal("Power"), Component.literal("Affects only you"),
-                        true, false, true),
-                new LWWishScreenPacket.Entry("resetstory",
-                        Component.literal("Story"), Component.literal("Cannot be undone"),
-                        false, true, true));
-        final List<LWWishScreenPacket.Req> confirms = List.of(
-                new LWWishScreenPacket.Req(true,
-                        Component.literal("Every pick must survive the confirm step.")));
-        final LWWishScreenPacket screen = new LWWishScreenPacket(true, token,
-                Component.literal("notice"), "shenron", entries, confirms);
+                new LWWishScreenPacket.Entry(0, "attributes",
+                        Component.literal("Power"), Component.literal("Power"),
+                        Component.literal("Affects only you"), true, 0, false),
+                new LWWishScreenPacket.Entry(1, "resetstory",
+                        Component.literal("Reset the story"), Component.literal("Story"),
+                        Component.literal("Cannot be undone"), false, 0, true));
+        final LWWishScreenPacket screen = new LWWishScreenPacket(true, 77, "shenron",
+                1, 0.5D, entries);
         final LWWishScreenPacket back = LWWishScreenPacket.decode(
                 new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeScreen(screen))));
-        helper.assertTrue(back.open() && token.equals(back.token()),
+        helper.assertTrue(back.open() && back.dragonEntityId() == 77,
+                "the dragon entity id did not survive the round trip");
+        helper.assertTrue("shenron".equals(back.dragonType()) && back.maxWishes() == 1
+                && back.storyFactor() == 0.5D,
                 "the screen header did not survive the round trip");
-        helper.assertTrue("shenron".equals(back.dragonId())
-                && "notice".equals(back.notice().getString()),
-                "the dragon id or notice did not survive the round trip");
         final LWWishScreenPacket.Entry first = back.entries().get(0);
         final LWWishScreenPacket.Entry second = back.entries().get(1);
         helper.assertTrue(back.entries().size() == 2, "the entry count changed");
-        helper.assertTrue("attributes".equals(first.type()) && first.picked()
+        helper.assertTrue(first.index() == 0 && "attributes".equals(first.type())
+                && first.repeatable() && first.maxTargets() == 0
                 && !first.needsConfirm(), "the first entry did not survive");
-        helper.assertTrue("resetstory".equals(second.type()) && !second.picked()
-                && second.needsConfirm(), "the second entry did not survive");
-        helper.assertTrue("Power".equals(first.themeLabel().getString())
-                && "Cannot be undone".equals(second.markLabel().getString()),
+        helper.assertTrue(second.index() == 1 && "resetstory".equals(second.type())
+                && !second.repeatable() && second.needsConfirm(),
+                "the second entry did not survive");
+        helper.assertTrue("Power".equals(first.label().getString())
+                && "Cannot be undone".equals(second.marks().getString()),
                 "the labels did not survive");
-        helper.assertTrue(back.confirms().size() == 1
-                && back.confirms().get(0).met()
-                && back.confirms().get(0).text().getString().contains("confirm step"),
-                "the confirm requirements did not survive the round trip");
         helper.succeed();
     }
 
-    /** The wish screen's action packet survives its codec (issue #17 W2). */
+    /** The revive-target roster survives its codec (issue #17 W3). */
     @GameTest(template = "empty")
-    public static void wish_screen_action_roundtrip(final GameTestHelper helper) {
-        final UUID token = new UUID(5L, 5L);
-        final LWWishActionPacket action = new LWWishActionPacket(token,
-                LWWishActionPacket.PICK, "attributes");
-        final LWWishActionPacket back = LWWishActionPacket.decode(
-                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeAction(action))));
-        helper.assertTrue(token.equals(back.token()),
-                "the action token did not survive the round trip");
-        helper.assertTrue(back.action() == LWWishActionPacket.PICK
-                && "attributes".equals(back.wishType()),
-                "the action did not survive the round trip");
-        final LWWishActionPacket blank = LWWishActionPacket.decode(
-                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeAction(
-                        new LWWishActionPacket(null, LWWishActionPacket.CLOSE, null)))));
-        helper.assertTrue(new UUID(0L, 0L).equals(blank.token())
-                && blank.action() == LWWishActionPacket.CLOSE
-                && "".equals(blank.wishType()),
-                "the null fallbacks did not survive the round trip");
+    public static void wish_targets_roundtrip(final GameTestHelper helper) {
+        final UUID a = new UUID(6L, 6L);
+        final UUID b = new UUID(7L, 7L);
+        final LWWishTargetsPacket packet = new LWWishTargetsPacket(List.of(
+                new LWWishTargetsPacket.Entry(a, "Goku"),
+                new LWWishTargetsPacket.Entry(b, "Vegeta")));
+        final LWWishTargetsPacket back = LWWishTargetsPacket.decode(
+                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeTargets(packet))));
+        helper.assertTrue(back.targets().size() == 2,
+                "the target count did not survive the round trip");
+        helper.assertTrue(a.equals(back.targets().get(0).id())
+                && "Goku".equals(back.targets().get(0).name()),
+                "the first target did not survive the round trip");
+        helper.assertTrue(b.equals(back.targets().get(1).id())
+                && "Vegeta".equals(back.targets().get(1).name()),
+                "the second target did not survive the round trip");
+        helper.succeed();
+    }
+
+    /** The wish screen's pick model drives DMZ's real grant packet (issue #17 W3). */
+    @GameTest(template = "empty")
+    public static void wish_screen_pick_grant(final GameTestHelper helper) {
+        final LWWishRules.Picks picks = LWWishRules.Picks.of(1, List.of(
+                new LWWishRules.Spec(true, 0), new LWWishRules.Spec(true, 1)));
+        picks.setTargets(List.of(new UUID(8L, 8L)));
+        helper.assertTrue(picks.locked(1),
+                "a target wish with no targets must be locked");
+        picks.add(0);
+        helper.assertTrue(picks.confirmPressed() == LWWishRules.Step.READY,
+                "a single wish without targets should be ready at once");
+        final GrantWishC2S ours = new GrantWishC2S(77, "shenron",
+                new ArrayList<>(picks.indices()), new ArrayList<>(picks.targets()));
+        final GrantWishC2S direct = new GrantWishC2S(77, "shenron",
+                new ArrayList<>(List.of(0)), new ArrayList<>(List.of(List.of())));
+        helper.assertTrue(java.util.Arrays.equals(encode(ours), encode(direct)),
+                "the pick model's grant bytes differ from DMZ's constructor");
         helper.succeed();
     }
 
@@ -436,10 +448,10 @@ public final class LivingWorldGameTests {
         }
     }
 
-    private static byte[] encodeAction(final LWWishActionPacket packet) {
+    private static byte[] encodeTargets(final LWWishTargetsPacket packet) {
         final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         try {
-            LWWishActionPacket.encode(packet, buf);
+            LWWishTargetsPacket.encode(packet, buf);
             return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
         } finally {
             buf.release();

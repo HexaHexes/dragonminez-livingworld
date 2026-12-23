@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** Tiny S2C channel used only for presentation snapshots. Simulation remains server authoritative. */
 public final class LWNetwork {
-        private static final String PROTOCOL = "38.7";
+        private static final String PROTOCOL = "38.8";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(LivingWorldMod.MOD_ID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -117,10 +117,18 @@ public final class LWNetwork {
                 LWWishScreenPacket::encode,
                 LWWishScreenPacket::decode,
                 LWWishScreenPacket::handle);
-        CHANNEL.registerMessage(nextId++, LWWishActionPacket.class,
-                LWWishActionPacket::encode,
-                LWWishActionPacket::decode,
-                LWWishActionPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWWishOpenPacket.class,
+                LWWishOpenPacket::encode,
+                LWWishOpenPacket::decode,
+                LWWishOpenPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWWishTargetsRequestPacket.class,
+                (msg, buf) -> msg.encode(buf),
+                LWWishTargetsRequestPacket::new,
+                LWWishTargetsRequestPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWWishTargetsPacket.class,
+                LWWishTargetsPacket::encode,
+                LWWishTargetsPacket::decode,
+                LWWishTargetsPacket::handle);
     }
 
     public static void sendFactionDossier(ServerPlayer player, FactionDossierPacket packet) {
@@ -163,8 +171,16 @@ public final class LWNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
-    public static void requestWishAction(java.util.UUID token, int action, String wishType) {
-        CHANNEL.sendToServer(new LWWishActionPacket(token, action, wishType));
+    public static void requestWishScreen(int dragonEntityId) {
+        CHANNEL.sendToServer(new LWWishOpenPacket(dragonEntityId));
+    }
+
+    public static void requestWishTargets() {
+        CHANNEL.sendToServer(new LWWishTargetsRequestPacket());
+    }
+
+    public static void sendWishTargets(ServerPlayer player, LWWishTargetsPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
     public static void sendFactionRequestComplete(ServerPlayer player, FactionRequestCompletePacket packet) {
