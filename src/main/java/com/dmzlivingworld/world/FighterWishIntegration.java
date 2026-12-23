@@ -80,15 +80,26 @@ public final class FighterWishIntegration {
      * screen is that dragon's screen; return null when no dragon is active.
      */
     public static String activeDragonId(ServerPlayer player) {
+        DragonWishEntity dragon = activeDragon(player);
+        if (dragon == null) return null;
+        String definitionId = dragon.getDragonDefinitionId();
+        if (definitionId == null || definitionId.isBlank()) return null;
+        return DragonBallDefinitions.getDragon(definitionId) != null ? definitionId : null;
+    }
+
+    /**
+     * The player's own standing dragon - the one the wish screen opens on.
+     * Mirrors the grant path's ownership and 50-block checks; null when no
+     * dragon is active.
+     */
+    public static DragonWishEntity activeDragon(ServerPlayer player) {
         if (player == null) return null;
         ServerLevel level = player.serverLevel();
         for (DragonWishEntity dragon : level.getEntitiesOfClass(DragonWishEntity.class,
                 player.getBoundingBox().inflate(50.0D))) {
             if (dragon.isRemoved() || dragon.isFading() || dragon.hasGrantedWish()) continue;
             if (!dragon.getOwnerName().equals(player.getName().getString())) continue;
-            String definitionId = dragon.getDragonDefinitionId();
-            if (definitionId != null && !definitionId.isBlank()
-                    && DragonBallDefinitions.getDragon(definitionId) != null) return definitionId;
+            return dragon;
         }
         return null;
     }
