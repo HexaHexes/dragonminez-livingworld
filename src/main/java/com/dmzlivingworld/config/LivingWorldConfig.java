@@ -73,6 +73,9 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.IntValue LW_TRAINING_LESSON_COOLDOWN_TICKS;
     public static final ForgeConfigSpec.BooleanValue LW_TRAINING_GODKI_ENABLED;
     public static final ForgeConfigSpec.BooleanValue WISH_SCREEN_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue LW_TRAINING_TRIALS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue LW_TRIAL_UUB_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue LW_TRIAL_LIMIT_BREAKER_RITUAL;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -354,6 +357,18 @@ public final class LivingWorldConfig {
         WISH_SCREEN_ENABLED = builder
                 .comment("Living World's wish screen replaces DMZ's own wish screen.")
                 .define("lwWishScreenEnabled", true);
+        LW_TRAINING_TRIALS_ENABLED = builder.comment(
+                        "Master trials (issue #16 T7): the teachers' earned-skill trials - edge",
+                        "bouts, the stance dance, the absorb trials and the release-control trials.",
+                        "Requires lwTrainingEnabled.")
+                .define("lwTrainingTrialsEnabled", true);
+        LW_TRIAL_UUB_ENABLED = builder.comment(
+                        "The Uub stance-dance trial (Majuub style). Requires lwTrainingTrialsEnabled.")
+                .define("lwTrialUubEnabled", true);
+        LW_TRIAL_LIMIT_BREAKER_RITUAL = builder.comment(
+                        "The limit-breaker trial runs the donor ritual (true) or grants instantly",
+                        "when the other needs are met (false).")
+                .define("lwTrialLimitBreakerRitual", true);
         builder.pop();
 
         builder.pop();
@@ -475,6 +490,9 @@ public final class LivingWorldConfig {
     public static int lwTrainingLessonCooldownTicks() { return LW_TRAINING_LESSON_COOLDOWN_TICKS.get(); }
     public static boolean lwTrainingGodKiEnabled() { return LW_TRAINING_GODKI_ENABLED.get(); }
     public static boolean lwWishScreenEnabled() { return WISH_SCREEN_ENABLED.get(); }
+    public static boolean lwTrainingTrialsEnabled() { return LW_TRAINING_TRIALS_ENABLED.get(); }
+    public static boolean lwTrialUubEnabled() { return LW_TRIAL_UUB_ENABLED.get(); }
+    public static boolean lwTrialLimitBreakerRitual() { return LW_TRIAL_LIMIT_BREAKER_RITUAL.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }
