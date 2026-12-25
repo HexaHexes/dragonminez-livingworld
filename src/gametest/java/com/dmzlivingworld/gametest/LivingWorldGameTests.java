@@ -4,8 +4,10 @@ import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.LWEntities;
 import com.dmzlivingworld.network.LWWishScreenPacket;
 import com.dmzlivingworld.network.LWWishTargetsPacket;
+import com.dmzlivingworld.network.LWTrialMenuPacket;
 import com.dmzlivingworld.quest.LWProgressObjective;
 import com.dmzlivingworld.quest.LWQuestBridge;
+import com.dmzlivingworld.training.LWTrialRules;
 import com.dmzlivingworld.wish.LWWishRules;
 import com.dmzlivingworld.world.ClearWantedWish;
 import com.dmzlivingworld.world.FighterRevivalWish;
@@ -441,6 +443,56 @@ public final class LivingWorldGameTests {
         helper.assertTrue(java.util.Arrays.equals(encode(ours), encode(direct)),
                 "the pick model's grant bytes differ from DMZ's constructor");
         helper.succeed();
+    }
+
+    /** The trial menu's snapshot survives its codec (issue #16 T7b). */
+    @GameTest(template = "empty")
+    public static void trial_menu_roundtrip(final GameTestHelper helper) {
+        final UUID token = new UUID(9L, 9L);
+        final List<LWTrialMenuPacket.Req> reqs = List.of(
+                new LWTrialMenuPacket.Req(true, Component.literal("req.created")),
+                new LWTrialMenuPacket.Req(false, Component.literal("Be Saiyan.")));
+        final List<LWTrialMenuPacket.Row> rows = List.of(
+                new LWTrialMenuPacket.Row(LWTrialRules.Kind.BEAST.ordinal(), 0,
+                        Component.literal("Beast Unleashed"), LWTrialMenuPacket.Row.READY,
+                        reqs),
+                new LWTrialMenuPacket.Row(LWTrialRules.Kind.CELL_NAMEK.ordinal(), 2,
+                        Component.literal("Namekian Sample"),
+                        LWTrialMenuPacket.Row.LOCKED, List.of()));
+        final LWTrialMenuPacket menu = new LWTrialMenuPacket(true, token,
+                Component.literal("refused"), 42, "gohan", rows);
+        final LWTrialMenuPacket back = LWTrialMenuPacket.decode(
+                new FriendlyByteBuf(Unpooled.wrappedBuffer(encodeTrialMenu(menu))));
+        helper.assertTrue(back.open() && token.equals(back.token()),
+                "the trial header did not survive the round trip");
+        helper.assertTrue(back.teacherEntityId() == 42
+                && "gohan".equals(back.teacher()),
+                "the teacher did not survive the round trip");
+        helper.assertTrue("refused".equals(back.notice().getString()),
+                "the notice did not survive the round trip");
+        helper.assertTrue(back.rows().size() == 2, "the row count changed");
+        helper.assertTrue(back.rows().get(0).kind() == LWTrialRules.Kind.BEAST.ordinal()
+                && back.rows().get(0).stage() == 0
+                && back.rows().get(0).status() == LWTrialMenuPacket.Row.READY,
+                "the first trial row did not survive");
+        helper.assertTrue(back.rows().get(1).stage() == 2
+                && back.rows().get(1).status() == LWTrialMenuPacket.Row.LOCKED,
+                "the staged row did not survive");
+        helper.assertTrue(back.rows().get(0).reqs().size() == 2
+                && !back.rows().get(0).reqs().get(1).met()
+                && "Be Saiyan.".equals(back.rows().get(0).reqs().get(1).text().getString()),
+                "the requirement lines did not survive");
+        helper.succeed();
+    }
+
+    private static byte[] encodeTrialMenu(final LWTrialMenuPacket packet) {
+        final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            LWTrialMenuPacket.encode(packet, buf);
+            return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
+        } finally {
+            buf.release();
+        }
     }
 
     private static byte[] encodeScreen(final LWWishScreenPacket packet) {

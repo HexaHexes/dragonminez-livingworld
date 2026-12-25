@@ -14,6 +14,7 @@ import com.dmzlivingworld.network.WorldSettingsUpdatePacket;
 import com.dmzlivingworld.training.LWGodKiManager;
 import com.dmzlivingworld.training.LWDestroyerManager;
 import com.dmzlivingworld.training.LWLessonManager;
+import com.dmzlivingworld.training.LWTrialManager;
 import com.dmzlivingworld.world.AmbientFighterSpawner;
 import com.dmzlivingworld.world.AntagonistWorldData;
 import com.dmzlivingworld.world.CompanionOrders;
@@ -131,7 +132,13 @@ public final class LivingWorldCommands {
                 // the player's own summoned dragon stands within reach; the
                 // handler validates config, panel token and rate limit itself.
                 .then(Commands.literal("wish").executes(ctx ->
-                        openWishScreen(ctx.getSource().getPlayerOrException()))));
+                        openWishScreen(ctx.getSource().getPlayerOrException())))
+                // Public trial entry (issue #16 T7b): opens on the nearest
+                // resolvable master within the window; the manager validates
+                // the rest.
+                .then(Commands.literal("trial")
+                        .then(Commands.literal("menu").executes(ctx ->
+                                openTrialMenu(ctx.getSource().getPlayerOrException())))));
         event.getDispatcher().register(
                 Commands.literal("lw")
                         .requires(source -> source.hasPermission(2))
@@ -578,6 +585,11 @@ public final class LivingWorldCommands {
 
     private static int openWishScreen(ServerPlayer player) {
         com.dmzlivingworld.wish.LWWishScreenHandler.open(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int openTrialMenu(ServerPlayer player) {
+        LWTrialManager.openMenu(player);
         return Command.SINGLE_SUCCESS;
     }
 
