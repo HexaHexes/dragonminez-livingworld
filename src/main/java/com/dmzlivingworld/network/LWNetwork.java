@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** Tiny S2C channel used only for presentation snapshots. Simulation remains server authoritative. */
 public final class LWNetwork {
-        private static final String PROTOCOL = "38.8";
+        private static final String PROTOCOL = "38.9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(LivingWorldMod.MOD_ID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -129,6 +129,14 @@ public final class LWNetwork {
                 LWWishTargetsPacket::encode,
                 LWWishTargetsPacket::decode,
                 LWWishTargetsPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWTrialMenuPacket.class,
+                LWTrialMenuPacket::encode,
+                LWTrialMenuPacket::decode,
+                LWTrialMenuPacket::handle);
+        CHANNEL.registerMessage(nextId++, LWTrialActionPacket.class,
+                LWTrialActionPacket::encode,
+                LWTrialActionPacket::decode,
+                LWTrialActionPacket::handle);
     }
 
     public static void sendFactionDossier(ServerPlayer player, FactionDossierPacket packet) {
@@ -181,6 +189,15 @@ public final class LWNetwork {
 
     public static void sendWishTargets(ServerPlayer player, LWWishTargetsPacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendTrialMenu(ServerPlayer player, LWTrialMenuPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void requestTrialAction(java.util.UUID token, int entityId, int kind,
+            int stage) {
+        CHANNEL.sendToServer(new LWTrialActionPacket(token, entityId, kind, stage));
     }
 
     public static void sendFactionRequestComplete(ServerPlayer player, FactionRequestCompletePacket packet) {
