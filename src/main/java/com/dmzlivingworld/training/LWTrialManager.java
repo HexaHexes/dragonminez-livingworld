@@ -62,24 +62,65 @@ public final class LWTrialManager {
     private record Panel(UUID token, long expires) {}
 
     /**
-     * One running bout: the kind, the spawned opponent, the counters and the
-     * last counted hit. Clock, debounces and thresholds all come from
-     * {@link LWTrialRules}.
+     * One running trial: the kind, the spawned opponent, the counters and the
+     * kind-specific state (edge counts, the stance clock, the absorb hold).
+     * Mutable in place - the map entry stays stable across counters. Memory
+     * only: crash loses the trial (Sparking parity).
      */
-    private record Run(UUID playerId, LWTrialRules.Kind kind, UUID opponentId,
-            long startedAt, int hits, int edgeHits, int bladeHits, long lastHit) {}
+    private static final class Run {
+        final UUID playerId;
+        final LWTrialRules.Kind kind;
+        final UUID opponentId;
+        final long startedAt;
+        final int stage;
+        int hits;
+        int edgeHits;
+        int bladeHits;
+        long lastHit;
+        // Stance dance (MAJUUB): the active stance, when it ends, what is
+        // telegraphed next, the punished openings and the error count.
+        int stance = -1;
+        long stanceEnds;
+        int coming = -1;
+        int openings;
+        int errors;
+        boolean openUsed;
+        // Absorb (CELL x2, SUPER17): crossed the damage floor, contact hold.
+        boolean weakened;
+        int absorbed;
+
+        Run(UUID playerId, LWTrialRules.Kind kind, UUID opponentId, long startedAt,
+                int stage) {
+            this.playerId = playerId;
+            this.kind = kind;
+            this.opponentId = opponentId;
+            this.startedAt = startedAt;
+            this.stage = stage;
+        }
+    }
 
     /**
      * The bout roster: the DMZ saga body each kind fights (audit section 2.3).
      * The blade bout rides {@code saga_shin} - the 2.2.1 pack build has no
-     * {@code saga_zamasu} body (documented roster adaptation).
+     * {@code saga_zamasu} body (documented roster adaptation). The frost
+     * sample's stage 2 rides {@code saga_freezer_second} - the build has no
+     * RoF golden body (documented roster adaptation).
      */
-    private static EntityType<? extends Mob> roster(LWTrialRules.Kind kind) {
+    private static EntityType<? extends Mob> roster(LWTrialRules.Kind kind, int stage) {
         return switch (kind) {
             case BEAST, POTENTIAL -> MainEntities.SAGA_GOHAN_END_ULTIMATE.get();
             case SSJ5 -> MainEntities.SAGA_GOKU_GT_SSJ4.get();
             case XFACTOR3, XFACTOR4 -> MainEntities.SAGA_BROLY_LSSJ.get();
             case BLADE -> MainEntities.SAGA_SHIN.get();
+            case CELL_NAMEK -> MainEntities.SAGA_PICCOLO_KAMI.get();
+            case CELL_FROST -> stage >= 2 ? MainEntities.SAGA_FREEZER_SECOND.get()
+                    : MainEntities.SAGA_FREEZER_FP.get();
+            case SUPER17 -> switch (stage) {
+                case 1 -> MainEntities.SAGA_A17.get();
+                case 2 -> MainEntities.SAGA_A19.get();
+                default -> MainEntities.SAGA_CELL_PERFECT.get();
+            };
+            case MAJUUB -> MainEntities.SAGA_MAJUUB.get();
             default -> null;
         };
     }
@@ -159,7 +200,7 @@ public final class LWTrialManager {
         // parity): the opponent despawns so no marked body lingers.
         Run run = RUNS.remove(player.getUUID());
         if (run != null) {
-            Mob opponent = findOpponent(player.server, run.opponentId());
+            Mob opponent = findOpponent(player.server, run.opponentId);
             if (opponent != null) {
                 opponent.getPersistentData().remove(OPPONENT_MARKER);
                 opponent.discard();
@@ -205,11 +246,17 @@ public final class LWTrialManager {
             reopen(player, entityId, teacher, LWLang.text("trial.won"));
             return;
         }
-        // The edge and blade bouts are live; the stance-dance, absorb and
-        // control bodies land with T7d/T7e - an accepted start refuses
-        // honestly until then.
-        if (LWTrialRules.family(kind) == LWTrialRules.Family.EDGE
-                || LWTrialRules.family(kind) == LWTrialRules.Family.BLADE) {
+        // The edge, blade, stance-dance and absorb bodies are live; the
+        // control trials land with T7e.
+        LWTrialRules.Family family = LWTrialRules.family(kind);
+        if (family == LWTrialRules.Family.EDGE || family == LWTrialRules.Family.BLADE
+                || family == LWTrialRules.Family.STANCE
+                || family == LWTrialRules.Family.ABSORB) {
+            if (kind == LWTrialRules.Kind.MAJUUB
+                    && !LivingWorldConfig.lwTrialUubEnabled()) {
+                reopen(player, entityId, teacher, LWLang.text("trial.refused"));
+                return;
+            }
             String failure = startBout(player, kind);
             if (failure != null) {
                 reopen(player, entityId, teacher,
@@ -250,7 +297,9 @@ public final class LWTrialManager {
      */
     private static String startBout(ServerPlayer player, LWTrialRules.Kind kind) {
         if (!(player.level() instanceof ServerLevel level)) return "spawn";
-        EntityType<? extends Mob> type = roster(kind);
+        StatsData data = data(player);
+        int stage = activeStage(kind, data);
+        EntityType<? extends Mob> type = roster(kind, stage);
         if (type == null) return "spawn";
         Mob opponent;
         try {
@@ -269,8 +318,17 @@ public final class LWTrialManager {
         opponent.getPersistentData().putUUID(OPPONENT_MARKER, player.getUUID());
         snapshotStance(player);
         long now = level.getGameTime();
-        RUNS.put(player.getUUID(), new Run(player.getUUID(), kind, opponent.getUUID(),
-                now, 0, 0, 0, 0L));
+        Run run = new Run(player.getUUID(), kind, opponent.getUUID(), now, stage);
+        if (LWTrialRules.family(kind) == LWTrialRules.Family.STANCE) {
+            // The dance opens on guard with the next stance already telegraphed.
+            run.stance = LWTrialRules.STANCE_GUARD;
+            run.coming = LWTrialRules.nextStance(run.stance,
+                    player.getRandom().nextDouble());
+            run.stanceEnds = now + LWTrialRules.stanceTicks(run.stance)
+                    + LWTrialRules.STANCE_TELEGRAPH_TICKS;
+            player.displayClientMessage(LWLang.text("trial.majuub.greet"), false);
+        }
+        RUNS.put(player.getUUID(), run);
         player.displayClientMessage(LWLang.text("trial.started"), true);
         return null;
     }
@@ -318,16 +376,17 @@ public final class LWTrialManager {
     }
 
     /**
-     * The bout tick, folded from {@link SparManager#onServerTick} (5-t cadence,
-     * no new global handler). Clock, opponent death, knockdown, stance change,
-     * leash and re-aggro; the HUD board line every second.
+     * The trial tick, folded from {@link SparManager#onServerTick} (5-t
+     * cadence, no new global handler). Clock, opponent death, knockdown,
+     * stance change, leash and re-aggro for every family; the stance clock and
+     * the absorb contact for their families; the HUD board line every second.
      */
     public static void tick(MinecraftServer server) {
         if (RUNS.isEmpty()) return;
         long now = server.overworld().getGameTime();
         for (Run run : List.copyOf(RUNS.values())) {
-            ServerPlayer player = server.getPlayerList().getPlayer(run.playerId());
-            Mob opponent = findOpponent(server, run.opponentId());
+            ServerPlayer player = server.getPlayerList().getPlayer(run.playerId);
+            Mob opponent = findOpponent(server, run.opponentId);
             if (player == null || opponent == null || !opponent.isAlive()) {
                 finish(server, run, false, "lost");
                 continue;
@@ -349,11 +408,56 @@ public final class LWTrialManager {
                 continue;
             }
             if (opponent.getTarget() == null) opponent.setTarget(player);
-            if (now - run.startedAt() >= LWTrialRules.TRIAL_CLOCK_TICKS) {
+            if (now - run.startedAt >= LWTrialRules.TRIAL_CLOCK_TICKS) {
                 finish(server, run, false, "clock");
                 continue;
             }
-            if (now % HUD_TICKS == 0L) hud(player, run);
+            LWTrialRules.Family family = LWTrialRules.family(run.kind);
+            if (family == LWTrialRules.Family.STANCE) {
+                if (stats != null && stats.getMaxEnergy() > 0.0F
+                        && stats.getResources() != null
+                        && stats.getResources().getCurrentEnergy()
+                                < stats.getMaxEnergy() * LWTrialRules.MAJUUB_KI_FLOOR) {
+                    finish(server, run, false, "spent");
+                    continue;
+                }
+                tickStance(server, player, run, now);
+            } else if (family == LWTrialRules.Family.ABSORB) {
+                tickAbsorb(server, player, run, opponent, now);
+            }
+            if (RUNS.containsKey(run.playerId) && now % HUD_TICKS == 0L) {
+                hud(player, run, opponent);
+            }
+        }
+    }
+
+    /** The stance clock: the telegraphed next stance lands, then re-cues. */
+    private static void tickStance(MinecraftServer server, ServerPlayer player,
+            Run run, long now) {
+        if (now < run.stanceEnds) return;
+        run.stance = run.coming;
+        run.openUsed = false;
+        run.coming = LWTrialRules.nextStance(run.stance, player.getRandom().nextDouble());
+        run.stanceEnds = now + LWTrialRules.stanceTicks(run.stance)
+                + LWTrialRules.STANCE_TELEGRAPH_TICKS;
+    }
+
+    /**
+     * The absorb contact: once the opponent is weakened to the floor, each 5-t
+     * step of crouching within reach adds a step; any break resets the hold.
+     */
+    private static void tickAbsorb(MinecraftServer server, ServerPlayer player,
+            Run run, Mob opponent, long now) {
+        if (now % LWTrialRules.ABSORB_STEP_TICKS != 0L) return;
+        boolean touching = player.isShiftKeyDown()
+                && player.distanceToSqr(opponent) <= LWTrialRules.ABSORB_REACH_SQ;
+        if (!run.weakened || !touching) {
+            run.absorbed = 0;
+            return;
+        }
+        run.absorbed = LWTrialRules.absorbStep(run.absorbed);
+        if (LWTrialRules.absorbPassed(run.absorbed)) {
+            finish(server, run, true, "won");
         }
     }
 
@@ -364,28 +468,46 @@ public final class LWTrialManager {
         return null;
     }
 
-    private static void hud(ServerPlayer player, Run run) {
-        String line = LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE
-                ? LWLang.string("trial.blade.hud", run.bladeHits(),
-                        LWTrialRules.BLADE_HITS)
-                : LWLang.string("trial.edge.hud", run.hits(),
-                        run.kind() == LWTrialRules.Kind.SSJ5
-                                ? LWTrialRules.SSJ5_HITS : LWTrialRules.BEAST_HITS,
-                        run.edgeHits(),
-                        run.kind() == LWTrialRules.Kind.SSJ5
-                                ? LWTrialRules.SSJ5_EDGE_HITS
-                                : LWTrialRules.BEAST_EDGE_HITS);
+    private static void hud(ServerPlayer player, Run run, Mob opponent) {
+        LWTrialRules.Family family = LWTrialRules.family(run.kind);
+        String line;
+        if (family == LWTrialRules.Family.BLADE) {
+            line = LWLang.string("trial.blade.hud", run.bladeHits,
+                    LWTrialRules.BLADE_HITS);
+        } else if (family == LWTrialRules.Family.STANCE) {
+            String stance = LWLang.string("trial.stance." + run.stance);
+            String coming = LWLang.string("trial.stance." + run.coming);
+            line = LWLang.string("trial.stance.hud", stance, coming,
+                    run.openings, LWTrialRules.MAJUUB_OPENINGS,
+                    run.errors, LWTrialRules.MAJUUB_ERRORS + 1);
+        } else if (family == LWTrialRules.Family.ABSORB) {
+            line = run.weakened
+                    ? LWLang.string("trial.absorb.hud", run.absorbed,
+                            LWTrialRules.ABSORB_HOLD_TICKS)
+                    : LWLang.string("trial.absorb.health",
+                            (int) (opponent.getHealth() * 100.0F
+                                    / opponent.getMaxHealth()));
+        } else {
+            line = LWLang.string("trial.edge.hud", run.hits,
+                    run.kind == LWTrialRules.Kind.SSJ5
+                            ? LWTrialRules.SSJ5_HITS : LWTrialRules.BEAST_HITS,
+                    run.edgeHits,
+                    run.kind == LWTrialRules.Kind.SSJ5
+                            ? LWTrialRules.SSJ5_EDGE_HITS
+                            : LWTrialRules.BEAST_EDGE_HITS);
+        }
         LWNetwork.sendLessonBoard(player, new com.dmzlivingworld.network.LWLessonBoardPacket(
                 true, LWLang.string("trial.title"), line,
                 com.dmzlivingworld.network.LWLessonBoardPacket.HOLD_TICKS));
     }
 
     /**
-     * The bout's damage path (Sparking's onDamage, LivingDamageEvent): direct
-     * player damage on the marked opponent counts a hit past the debounce, an
-     * edge hit when the player's own health is at or below half, a blade hit
-     * when the ki blade is drawn. The final-blow kill is blocked - the trial
-     * ends through its own conditions, not the opponent's death.
+     * The trial's damage path (Sparking's onDamage, LivingDamageEvent): direct
+     * player damage on the marked opponent. Edge bouts count hits past the
+     * debounce with the edge check; the blade bout counts drawn-blade strikes;
+     * the stance dance resolves OPEN/COUNTER/GUARD; the absorb trials clamp at
+     * the 15% floor. The final-blow kill is blocked in every family - the
+     * trial ends through its own conditions, not the opponent's death.
      */
     @SubscribeEvent
     public static void onTrialDamage(LivingDamageEvent event) {
@@ -393,39 +515,87 @@ public final class LWTrialManager {
         Run run = RUNS.get(player.getUUID());
         if (run == null) return;
         if (!(event.getEntity() instanceof Mob opponent)
-                || !run.opponentId().equals(opponent.getUUID())) return;
+                || !run.opponentId.equals(opponent.getUUID())) return;
         float amount = event.getAmount();
         if (amount <= 0.0F) return;
-        // The final blow is blocked: the bout ends by pass or clock, not a kill.
+        long now = player.serverLevel().getGameTime();
+        LWTrialRules.Family family = LWTrialRules.family(run.kind);
+        if (family == LWTrialRules.Family.ABSORB) {
+            absorbDamage(event, player, run, opponent, now);
+            return;
+        }
+        if (family == LWTrialRules.Family.STANCE) {
+            stanceDamage(event, player, run, now);
+            return;
+        }
+        // Edge and blade: the final blow is blocked, then the counters.
         float floor = opponent.getMaxHealth() * 0.15F;
         if (event.getEntity().getHealth() - amount <= floor) {
             event.setCanceled(true);
             return;
         }
-        long now = player.serverLevel().getGameTime();
-        if (now - run.lastHit() < LWTrialRules.HIT_DEBOUNCE_TICKS) return;
-        int hits = run.hits();
-        int edgeHits = run.edgeHits();
-        int bladeHits = run.bladeHits();
-        if (LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE) {
+        if (now - run.lastHit < LWTrialRules.HIT_DEBOUNCE_TICKS) return;
+        if (family == LWTrialRules.Family.BLADE) {
             if (!bladeDrawn(player)) return;
-            bladeHits++;
-            hits++;
+            run.bladeHits++;
+            run.hits++;
         } else {
-            hits++;
+            run.hits++;
             if (player.getHealth() <= player.getMaxHealth()
                     * LWTrialRules.EDGE_HEALTH_FRACTION) {
-                edgeHits++;
+                run.edgeHits++;
             }
         }
-        run = new Run(run.playerId(), run.kind(), run.opponentId(), run.startedAt(),
-                hits, edgeHits, bladeHits, now);
-        RUNS.put(player.getUUID(), run);
-        boolean passed = LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE
-                ? bladeHits >= LWTrialRules.BLADE_HITS
-                : LWTrialRules.edgePassed(run.kind(), hits, edgeHits);
+        run.lastHit = now;
+        boolean passed = family == LWTrialRules.Family.BLADE
+                ? run.bladeHits >= LWTrialRules.BLADE_HITS
+                : LWTrialRules.edgePassed(run.kind, run.hits, run.edgeHits);
         if (passed) {
             finish(player.server, run, true, "won");
+        }
+    }
+
+    /** OPEN counts once per window; COUNTER reflects and errors; GUARD blocks. */
+    private static void stanceDamage(LivingDamageEvent event, ServerPlayer player,
+            Run run, long now) {
+        int outcome = LWTrialRules.stanceOutcome(run.stance);
+        if (outcome == LWTrialRules.OUTCOME_BLOCKED) {
+            event.setCanceled(true);
+            return;
+        }
+        if (outcome == LWTrialRules.OUTCOME_COUNTERED) {
+            event.setCanceled(true);
+            if (now - run.lastHit < LWTrialRules.HIT_DEBOUNCE_TICKS) return;
+            run.lastHit = now;
+            run.errors++;
+            player.hurt(player.damageSources().generic(),
+                    (float) LWTrialRules.stanceReflect(player.getMaxHealth()));
+            return;
+        }
+        // OPEN: the first strike in the window lands and counts.
+        if (run.openUsed) return;
+        run.openUsed = true;
+        run.openings++;
+        event.setAmount(0.0F);
+        if (LWTrialRules.stancePassed(run.openings, run.errors)) {
+            finish(player.server, run, true, "won");
+        }
+    }
+
+    /** The absorb floor: crossing it weakens the opponent, then the hold runs. */
+    private static void absorbDamage(LivingDamageEvent event, ServerPlayer player,
+            Run run, Mob opponent, long now) {
+        float floor = (float) LWTrialRules.absorbFloor(opponent.getMaxHealth());
+        float amount = event.getAmount();
+        float health = opponent.getHealth();
+        if (health - amount < floor) {
+            event.setAmount(Math.max(0.0F, health - floor));
+        }
+        if (!run.weakened && opponent.getHealth() - event.getAmount() <= floor) {
+            run.weakened = true;
+            player.displayClientMessage(
+                    LWLang.text("trial.absorb.weakened").copy()
+                            .withStyle(ChatFormatting.GREEN), true);
         }
     }
 
@@ -441,9 +611,9 @@ public final class LWTrialManager {
     /** Shared teardown: the opponent despawns, the board clears, the grant pays. */
     private static void finish(MinecraftServer server, Run run, boolean won,
             String whyKey) {
-        if (RUNS.remove(run.playerId()) == null) return;
-        ServerPlayer player = server.getPlayerList().getPlayer(run.playerId());
-        Mob opponent = findOpponent(server, run.opponentId());
+        if (RUNS.remove(run.playerId) == null) return;
+        ServerPlayer player = server.getPlayerList().getPlayer(run.playerId);
+        Mob opponent = findOpponent(server, run.opponentId);
         if (opponent != null) {
             opponent.getPersistentData().remove(OPPONENT_MARKER);
             opponent.discard();
@@ -453,7 +623,7 @@ public final class LWTrialManager {
         LWNetwork.sendLessonBoard(player,
                 new com.dmzlivingworld.network.LWLessonBoardPacket(false, "", "", 0));
         if (won) {
-            grant(player, LWTrialRules.grant(run.kind(), 0));
+            grant(player, LWTrialRules.grant(run.kind, run.stage));
             player.displayClientMessage(LWLang.text("trial.won"), false);
         } else {
             player.displayClientMessage(
