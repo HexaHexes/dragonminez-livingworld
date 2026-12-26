@@ -249,6 +249,46 @@ public final class LWTrialRules {
         return openings >= MAJUUB_OPENINGS && errors <= MAJUUB_ERRORS;
     }
 
+    // ------------------------------------------------- stance dance (T7d)
+
+    /** The three Uub stances and what a hit against each one does. */
+    public static final int STANCE_GUARD = 0;
+    public static final int STANCE_OPEN = 1;
+    public static final int STANCE_COUNTER = 2;
+    public static final int OUTCOME_COUNTS = 0;
+    public static final int OUTCOME_BLOCKED = 1;
+    public static final int OUTCOME_COUNTERED = 2;
+
+    /** What striking the opponent in this stance does (Sparking's outcome). */
+    public static int stanceOutcome(int stance) {
+        return stance == STANCE_OPEN ? OUTCOME_COUNTS
+                : stance == STANCE_COUNTER ? OUTCOME_COUNTERED : OUTCOME_BLOCKED;
+    }
+
+    /**
+     * The next stance after one ends: guard breaks to open or counter, counter
+     * always reopens, open returns to guard or counter (Sparking's nextStance,
+     * the roll being the opponent's random draw).
+     */
+    public static int nextStance(int previous, double roll) {
+        return switch (previous) {
+            case STANCE_GUARD -> roll < 0.5 ? STANCE_OPEN : STANCE_COUNTER;
+            case STANCE_COUNTER -> STANCE_OPEN;
+            default -> roll < 0.5 ? STANCE_GUARD : STANCE_COUNTER;
+        };
+    }
+
+    /** How long a stance holds: open 80, counter 50, guard 60 (audit 2.4b). */
+    public static int stanceTicks(int stance) {
+        return stance == STANCE_OPEN ? STANCE_OPEN_TICKS
+                : stance == STANCE_COUNTER ? STANCE_COUNTER_TICKS : STANCE_GUARD_TICKS;
+    }
+
+    /** The reflected damage a countered strike costs (min 1, 12% of own max). */
+    public static double stanceReflect(double maxHealth) {
+        return Math.max(1.0D, maxHealth * MAJUUB_REFLECT_FRACTION);
+    }
+
     /** The absorb pass: the crouch-contact hold completed. */
     public static boolean absorbPassed(int absorbed) {
         return absorbed >= ABSORB_HOLD_TICKS;

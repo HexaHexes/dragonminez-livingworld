@@ -497,7 +497,14 @@ public final class LivingWorldGameTests {
                 com.dragonminez.common.init.MainEntities.SAGA_GOHAN_END_ULTIMATE.get(),
                 com.dragonminez.common.init.MainEntities.SAGA_GOKU_GT_SSJ4.get(),
                 com.dragonminez.common.init.MainEntities.SAGA_BROLY_LSSJ.get(),
-                com.dragonminez.common.init.MainEntities.SAGA_SHIN.get());
+                com.dragonminez.common.init.MainEntities.SAGA_SHIN.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_MAJUUB.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_PICCOLO_KAMI.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_FREEZER_SECOND.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_FREEZER_FP.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_A17.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_A19.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_CELL_PERFECT.get());
         helper.assertTrue(bodies.stream().allMatch(type -> type != null),
                 "a roster body is not registered");
         // The six bout kinds all resolve through the rules' roster contract.
