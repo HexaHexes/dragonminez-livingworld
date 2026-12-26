@@ -35,6 +35,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -88,6 +89,11 @@ public final class LWTrialManager {
         // Absorb (CELL x2, SUPER17): crossed the damage floor, contact hold.
         boolean weakened;
         int absorbed;
+        // Control (GOLDEN/BLACK): the ladder task, the hold inside tolerance
+        // and the settle/slip bookkeeping - the T5 release engine drives it.
+        int task;
+        int held;
+        final LWGodKiRules.ReleaseHold hold = new LWGodKiRules.ReleaseHold();
 
         Run(UUID playerId, LWTrialRules.Kind kind, UUID opponentId, long startedAt,
                 int stage) {
@@ -246,8 +252,19 @@ public final class LWTrialManager {
             reopen(player, entityId, teacher, LWLang.text("trial.won"));
             return;
         }
-        // The edge, blade, stance-dance and absorb bodies are live; the
-        // control trials land with T7e.
+        // The control trials hold the release ladder before the real master -
+        // no opponent is spawned and any damage forfeits.
+        if (LWTrialRules.family(kind) == LWTrialRules.Family.CONTROL) {
+            String failure = startControl(player, kind, entityId);
+            if (failure != null) {
+                reopen(player, entityId, teacher,
+                        LWLang.text("trial.failed." + failure));
+                return;
+            }
+            send(player, false, 0, "", Component.empty());
+            return;
+        }
+        // The edge, blade, stance-dance and absorb bodies are live.
         LWTrialRules.Family family = LWTrialRules.family(kind);
         if (family == LWTrialRules.Family.EDGE || family == LWTrialRules.Family.BLADE
                 || family == LWTrialRules.Family.STANCE
@@ -403,17 +420,25 @@ public final class LWTrialManager {
                 finish(server, run, false, "stance");
                 continue;
             }
-            if (player.distanceToSqr(opponent) > LEASH_SQ) {
+            LWTrialRules.Family family = LWTrialRules.family(run.kind);
+            double leash = family == LWTrialRules.Family.CONTROL
+                    ? (double) LWTrialRules.CONTROL_LEASH
+                            * LWTrialRules.CONTROL_LEASH : LEASH_SQ;
+            if (player.distanceToSqr(opponent) > leash) {
                 finish(server, run, false, "leash");
                 continue;
             }
-            if (opponent.getTarget() == null) opponent.setTarget(player);
+            if (family != LWTrialRules.Family.CONTROL
+                    && opponent.getTarget() == null) {
+                opponent.setTarget(player);
+            }
             if (now - run.startedAt >= LWTrialRules.TRIAL_CLOCK_TICKS) {
                 finish(server, run, false, "clock");
                 continue;
             }
-            LWTrialRules.Family family = LWTrialRules.family(run.kind);
-            if (family == LWTrialRules.Family.STANCE) {
+            if (family == LWTrialRules.Family.CONTROL) {
+                tickControl(server, player, run, opponent, now);
+            } else if (family == LWTrialRules.Family.STANCE) {
                 if (stats != null && stats.getMaxEnergy() > 0.0F
                         && stats.getResources() != null
                         && stats.getResources().getCurrentEnergy()
@@ -425,10 +450,97 @@ public final class LWTrialManager {
             } else if (family == LWTrialRules.Family.ABSORB) {
                 tickAbsorb(server, player, run, opponent, now);
             }
-            if (RUNS.containsKey(run.playerId) && now % HUD_TICKS == 0L) {
+            if (RUNS.containsKey(run.playerId)
+                    && now % (family == LWTrialRules.Family.CONTROL
+                            ? 10L : HUD_TICKS) == 0L) {
                 hud(player, run, opponent);
             }
         }
+    }
+
+    /**
+     * Starts a control trial: no opponent - the run leashes to the master
+     * entity itself (the 144-block window) and the release ladder drives the
+     * body. The first cue grants the settle window for the current release.
+     */
+    private static String startControl(ServerPlayer player, LWTrialRules.Kind kind,
+            int masterEntityId) {
+        if (!(player.level() instanceof ServerLevel level)) return "spawn";
+        Entity master = level.getEntity(masterEntityId);
+        if (master == null || !master.isAlive()) return "spawn";
+        snapshotStance(player);
+        long now = level.getGameTime();
+        Run run = new Run(player.getUUID(), kind, master.getUUID(), now, 0);
+        double release = release(player);
+        run.hold.cue(LWGodKiRules.settle((int) release, LWGodKiRules.RELEASES[0]));
+        RUNS.put(player.getUUID(), run);
+        player.displayClientMessage(LWLang.text("trial.control.started"), true);
+        return null;
+    }
+
+    /** The player's current power release, or 0 when unreadable. */
+    private static double release(ServerPlayer player) {
+        StatsData data = data(player);
+        return data == null || data.getResources() == null
+                ? 0.0D : data.getResources().getPowerRelease();
+    }
+
+    /** Untransformed: no active form and no active stack form. */
+    private static boolean inBase(ServerPlayer player) {
+        StatsData data = data(player);
+        return data == null || data.getCharacter() == null
+                || (!data.getCharacter().hasActiveForm()
+                        && !data.getCharacter().hasActiveStackForm());
+    }
+
+    /**
+     * The control ladder: each task holds the release inside tolerance while
+     * grounded and in base form for the hold length; a slip after the settle
+     * grace costs an error and re-cues; any damage forfeits (the damage hook).
+     */
+    private static void tickControl(MinecraftServer server, ServerPlayer player,
+            Run run, Entity master, long now) {
+        int target = LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length];
+        boolean inside = LWGodKiRules.controlled(release(player), target,
+                inBase(player), player.onGround());
+        if (inside) {
+            run.held += 5;
+            if (run.held >= LWGodKiRules.RELEASE_HOLD) {
+                run.task++;
+                run.held = 0;
+                if (run.task >= LWGodKiRules.RELEASES.length) {
+                    finish(server, run, true, "won");
+                    return;
+                }
+                run.hold.cue(LWGodKiRules.settle((int) release(player),
+                        LWGodKiRules.RELEASES[run.task]));
+            }
+            return;
+        }
+        if (run.hold.slipped(false, 5, LWGodKiRules.RELEASE_GRACE)) {
+            run.errors++;
+            if (run.errors > LWTrialRules.MAJUUB_ERRORS) {
+                finish(server, run, false, "errors");
+                return;
+            }
+            run.held = 0;
+            run.hold.cue(LWGodKiRules.settle((int) release(player), target));
+        }
+    }
+
+    /** Any damage forfeits a control trial (Sparking's non-sparring rule). */
+    @SubscribeEvent
+    public static void onControlHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || event.getAmount() <= 0.0F) {
+            return;
+        }
+        Run run = RUNS.get(player.getUUID());
+        if (run == null
+                || LWTrialRules.family(run.kind) != LWTrialRules.Family.CONTROL) {
+            return;
+        }
+        finish(player.server, run, false, "hurt");
     }
 
     /** The stance clock: the telegraphed next stance lands, then re-cues. */
@@ -471,7 +583,14 @@ public final class LWTrialManager {
     private static void hud(ServerPlayer player, Run run, Mob opponent) {
         LWTrialRules.Family family = LWTrialRules.family(run.kind);
         String line;
-        if (family == LWTrialRules.Family.BLADE) {
+        if (family == LWTrialRules.Family.CONTROL) {
+            String phase = run.hold.settling() > 0
+                    ? LWLang.string("trial.control.settling")
+                    : LWLang.string("trial.control.holding");
+            line = LWLang.string("trial.control.hud", run.task + 1,
+                    LWGodKiRules.RELEASES[run.task % LWGodKiRules.RELEASES.length],
+                    phase, run.errors, LWTrialRules.MAJUUB_ERRORS + 1);
+        } else if (family == LWTrialRules.Family.BLADE) {
             line = LWLang.string("trial.blade.hud", run.bladeHits,
                     LWTrialRules.BLADE_HITS);
         } else if (family == LWTrialRules.Family.STANCE) {
