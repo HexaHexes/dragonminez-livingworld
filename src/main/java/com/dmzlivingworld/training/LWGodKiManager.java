@@ -260,7 +260,8 @@ public final class LWGodKiManager {
             return LWGodKiRules.gates(false, false, false, false, false, false, false, false);
         }
         com.dragonminez.common.stats.character.Status status = data.getStatus();
-        boolean busy = SparManager.isPlayerInSpar(player) || LWLessonManager.isLessonActive(player);
+        boolean busy = SparManager.isPlayerInSpar(player) || LWLessonManager.isLessonActive(player)
+                || LWTrialManager.isRunning(player);
         boolean[] met = {
                 status != null && status.isHasCreatedCharacter(),
                 data.getSkills() != null && data.getSkills().getSkillLevel("kicontrol") >= 1,

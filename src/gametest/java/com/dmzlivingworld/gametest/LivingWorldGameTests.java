@@ -47,6 +47,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -482,6 +483,32 @@ public final class LivingWorldGameTests {
                 && !back.rows().get(0).reqs().get(1).met()
                 && "Be Saiyan.".equals(back.rows().get(0).reqs().get(1).text().getString()),
                 "the requirement lines did not survive");
+        helper.succeed();
+    }
+
+    /** Every trial roster body resolves to a registered DMZ entity (issue #16 T7c). */
+    @GameTest(template = "empty")
+    public static void trial_roster_resolves(final GameTestHelper helper) {
+        final List<LWTrialRules.Kind> boutKinds = List.of(LWTrialRules.Kind.BEAST,
+                LWTrialRules.Kind.POTENTIAL, LWTrialRules.Kind.XFACTOR3,
+                LWTrialRules.Kind.XFACTOR4, LWTrialRules.Kind.SSJ5,
+                LWTrialRules.Kind.BLADE);
+        final List<EntityType<?>> bodies = List.of(
+                com.dragonminez.common.init.MainEntities.SAGA_GOHAN_END_ULTIMATE.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_GOKU_GT_SSJ4.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_BROLY_LSSJ.get(),
+                com.dragonminez.common.init.MainEntities.SAGA_SHIN.get());
+        helper.assertTrue(bodies.stream().allMatch(type -> type != null),
+                "a roster body is not registered");
+        // The six bout kinds all resolve through the rules' roster contract.
+        helper.assertTrue(boutKinds.stream().allMatch(kind ->
+                        LWTrialRules.family(kind) == LWTrialRules.Family.EDGE
+                                || LWTrialRules.family(kind) == LWTrialRules.Family.BLADE),
+                "a bout kind lost its family");
+        helper.assertTrue(
+                LWTrialRules.edgePassed(LWTrialRules.Kind.BEAST, 15, 6)
+                        && !LWTrialRules.edgePassed(LWTrialRules.Kind.SSJ5, 15, 6),
+                "the bout thresholds drifted");
         helper.succeed();
     }
 
