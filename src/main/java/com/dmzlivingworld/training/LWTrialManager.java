@@ -9,6 +9,8 @@ import com.dmzlivingworld.network.LWTrialMenuPacket.Req;
 import com.dmzlivingworld.network.LWTrialMenuPacket.Row;
 import com.dmzlivingworld.network.LWNetwork;
 import com.dragonminez.common.alignment.NpcDispositionService;
+import com.dragonminez.common.combat.logic.player.PlayerAttackHelper;
+import com.dragonminez.common.init.MainEntities;
 import com.dragonminez.common.network.NetworkHandler;
 import com.dragonminez.common.network.S2C.ProgressionSyncS2C;
 import com.dragonminez.common.network.S2C.StatsSyncS2C;
@@ -21,10 +23,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -46,11 +56,46 @@ public final class LWTrialManager {
     private static final Map<UUID, Panel> PANELS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new HashMap<>();
 
+    /** Trial run state - memory only (crash loses the trial, Sparking parity). */
+    private static final Map<UUID, Run> RUNS = new HashMap<>();
+
     private record Panel(UUID token, long expires) {}
+
+    /**
+     * One running bout: the kind, the spawned opponent, the counters and the
+     * last counted hit. Clock, debounces and thresholds all come from
+     * {@link LWTrialRules}.
+     */
+    private record Run(UUID playerId, LWTrialRules.Kind kind, UUID opponentId,
+            long startedAt, int hits, int edgeHits, int bladeHits, long lastHit) {}
+
+    /**
+     * The bout roster: the DMZ saga body each kind fights (audit section 2.3).
+     * The blade bout rides {@code saga_shin} - the 2.2.1 pack build has no
+     * {@code saga_zamasu} body (documented roster adaptation).
+     */
+    private static EntityType<? extends Mob> roster(LWTrialRules.Kind kind) {
+        return switch (kind) {
+            case BEAST, POTENTIAL -> MainEntities.SAGA_GOHAN_END_ULTIMATE.get();
+            case SSJ5 -> MainEntities.SAGA_GOKU_GT_SSJ4.get();
+            case XFACTOR3, XFACTOR4 -> MainEntities.SAGA_BROLY_LSSJ.get();
+            case BLADE -> MainEntities.SAGA_SHIN.get();
+            default -> null;
+        };
+    }
 
     /** The teacher keys the offer table knows, lower-case. */
     private static final List<String> TEACHERS = List.of("gohan", "frieza", "goku",
             "oldkai", "cell", "broly", "zamasu", "gero");
+
+    /** Entity marker: this saga body is the player's trial opponent. */
+    public static final String OPPONENT_MARKER = "lw_form_trial";
+    /** Player persistent-data key: the stance snapshot taken at trial start. */
+    public static final String STANCE_KEY = "lw_trial_stance";
+    /** How far the player may stray from the bout before it is lost (blocks). */
+    private static final double LEASH_SQ = 64.0D * 64.0D;
+    /** HUD board cadence (Sparking: each second of the bout). */
+    private static final long HUD_TICKS = 20L;
 
     private LWTrialManager() {}
 
@@ -110,6 +155,16 @@ public final class LWTrialManager {
         if (player == null) return;
         PANELS.remove(player.getUUID());
         LAST_ACTION.remove(player.getUUID());
+        // A crash/logout loses the trial (memory-only run state, Sparking
+        // parity): the opponent despawns so no marked body lingers.
+        Run run = RUNS.remove(player.getUUID());
+        if (run != null) {
+            Mob opponent = findOpponent(player.server, run.opponentId());
+            if (opponent != null) {
+                opponent.getPersistentData().remove(OPPONENT_MARKER);
+                opponent.discard();
+            }
+        }
     }
 
     @SubscribeEvent
@@ -150,8 +205,20 @@ public final class LWTrialManager {
             reopen(player, entityId, teacher, LWLang.text("trial.won"));
             return;
         }
-        // The bout families land with T7c (edge/blade), T7d (stance/absorb) and
-        // T7e (control) - an accepted start refuses honestly until then.
+        // The edge and blade bouts are live; the stance-dance, absorb and
+        // control bodies land with T7d/T7e - an accepted start refuses
+        // honestly until then.
+        if (LWTrialRules.family(kind) == LWTrialRules.Family.EDGE
+                || LWTrialRules.family(kind) == LWTrialRules.Family.BLADE) {
+            String failure = startBout(player, kind);
+            if (failure != null) {
+                reopen(player, entityId, teacher,
+                        LWLang.text("trial.failed." + failure));
+                return;
+            }
+            send(player, false, 0, "", Component.empty());
+            return;
+        }
         reopen(player, entityId, teacher, LWLang.text("trial.notwired"));
     }
 
@@ -172,6 +239,232 @@ public final class LWTrialManager {
         NetworkHandler.sendToTrackingEntityAndSelf(new StatsSyncS2C(player), player);
         player.displayClientMessage(LWLang.text("trial.earned.granted",
                 grant.skill(), grant.level()), false);
+    }
+
+    // ------------------------------------------------------------------ bouts
+
+    /**
+     * Spawns the roster body six blocks ahead of the player and registers the
+     * run. The opponent is unfrozen and fights back - the edge counters only
+     * make sense under pressure. Returns the failure key suffix, or null.
+     */
+    private static String startBout(ServerPlayer player, LWTrialRules.Kind kind) {
+        if (!(player.level() instanceof ServerLevel level)) return "spawn";
+        EntityType<? extends Mob> type = roster(kind);
+        if (type == null) return "spawn";
+        Mob opponent;
+        try {
+            opponent = type.create(level);
+        } catch (RuntimeException t) {
+            return "spawn";
+        }
+        if (opponent == null) return "spawn";
+        Vec3 look = player.getLookAngle();
+        Vec3 at = player.position().add(look.x * 6.0D, 0.0D, look.z * 6.0D);
+        BlockPos ground = BlockPos.containing(at);
+        opponent.moveTo(at.x, ground.getY(), at.z, player.getYRot(), 0.0F);
+        opponent.setPersistenceRequired();
+        if (!level.addFreshEntity(opponent)) return "spawn";
+        opponent.setTarget(player);
+        opponent.getPersistentData().putUUID(OPPONENT_MARKER, player.getUUID());
+        snapshotStance(player);
+        long now = level.getGameTime();
+        RUNS.put(player.getUUID(), new Run(player.getUUID(), kind, opponent.getUUID(),
+                now, 0, 0, 0, 0L));
+        player.displayClientMessage(LWLang.text("trial.started"), true);
+        return null;
+    }
+
+    /** The stance snapshot at start; changing form mid-trial forfeits. */
+    private static void snapshotStance(ServerPlayer player) {
+        StatsData data = data(player);
+        CompoundTag root = player.getPersistentData();
+        if (data == null || data.getCharacter() == null) {
+            root.putString(STANCE_KEY, "");
+            return;
+        }
+        var character = data.getCharacter();
+        String formGroup = character.getActiveFormGroup() == null
+                ? "" : character.getActiveFormGroup();
+        String form = !character.hasActiveForm() || character.getActiveForm() == null
+                ? "" : character.getActiveForm();
+        String stackGroup = character.getActiveStackFormGroup() == null
+                ? "" : character.getActiveStackFormGroup();
+        String stackForm = !character.hasActiveStackForm()
+                || character.getActiveStackForm() == null
+                ? "" : character.getActiveStackForm();
+        root.putString(STANCE_KEY, formGroup + ":" + form + "|" + stackGroup + ":"
+                + stackForm);
+    }
+
+    private static boolean stanceChanged(ServerPlayer player) {
+        StatsData data = data(player);
+        String saved = player.getPersistentData().getString(STANCE_KEY);
+        if (data == null || data.getCharacter() == null) {
+            return !saved.isEmpty();
+        }
+        var character = data.getCharacter();
+        String formGroup = character.getActiveFormGroup() == null
+                ? "" : character.getActiveFormGroup();
+        String form = !character.hasActiveForm() || character.getActiveForm() == null
+                ? "" : character.getActiveForm();
+        String stackGroup = character.getActiveStackFormGroup() == null
+                ? "" : character.getActiveStackFormGroup();
+        String stackForm = !character.hasActiveStackForm()
+                || character.getActiveStackForm() == null
+                ? "" : character.getActiveStackForm();
+        String now = formGroup + ":" + form + "|" + stackGroup + ":" + stackForm;
+        return !now.equals(saved);
+    }
+
+    /**
+     * The bout tick, folded from {@link SparManager#onServerTick} (5-t cadence,
+     * no new global handler). Clock, opponent death, knockdown, stance change,
+     * leash and re-aggro; the HUD board line every second.
+     */
+    public static void tick(MinecraftServer server) {
+        if (RUNS.isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        for (Run run : List.copyOf(RUNS.values())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(run.playerId());
+            Mob opponent = findOpponent(server, run.opponentId());
+            if (player == null || opponent == null || !opponent.isAlive()) {
+                finish(server, run, false, "lost");
+                continue;
+            }
+            StatsData stats = data(player);
+            if (player.isDeadOrDying()
+                    || (stats != null && stats.getStatus() != null
+                            && stats.getStatus().isKnockedDown())) {
+                finish(server, run, false, "downed");
+                continue;
+            }
+            if (stanceChanged(player)) {
+                // Transforming mid-trial forfeits (Sparking's trialChanged).
+                finish(server, run, false, "stance");
+                continue;
+            }
+            if (player.distanceToSqr(opponent) > LEASH_SQ) {
+                finish(server, run, false, "leash");
+                continue;
+            }
+            if (opponent.getTarget() == null) opponent.setTarget(player);
+            if (now - run.startedAt() >= LWTrialRules.TRIAL_CLOCK_TICKS) {
+                finish(server, run, false, "clock");
+                continue;
+            }
+            if (now % HUD_TICKS == 0L) hud(player, run);
+        }
+    }
+
+    private static Mob findOpponent(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getEntity(id) instanceof Mob mob && mob.isAlive()) return mob;
+        }
+        return null;
+    }
+
+    private static void hud(ServerPlayer player, Run run) {
+        String line = LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE
+                ? LWLang.string("trial.blade.hud", run.bladeHits(),
+                        LWTrialRules.BLADE_HITS)
+                : LWLang.string("trial.edge.hud", run.hits(),
+                        run.kind() == LWTrialRules.Kind.SSJ5
+                                ? LWTrialRules.SSJ5_HITS : LWTrialRules.BEAST_HITS,
+                        run.edgeHits(),
+                        run.kind() == LWTrialRules.Kind.SSJ5
+                                ? LWTrialRules.SSJ5_EDGE_HITS
+                                : LWTrialRules.BEAST_EDGE_HITS);
+        LWNetwork.sendLessonBoard(player, new com.dmzlivingworld.network.LWLessonBoardPacket(
+                true, LWLang.string("trial.title"), line,
+                com.dmzlivingworld.network.LWLessonBoardPacket.HOLD_TICKS));
+    }
+
+    /**
+     * The bout's damage path (Sparking's onDamage, LivingDamageEvent): direct
+     * player damage on the marked opponent counts a hit past the debounce, an
+     * edge hit when the player's own health is at or below half, a blade hit
+     * when the ki blade is drawn. The final-blow kill is blocked - the trial
+     * ends through its own conditions, not the opponent's death.
+     */
+    @SubscribeEvent
+    public static void onTrialDamage(LivingDamageEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        Run run = RUNS.get(player.getUUID());
+        if (run == null) return;
+        if (!(event.getEntity() instanceof Mob opponent)
+                || !run.opponentId().equals(opponent.getUUID())) return;
+        float amount = event.getAmount();
+        if (amount <= 0.0F) return;
+        // The final blow is blocked: the bout ends by pass or clock, not a kill.
+        float floor = opponent.getMaxHealth() * 0.15F;
+        if (event.getEntity().getHealth() - amount <= floor) {
+            event.setCanceled(true);
+            return;
+        }
+        long now = player.serverLevel().getGameTime();
+        if (now - run.lastHit() < LWTrialRules.HIT_DEBOUNCE_TICKS) return;
+        int hits = run.hits();
+        int edgeHits = run.edgeHits();
+        int bladeHits = run.bladeHits();
+        if (LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE) {
+            if (!bladeDrawn(player)) return;
+            bladeHits++;
+            hits++;
+        } else {
+            hits++;
+            if (player.getHealth() <= player.getMaxHealth()
+                    * LWTrialRules.EDGE_HEALTH_FRACTION) {
+                edgeHits++;
+            }
+        }
+        run = new Run(run.playerId(), run.kind(), run.opponentId(), run.startedAt(),
+                hits, edgeHits, bladeHits, now);
+        RUNS.put(player.getUUID(), run);
+        boolean passed = LWTrialRules.family(run.kind()) == LWTrialRules.Family.BLADE
+                ? bladeHits >= LWTrialRules.BLADE_HITS
+                : LWTrialRules.edgePassed(run.kind(), hits, edgeHits);
+        if (passed) {
+            finish(player.server, run, true, "won");
+        }
+    }
+
+    /** The ki blade drawn check (Sparking's DivineBlade.drawn re-implemented). */
+    private static boolean bladeDrawn(ServerPlayer player) {
+        StatsData data = data(player);
+        if (data == null || data.getStatus() == null) return false;
+        String type = data.getStatus().getKiWeaponType();
+        return PlayerAttackHelper.isKiWeaponActive(player)
+                && ("blade".equals(type) || "scythe".equals(type));
+    }
+
+    /** Shared teardown: the opponent despawns, the board clears, the grant pays. */
+    private static void finish(MinecraftServer server, Run run, boolean won,
+            String whyKey) {
+        if (RUNS.remove(run.playerId()) == null) return;
+        ServerPlayer player = server.getPlayerList().getPlayer(run.playerId());
+        Mob opponent = findOpponent(server, run.opponentId());
+        if (opponent != null) {
+            opponent.getPersistentData().remove(OPPONENT_MARKER);
+            opponent.discard();
+        }
+        if (player == null) return;
+        player.getPersistentData().remove(STANCE_KEY);
+        LWNetwork.sendLessonBoard(player,
+                new com.dmzlivingworld.network.LWLessonBoardPacket(false, "", "", 0));
+        if (won) {
+            grant(player, LWTrialRules.grant(run.kind(), 0));
+            player.displayClientMessage(LWLang.text("trial.won"), false);
+        } else {
+            player.displayClientMessage(
+                    LWLang.text("trial.lost." + whyKey).copy()
+                            .withStyle(ChatFormatting.RED), false);
+        }
+    }
+
+    /** True while the player's own trial bout runs - the busy gate reads this. */
+    public static boolean isRunning(ServerPlayer player) {
+        return player != null && RUNS.containsKey(player.getUUID());
     }
 
     // ------------------------------------------------------------------ view

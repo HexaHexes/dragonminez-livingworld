@@ -6,6 +6,7 @@ import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.training.LWDestroyerManager;
 import com.dmzlivingworld.training.LWGodKiManager;
 import com.dmzlivingworld.training.LWLessonManager;
+import com.dmzlivingworld.training.LWTrialManager;
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.network.NetworkHandler;
@@ -71,6 +72,7 @@ public final class SparManager {
         }
         if (isPlayerInSpar(player) || fighter.isSanctionedMatchParticipant()
                 || LWLessonManager.isLessonActive(player) || LWGodKiManager.isActive(player)
+                || LWTrialManager.isRunning(player)
                 || LWLessonManager.isLessonTeacher(fighter)) {
             messageKey(player, "already_active", ChatFormatting.GRAY);
             return false;
@@ -180,6 +182,8 @@ public final class SparManager {
         LWGodKiManager.tick(server);
         // The destroyer z-missions ride the same folded tick (no new handler, #3).
         LWDestroyerManager.tickMissions(server);
+        // The trial bouts ride the same folded tick (no new handler, #16 T7c).
+        LWTrialManager.tick(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);
