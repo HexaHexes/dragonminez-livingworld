@@ -34,11 +34,9 @@ public final class FighterWishIntegration {
         requestRefresh();
     }
 
-    // Run after DMZ rebuilds its datapack registry. Running at HIGHEST copied the
-    // registry while it was temporarily empty and then replaced every vanilla wish.
-    // Defer the merge until the next server tick: OnDatapackSyncEvent is also where
-    // DMZ sends its own packet, so mutating and sending from inside that callback
-    // makes the visible result depend on listener ordering during /dmzreload.
+    // Run after DMZ rebuilds its datapack registry; at HIGHEST this copied the registry while it
+    // was temporarily empty and replaced every vanilla wish. Defer the merge to the next server
+    // tick: mutating inside OnDatapackSyncEvent (where DMZ also sends) makes /dmzreload order-dependent.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void datapackSync(OnDatapackSyncEvent event) {
         requestRefresh();

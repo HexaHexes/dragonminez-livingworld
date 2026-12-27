@@ -184,12 +184,9 @@ public final class FighterAmbientActivityManager {
             this.focus = focus == null ? this.stand : focus.immutable();
             this.started = now;
             this.sleepingYaw = fighter.getYRot();
-            // Ordinary-life activities should read as actual activities rather than brief emotes.
-            // Keep short observational interactions short, while training/rest/scouting can occupy
-            // a believable stretch of an NPC's day. Mood still multiplies these established ranges.
-            // R10+: a Minecraft day is divided into sixteen intent slots. Activities therefore
-            // need human-scale durations: hobbies/social beats can be brief, while training/rest
-            // still last long enough to read as meaningful without consuming half the day.
+            // Ordinary-life activities should read as actual activities rather than brief emotes:
+            // short observational interactions stay short, training/rest/scouting occupy a believable
+            // stretch of the day; R10+ divides the day into sixteen intent slots of human-scale length.
             long baseDuration = switch (type) {
                 case FISHING -> 700L + fighter.getRandom().nextInt(751);        // ~35-72 sec
                 case STARGAZING -> 750L + fighter.getRandom().nextInt(751);    // ~37-75 sec
@@ -1343,10 +1340,9 @@ public final class FighterAmbientActivityManager {
                     if (interludeStarted) continue;
                 }
 
-                // A daily plan is actual intent, not merely another random weight. Once the normal
-                // low-frequency activity scheduler wakes for this fighter, the current plan gets a
-                // direct first attempt once per time segment. Existing eligibility, environment and
-                // executor safeguards still decide whether it is physically possible.
+                // A daily plan is actual intent, not merely another random weight: once the
+                // low-frequency scheduler wakes, the plan gets a direct first attempt per time
+                // segment; eligibility, environment and executor safeguards still decide feasibility.
                 if (FighterDailyRoutineManager.mayStartPlannedActivity(fighter)) {
                     FighterDailyRoutineManager.Activity planned = FighterDailyRoutineManager.currentActivity(fighter);
                     boolean plannedStarted = false;

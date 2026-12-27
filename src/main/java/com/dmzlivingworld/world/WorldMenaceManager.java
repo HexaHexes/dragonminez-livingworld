@@ -377,10 +377,9 @@ public final class WorldMenaceManager {
             data.markActive(loaded.getUUID(), loaded.writeMemoryProfile(), loaded.getX(), loaded.getY(), loaded.getZ());
             return;
         }
-        // Active but unloaded normally means the singleton still exists in its saved chunk. R13
-        // performs only a sparse, bounded verification load of that exact last-known chunk. If the
-        // saved UUID is present, it remains the singleton. Only if the chunk has actually loaded and
-        // that UUID is absent do we recover the same logical menace from the persisted profile.
+        // Active but unloaded normally means the singleton still exists in its saved chunk: R13 does
+        // only a sparse, bounded verification load of that exact chunk, and only when it has actually
+        // loaded without the UUID do we recover the same logical menace from the persisted profile.
         if (data.active()) {
             if (lastSingletonRecoveryCheck != Long.MIN_VALUE && now - lastSingletonRecoveryCheck < 2400L) return;
             lastSingletonRecoveryCheck = now;
@@ -543,11 +542,9 @@ public final class WorldMenaceManager {
             fighter.setDeltaMovement(Vec3.ZERO);
         }
 
-        // Keep the singleton recovery coordinate fresh while the exact entity is loaded. Most
-        // movement is ordinary navigation rather than teleportation; a one-second snapshot makes
-        // the bounded recovery probe extremely unlikely to look in a chunk Herobrine already left.
-        // Explicit menace relocations also snapshot immediately below, so sudden cross-chunk moves
-        // never wait for this cadence.
+        // Keep the singleton recovery coordinate fresh while the entity is loaded: most movement is
+        // ordinary navigation, so a one-second snapshot keeps the recovery probe off stale chunks,
+        // and explicit relocations snapshot immediately below without waiting for this cadence.
         if (Math.floorMod(now + fighter.getUUID().hashCode(), 20L) == 0L) {
             WorldMenaceData.get(level).updateSnapshot(fighter.writeMemoryProfile(),
                     fighter.getX(), fighter.getY(), fighter.getZ());

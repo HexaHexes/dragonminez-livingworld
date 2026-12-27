@@ -38,10 +38,9 @@ public final class FighterPowerStatScaler {
 
     public static double baseHealth(AmbientFighterEntity fighter, double livedMultiplier) {
         double lived = Math.min(1.22D, 1.0D + (Math.max(1.0D, livedMultiplier) - 1.0D) * 0.55D);
-        // HP is intentionally doubled by the Living World archetype model. Keep the stable
-        // value only as a temporary-form safeguard; never let an old transformed maximum leak
-        // into the normal base profile, otherwise a fighter can retain tens of thousands of HP
-        // while melee/ki/defense have already returned to their ordinary shares.
+        // HP is intentionally doubled by the archetype model; the stable value is only a
+        // temporary-form safeguard, otherwise a fighter can retain tens of thousands of HP while
+        // melee/ki/defense have already returned to their ordinary shares.
         double calculated = 20.0D + healthShare(fighter) * effectiveStatBudget(fighter) * 2.0D * lived;
         fighter.getLegacyData().putDouble(STABLE_MAX_HEALTH, calculated);
         return calculated;
@@ -99,10 +98,9 @@ public final class FighterPowerStatScaler {
 
     /** BP of a freshly distributed budget, before lived/passive/form modifiers are applied. */
     public static double battlePowerForEffectiveBudget(AmbientFighterEntity fighter, double effective) {
-        // The rolled effective budget already is reference * the rank's selected percentage.
-        // Archetype shares decide only how that budget becomes combat stats; feeding their sum
-        // back into BP made identical era rolls display different power and let Overhaul's Ki
-        // Sense disagree with the Living World menu.
+        // The rolled effective budget already is reference * the rank's percentage; archetype
+        // shares only decide how it becomes combat stats - feeding their sum back into BP made
+        // identical era rolls display different power and let Overhaul's Ki Sense disagree.
         double safe = Math.max(1.0D, effective);
         if (!BattlePowerFormula.overhaulInstalled()) {
             // Project the distributed attributes back to the same totalStats definition

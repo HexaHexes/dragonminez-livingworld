@@ -10,13 +10,5 @@
 <suppressions>
     <suppress checks="RegexpMultilineCheck" files="FighterAppearanceLayer\.java" lines="127,263,620"/>
     <suppress checks="RegexpMultilineCheck" files="AmbientFighterEntity\.java" lines="496,576,707,860,1326,1931,2051,2057,2166,2406,2755,4310,5284,5558"/>
-       <suppress checks="RegexpMultilineCheck" files="FactionRequestMissionManager\.java" lines="737,860"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterAmbientActivityManager\.java" lines="187,1346"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterMemoryManager\.java" lines="897,1044"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterPowerStatScaler\.java" lines="41,102"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterScientistManager\.java" lines="258,548"/>
-    <suppress checks="RegexpMultilineCheck" files="FighterWishIntegration\.java" lines="37"/>
-    <suppress checks="RegexpMultilineCheck" files="WorldMenaceManager\.java" lines="380,546"/>
-    <suppress checks="RegexpMultilineCheck" files="WorldPowerScaler\.java" lines="65,504"/>
     <suppress checks="RegexpMultilineCheck" files="LWFusionManager\.java" lines="241,523,540,639"/>
 </suppressions>
