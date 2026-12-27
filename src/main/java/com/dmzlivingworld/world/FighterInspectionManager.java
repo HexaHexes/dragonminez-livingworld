@@ -255,10 +255,9 @@ public final class FighterInspectionManager {
         }
         if (fighter == null) return new CompoundTag();
 
-        // R9 always gives the client a detached portrait snapshot, even for a live inspection.
-        // Rendering the live world entity in the GUI allowed DMZ Ki Sense's entity-id overlay to
-        // leak into the portrait. Strip non-appearance history before transmission: the panel's
-        // normal fields already carry the relationship/combat information it is entitled to show.
+        // R9 always gives the client a detached portrait snapshot, even for a live inspection -
+        // rendering the live world entity in the GUI leaked DMZ Ki Sense's entity-id overlay into
+        // the portrait; the panel's normal fields already carry the relationship/combat information.
         CompoundTag profile = fighter.writeMemoryProfile();
         profile.remove("Legacy");
         profile.remove("DialogueHistory");

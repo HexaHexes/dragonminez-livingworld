@@ -194,10 +194,9 @@ public final class RedRibbonExperimentManager {
                     .forEach(p -> { if (!hasSpotted(p)) markSpotted(p, fighter); });
         }
 
-        // X-7 is an engineered killing machine, not a civilian simulation participant. Natural R40
-        // incidents deliberately stay single-victim and widely spaced; the operator debug path alone
-        // keeps the old short multi-victim chain for repeatable QA. Training still owns X-7 until a
-        // hunt begins, and ordinary dialogue/concession logic cannot silently cancel an active hunt.
+        // X-7 is an engineered killing machine, not a civilian simulation participant: natural R40
+        // incidents stay single-victim and widely spaced (the operator debug path alone keeps the old
+        // multi-victim chain for QA), and ordinary dialogue/concession logic cannot cancel a hunt.
         int remaining = persistent.getInt(HUNT_REMAINING);
         if (remaining > 0) {
             Entity current = fighter.getTarget();

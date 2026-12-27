@@ -218,10 +218,9 @@ public final class FighterRelationshipManager {
         if (fighter.getAlignment() == FighterAlignment.BAD) {
             return fighter.isFactionMember() ? Disposition.WARY : Disposition.HOSTILE;
         }
-        // Baseline alignment must remain readable before a personal bond exists.
-        // GOOD fighters are peaceful/protective toward unfamiliar non-hostile players,
-        // while NEUTRAL fighters are genuinely neutral. Personal history and faction
-        // reputation above still override this baseline whenever appropriate.
+        // Baseline alignment must remain readable before a personal bond exists: GOOD fighters are
+        // peaceful/protective toward unfamiliar non-hostile players, NEUTRAL ones genuinely neutral;
+        // personal history and faction reputation above still override this baseline when appropriate.
         if (fighter.getAlignment() == FighterAlignment.GOOD) {
             return Disposition.FRIENDLY;
         }

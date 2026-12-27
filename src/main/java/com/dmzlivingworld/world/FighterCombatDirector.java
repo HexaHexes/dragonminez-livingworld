@@ -453,10 +453,9 @@ public final class FighterCombatDirector {
         updateCastTransition(fighter, state);
         handleHealthDialogue(fighter, state, hp);
 
-        // 0.6.10 anti-stall rule: cinematic holds are only cinematic when there is
-        // actual space between the fighters. At melee distance, rapidly burn down
-        // director cooldown and cancel any pose/charge that would make two entities
-        // stand inside each other doing nothing.
+        // 0.6.10 anti-stall rule: cinematic holds are only cinematic when there is actual space
+        // between the fighters - at melee distance, rapidly burn down director cooldown and cancel
+        // any pose/charge that would leave two entities standing inside each other doing nothing.
         tickCloseQuartersWatchdog(fighter, target, state, distanceSq);
         stabilizeFlightAltitude(fighter, target, state);
 

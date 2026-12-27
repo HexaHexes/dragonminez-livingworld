@@ -61,10 +61,9 @@ public final class StrikeClashCompat {
         if (!(self.level() instanceof ServerLevel level) || !self.isAlive()) return false;
         if (self instanceof net.minecraft.server.level.ServerPlayer player
                 && !StrikeAttackHandler.isRushing(player)) return false;
-        // Living World and Overhaul may call this method during the configured
-        // late-input grace window after the combo flag has already been cleared.
-        // The caller is authoritative; the opponent predicate below still
-        // requires an active rush/grace state.
+        // Living World and Overhaul may call this method during the configured late-input grace
+        // window after the combo flag was already cleared; the caller is authoritative and the
+        // opponent predicate below still requires an active rush/grace state.
         if (self instanceof DBSagasEntity saga && (!saga.isStrikeRushing() || saga.isStrikeClashing())) return false;
         AABB area = self.getBoundingBox().inflate(TRIGGER_GAP + 2.0D);
         LivingEntity opponent = findBestOpponent(self, level, area);

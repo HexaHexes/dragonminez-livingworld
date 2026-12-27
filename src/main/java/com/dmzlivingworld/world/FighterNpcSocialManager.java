@@ -526,9 +526,8 @@ public final class FighterNpcSocialManager {
             a.setDeltaMovement(0.0D, 0.0D, 0.0D); b.setDeltaMovement(0.0D, 0.0D, 0.0D);
             if (!c.hangoutSitDecided) {
                 c.hangoutSitDecided = true;
-                // R14: hanging out no longer means "both NPCs sit every time". Sitting is an
-                // occasional presentation of the existing social activity, not its default state.
-                // Social scenes stay visibly social/standing. Cross-legged ground sitting was too
+                // R14: hanging out no longer means "both NPCs sit every time" - sitting is an
+                // occasional presentation, not the default; cross-legged ground sitting was too
                 // easy to confuse with meditation and could leak between conversation states.
                 c.hangoutSit = false;
             }

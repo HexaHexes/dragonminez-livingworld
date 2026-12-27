@@ -87,11 +87,9 @@ public final class FighterFullPowerManager {
         if (until <= 0L) return false;
         long now = fighter.level().getGameTime();
 
-        // Combat temporarily outranks the cinematic AI, but not the player's full-power order.
-        // Move the expiry forward by one tick for every combat tick, preserving the exact amount
-        // of showcase time that remained when the target was acquired. Normal combat AI owns the
-        // fighter meanwhile and the racial-form lifecycle sees this state as active, so it cannot
-        // calm down and revert in the middle of the fight.
+        // Combat temporarily outranks the cinematic AI, but not the player's full-power order: move
+        // the expiry forward one tick per combat tick, preserving the exact showcase time that
+        // remained when the target was acquired; the racial-form lifecycle still sees this active.
         if (fighter.getTarget() != null && fighter.getTarget().isAlive()) {
             data.putLong(UNTIL, Math.max(now + 1L, until + 1L));
             fighter.setKiCharge(false);

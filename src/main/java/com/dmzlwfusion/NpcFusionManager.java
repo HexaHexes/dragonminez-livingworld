@@ -445,9 +445,8 @@ public final class NpcFusionManager {
             template.putInt("LWStoryRole", 0);
             fused.load(template);
             // The temporary fusion remains the same race, so preserve the strongest racial
-            // progression learned by either original. This lets a fused Saiyan/Namekian/etc.
-            // still escalate naturally in combat instead of being stuck at the first partner's
-            // progression snapshot. Kaioken potential is likewise inherited if either knew it.
+            // progression learned by either original - a fused Saiyan/Namekian/etc. still escalates
+            // naturally in combat instead of freezing at the first partner's snapshot; likewise Kaioken.
             if (fused instanceof AmbientFighterEntity fusedFighter
                     && first instanceof AmbientFighterEntity firstFighter
                     && second instanceof AmbientFighterEntity secondFighter) {
