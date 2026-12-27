@@ -61,6 +61,7 @@ public final class FighterWishIntegration {
             // mixin accepts it for the resident-persistence rule.
             for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish) && !(wish instanceof com.dragonminez.common.wish.wishes.ReviveWish)) clean.add(wish);
             if (supportsLivingWorldWishes(dragon)) append(clean, server, isPorunga(dragon));
+            if (isShenron(dragon)) injectPotential(clean);
             updated.put(dragon, List.copyOf(clean));
         });
         DragonWishRegistry.setServerWishes(updated);
@@ -114,11 +115,37 @@ public final class FighterWishIntegration {
 
     private static boolean isPorunga(String dragonId) {
         if (dragonId == null) return false;
+        return "porunga".equals(path(dragonId));
+    }
+
+    private static boolean isShenron(String dragonId) {
+        if (dragonId == null) return false;
+        return "shenron".equals(path(dragonId));
+    }
+
+    private static String path(String dragonId) {
         String path = dragonId.toLowerCase(Locale.ROOT);
         int namespaceSeparator = path.lastIndexOf(':');
         if (namespaceSeparator >= 0) path = path.substring(namespaceSeparator + 1);
-        return "porunga".equals(path);
+        return path;
     }
+
+    /**
+     * The potential token wish (issue #17 W5): Shenron's list carries the
+     * token-granting wish idempotently, keyed by the lang-name key so a
+     * re-ensured registry never doubles it. The token itself carries the
+     * Orange Piccolo unlock until its bearer's mastery is ready.
+     */
+    private static void injectPotential(List<Wish> wishes) {
+        boolean present = wishes.stream().anyMatch(wish -> wish != null
+                && POTENTIAL_NAME.equals(wish.getName()));
+        if (present) return;
+        wishes.add(new com.dragonminez.common.wish.wishes.ItemWish(POTENTIAL_NAME,
+                POTENTIAL_DESC, "livingworld:potential_token", 1));
+    }
+
+    static final String POTENTIAL_NAME = "livingworld.wish.potential.name";
+    static final String POTENTIAL_DESC = "livingworld.wish.potential.desc";
 
     private static void append(List<Wish> wishes, MinecraftServer server, boolean porunga) {
         wishes.add(new ClearWantedWish());
