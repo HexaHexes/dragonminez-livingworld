@@ -58,8 +58,10 @@ public final class FighterWishIntegration {
             // wish is the single revive entry, and Sparking's reviveListed
             // mixin accepts it for the resident-persistence rule.
             for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish) && !(wish instanceof com.dragonminez.common.wish.wishes.ReviveWish)) clean.add(wish);
-            if (supportsLivingWorldWishes(dragon)) append(clean, server, isPorunga(dragon));
-            if (isShenron(dragon)) injectPotential(clean);
+            if (supportsLivingWorldWishes(dragon)) {
+                append(clean, server, isPorunga(dragon));
+                injectPotential(clean);
+            }
             updated.put(dragon, List.copyOf(clean));
         });
         DragonWishRegistry.setServerWishes(updated);
@@ -105,20 +107,15 @@ public final class FighterWishIntegration {
 
     private static boolean supportsLivingWorldWishes(String dragonId) {
         if (dragonId == null || dragonId.isBlank()) return false;
-        String path = dragonId.toLowerCase(Locale.ROOT);
-        int namespaceSeparator = path.lastIndexOf(':');
-        if (namespaceSeparator >= 0) path = path.substring(namespaceSeparator + 1);
-        return "shenron".equals(path) || "shenlong".equals(path) || "porunga".equals(path);
+        // The owner's dragon whitelist (issue #17, open call 5): every summoned
+        // dragon carries the full Living World wish set.
+        return List.of("shenron", "shenlong", "porunga", "porunga_daima")
+                .contains(path(dragonId));
     }
 
     private static boolean isPorunga(String dragonId) {
         if (dragonId == null) return false;
         return "porunga".equals(path(dragonId));
-    }
-
-    private static boolean isShenron(String dragonId) {
-        if (dragonId == null) return false;
-        return "shenron".equals(path(dragonId));
     }
 
     private static String path(String dragonId) {
