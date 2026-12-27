@@ -300,6 +300,32 @@ class LWTrialRulesTest {
     }
 
     @Test
+    void purchaseGateCoversTheTrialSkills() {
+        // Every trial-granted skill is earned-only from its first level.
+        for (String skill : List.of("beastforms", "frostgodforms", "dmzsparking_af",
+                "divineblade", "majuubstyle", "godforms", "hellfusion",
+                "piccolobiodata", "friezabiodata")) {
+            assertTrue(LWTrialRules.purchaseSkipsTrial(skill, 0),
+                    skill + " level 1 must be earned");
+            assertEquals(1, LWTrialRules.earnedFrom(skill));
+        }
+        // Legendary forms are buyable to three, earned at four and five.
+        assertFalse(LWTrialRules.purchaseSkipsTrial("legendaryforms", 2));
+        assertTrue(LWTrialRules.purchaseSkipsTrial("legendaryforms", 3));
+        assertEquals(4, LWTrialRules.earnedFrom("legendaryforms"));
+        // Superforms are buyable to the SSJ4 FP ceiling, earned beyond it.
+        assertFalse(LWTrialRules.purchaseSkipsTrial("superforms",
+                LWTrialRules.LIMIT_BREAKER_FP_LEVEL - 1));
+        assertTrue(LWTrialRules.purchaseSkipsTrial("superforms",
+                LWTrialRules.LIMIT_BREAKER_FP_LEVEL));
+        // Unrelated skills never gate.
+        assertFalse(LWTrialRules.purchaseSkipsTrial("kicontrol", 0));
+        assertFalse(LWTrialRules.purchaseSkipsTrial("kimanipulation", 5));
+        assertEquals(0, LWTrialRules.earnedFrom("kicontrol"));
+        assertEquals(0, LWTrialRules.earnedFrom(null));
+    }
+
+    @Test
     void freshCharacterFailsTheKindNeeds() {
         LWTrialRules.Stats fresh = stats(Map.of(), Map.of(), Map.of(), "saiyan",
                 false, false, false, "");

@@ -24,6 +24,7 @@
     ,"MeditationGravityLogicMixin"
     ,"StrikeClashLivingWorldMixin"
     ,"PunchMachineLessonTargetMixin"
+    ,"LWSkillPurchaseGateMixin"
   ],
   "client": [
     "FighterModelAnimationMixin",

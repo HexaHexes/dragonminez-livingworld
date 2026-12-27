@@ -14,7 +14,9 @@
     "SparkingArenaEventStandDownMixin",
     "SparkingArenaGuardStandDownMixin",
     "SparkingV2ActionStandDownMixin",
-    "SparkingLobbyActionStandDownMixin"
+    "SparkingLobbyActionStandDownMixin",
+    "SparkingTrialStandDownMixin",
+    "SparkingWhisStandDownMixin"
   ],
   "injectors": {
     "defaultRequire": 1
