@@ -252,6 +252,23 @@ public final class LWTrialManager {
             reopen(player, entityId, teacher, LWLang.text("trial.won"));
             return;
         }
+        // The limit breaker settles through the ritual lever: instant grant
+        // when the lever is off, the donor circle when it is on (open call 3).
+        if (LWTrialRules.family(kind) == LWTrialRules.Family.RITUAL) {
+            if (!LivingWorldConfig.lwTrialLimitBreakerRitual()) {
+                grant(player, LWTrialRules.grant(kind, 0));
+                reopen(player, entityId, teacher, LWLang.text("trial.won"));
+                return;
+            }
+            Component why = donorCircle(player);
+            if (why != null) {
+                reopen(player, entityId, teacher, why);
+                return;
+            }
+            grant(player, LWTrialRules.grant(kind, 0));
+            reopen(player, entityId, teacher, LWLang.text("trial.won"));
+            return;
+        }
         // The control trials hold the release ladder before the real master -
         // no opponent is spawned and any damage forfeits.
         if (LWTrialRules.family(kind) == LWTrialRules.Family.CONTROL) {
@@ -304,6 +321,38 @@ public final class LWTrialManager {
         player.displayClientMessage(LWLang.text("trial.earned.granted",
                 grant.skill(), grant.level()), false);
     }
+
+    /**
+     * The donor circle (the ritual lever's core condition): four distinct
+     * other players within reach, each standing in one of the four donor god
+     * forms. Returns the refusal line, or null when the circle stands. The
+     * full SaiyanCircle presentation is the owner-call part - this is the
+     * mechanical condition the trial settles on.
+     */
+    private static Component donorCircle(ServerPlayer player) {
+        List<String> needed = new java.util.ArrayList<>(DONOR_FORMS);
+        for (ServerPlayer other : player.server.getPlayerList().getPlayers()) {
+            if (other == player || other.distanceToSqr(player) > CIRCLE_REACH_SQ) {
+                continue;
+            }
+            StatsData data = data(other);
+            if (data == null || data.getCharacter() == null
+                    || !data.getCharacter().hasActiveForm()) continue;
+            String form = data.getCharacter().getActiveForm();
+            if (form == null) continue;
+            if (needed.remove(norm(form))) {
+                if (needed.isEmpty()) return null;
+            }
+        }
+        return LWLang.text("trial.ritual.missing");
+    }
+
+    /** The donor god forms the circle asks for (Sparking's donorForms defaults). */
+    private static final List<String> DONOR_FORMS = List.of("supersaiyangod",
+            "supersaiyanblue", "supersaiyanblueevolved", "supersaiyanblueperfected");
+
+    /** The circle's standing reach (blocks squared). */
+    private static final double CIRCLE_REACH_SQ = 16.0D * 16.0D;
 
     // ------------------------------------------------------------------ bouts
 
