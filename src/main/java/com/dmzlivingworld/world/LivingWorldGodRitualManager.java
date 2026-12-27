@@ -60,10 +60,9 @@ public final class LivingWorldGodRitualManager {
             // recipient; resolving through every loaded level avoids stale/current-level
             // lookup failures after dimension transfers.
             if (npc.level() != player.level()) continue;
-            // Ambient fighters do not expose DMZ's player StatsData, so eligibility is
-            // based on their Living World race/skill state.  Keep the same horizontal
-            // ritual range as DMZ, but do not reject a valid flying/raised companion
-            // merely because it is a few blocks above the recipient.
+            // Ambient fighters do not expose DMZ's player StatsData, so eligibility is based on
+            // their Living World race/skill state; keep DMZ's horizontal ritual range but do not
+            // reject a valid flying/raised companion a few blocks above the recipient.
             if (!isEligibleSaiyanCompanion(npc)) continue;
             double ritualRange = Math.max(20.0D, cfg.getRitualRadius());
             if (npc.distanceToSqr(player) > ritualRange * ritualRange) continue;

@@ -468,10 +468,9 @@ public final class FactionManager {
             maybeDefect(fighter, faction);
         }
 
-        // Persistent residents must not fossilize at the PL they had when first discovered.
-        // Out of combat, they slowly re-anchor to the world's current DMZ power curve and
-        // the organization's own momentum. A real training/battle gain is an individual fact
-        // about this person, however, and must never be pulled back down by this maintenance.
+        // Persistent residents must not fossilize at the PL they had when first discovered: out of
+        // combat they slowly re-anchor to the world's current DMZ power curve and the organization's
+        // own momentum, but a real training/battle gain is an individual fact and never pulled down.
         if (fighter.getTarget() == null && fighter.tickCount % 1200 == Math.floorMod(fighter.getUUID().hashCode(), 1200)) {
             long identitySeed = fighter.getUUID().getMostSignificantBits()
                     ^ Long.rotateLeft(fighter.getUUID().getLeastSignificantBits(), 19);

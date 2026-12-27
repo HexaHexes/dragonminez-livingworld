@@ -258,10 +258,9 @@ public final class PhysicalContinuityManager {
         long now = level.getGameTime();
         int stall = updateTravelProgress(data, distance, horizontal, now);
 
-        // Continuity travel now moves in short physical legs instead of asking vanilla navigation
-        // to solve an entire 100-180 block route in one path.  This is especially important around
-        // chunk edges: a local route can be recomputed as terrain becomes available, while a failed
-        // long-distance Path object otherwise leaves the fighter standing forever.
+        // Continuity travel moves in short physical legs instead of asking vanilla navigation to
+        // solve a 100-180 block route in one path - around chunk edges a local route recomputes as
+        // terrain loads, while a failed long-distance Path leaves the fighter standing forever.
         Vec3 waypoint = localTravelWaypoint(fighter, level, finalTarget, stall, now);
         boolean canFly = fighter.hasFlightUnlocked() && !fighter.isNonCombatant();
         boolean forceFlightRecovery = canFly && stall >= 4;

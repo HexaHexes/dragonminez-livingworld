@@ -74,10 +74,9 @@ public final class FighterRenderer extends GeoEntityRenderer<AmbientFighterEntit
             return;
         }
 
-        // DMZ applies this exact GeckoLib cache boundary before every player render. LW fighters
-        // reuse the same DMZ race geometry/animation ecosystem, so they need the same isolation:
-        // always force this FighterModel to evaluate the current NPC instead of accepting a baked
-        // pose that was last evaluated for another actor (most visibly the local player's arms).
+        // DMZ applies this exact GeckoLib cache boundary before every player render. LW fighters reuse the
+        // same DMZ race geometry/animation ecosystem and need the same isolation: always force this model to
+        // evaluate the current NPC, never a pose last evaluated for another actor (most visibly the player's arms).
         ((GeoModelAccessor) (Object) getGeoModel()).dmz$setLastRenderedInstance(-1L);
         HairRenderCapture.beginEntity(entity, poseStack);
 

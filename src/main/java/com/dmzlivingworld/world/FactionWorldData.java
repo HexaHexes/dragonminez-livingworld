@@ -943,10 +943,9 @@ public final class FactionWorldData extends SavedData {
         int active = (int)factions.stream().filter(f -> !isExtinct(f)).count();
         long quietTicks = lastFactionFormationTick <= 0L ? gameTime : Math.max(0L, gameTime - lastFactionFormationTick);
         long quietDays = quietTicks / 24000L;
-        // R40: after the seeded society reaches its baseline, organic founding used to be a flat
-        // 1.8% daily roll. That can produce multi-week silent stretches. Pressure now grows with
-        // each quiet day and is bounded by a five-day guarantee, while the 44-faction hard ceiling
-        // and the existing split/founder simulation remain unchanged.
+        // R40: organic founding used to be a flat 1.8% daily roll after the baseline, which could
+        // produce multi-week silent stretches; pressure now grows with each quiet day and is bounded
+        // by a five-day guarantee, while the 44-faction ceiling and split/founder simulation hold.
         float foundingPressure = Math.min(0.68F, 0.08F + Math.max(0L, quietDays - 1L) * 0.12F);
         boolean replacement = active < target;
         boolean organicFounding = active < 44 && quietDays >= 1L
