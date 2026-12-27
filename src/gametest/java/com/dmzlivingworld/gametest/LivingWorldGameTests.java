@@ -149,6 +149,18 @@ public final class LivingWorldGameTests {
             helper.assertTrue(clear == 1,
                     dragon + ": clear-wanted count " + clear + " after two syncs");
         }
+        // The potential token wish (issue #17 W5) rides Shenron's list only,
+        // injected once across the interleaved refreshes.
+        final List<Wish> shenronAfter = after.get("shenron");
+        final long potential = shenronAfter.stream()
+                .filter(w -> "livingworld.wish.potential.name".equals(w.getName()))
+                .count();
+        helper.assertTrue(potential == 1,
+                "potential token wish count " + potential + " after two syncs");
+        final List<Wish> porunga = after.get("porunga");
+        helper.assertTrue(porunga.stream().noneMatch(
+                        w -> "livingworld.wish.potential.name".equals(w.getName())),
+                "porunga must not carry the potential token wish");
         helper.succeed();
     }
 
@@ -308,9 +320,11 @@ public final class LivingWorldGameTests {
                             && !LWWishRules.LW_WISH_TYPES.contains(w.getType()))
                     .count();
             helper.assertTrue(stray == 0, dragon + ": " + stray + " wishes with unknown type ids");
-            // Expected size: natives minus the retired revive, plus Sparking's and LW's.
+            // Expected size: natives minus the retired revive, plus Sparking's
+            // and LW's - and the potential token wish rides Shenron only (W5).
             final int expectedSize = LWWishRules.DMZ_TYPES.size() - 1
-                    + sparkingWishes(dragon).size() + (supported ? 2 : 0);
+                    + sparkingWishes(dragon).size() + (supported ? 2 : 0)
+                    + ("shenron".equals(dragon) ? 1 : 0);
             helper.assertTrue(list.size() == expectedSize,
                     dragon + ": list holds " + list.size() + ", expected " + expectedSize);
         }

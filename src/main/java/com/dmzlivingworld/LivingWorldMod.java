@@ -34,6 +34,7 @@ public final class LivingWorldMod {
 
         LWEntities.ENTITY_TYPES.register(modBus);
         LWKiTrainingParticles.TYPES.register(modBus);
+        com.dmzlivingworld.item.LWItems.ITEMS.register(modBus);
 
         ModLoadingContext.get().registerConfig(
                 ModConfig.Type.SERVER,
