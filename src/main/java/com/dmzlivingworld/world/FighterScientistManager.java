@@ -255,10 +255,9 @@ public final class FighterScientistManager {
         if (minion instanceof SagaSaibamanEntity saibaman && pd.getBoolean("LWScientistPersistentSpecimen")) {
             int intendedBp = Math.max(1, pd.getInt("LWScientistScaledBP"));
             if (!pd.getBoolean("LWScientistBpSyncPrimed") && saibaman.tickCount >= 5) {
-                // Force one post-tracking dirty update. Native Saibamen begin at 1200 PL in their
-                // constructor, and Ki Sense may perform its first client scan before the Scientist's
-                // generated value has reached that client. Dirtying the synced BP once after spawn
-                // guarantees the same live value reaches both Ki Sense and the profile panel.
+                // Force one post-tracking dirty update: native Saibamen begin at 1200 PL and Ki
+                // Sense may scan before the Scientist's generated value reaches the client - dirtying
+                // the synced BP once guarantees the same live value reaches Ki Sense and the panel.
                 int temporary = intendedBp == Integer.MAX_VALUE ? intendedBp - 1 : intendedBp + 1;
                 saibaman.setBattlePower(temporary);
                 saibaman.setBattlePower(intendedBp);
@@ -545,10 +544,9 @@ public final class FighterScientistManager {
         minion.getPersistentData().putLong(SPAWNED_AT, level.getGameTime());
         minion.getPersistentData().putBoolean("dmz_stats_configured", true);
 
-        // Seed the intended stats before insertion so Ki Sense/EntityJoin observers never get a
-        // window where this Scientist-owned specimen advertises the stock Saibaman power level.
-        // The established post-insertion reapply remains below because DMZ may configure saga
-        // entities during EntityJoin.
+        // Seed the intended stats before insertion so Ki Sense/EntityJoin observers never see the
+        // stock Saibaman power level; the post-insertion reapply remains because DMZ may configure
+        // saga entities during EntityJoin.
         applyScaledStats(master, minion, masterBp, minionBp, ratio, formula);
 
         boolean added;

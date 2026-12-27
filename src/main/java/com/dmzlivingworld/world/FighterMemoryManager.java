@@ -895,9 +895,8 @@ public final class FighterMemoryManager {
         boolean changed = false;
 
         // Keep every genuinely loaded remembered person authoritative over their abstract record,
-        // even when their loaded chunk is thousands of blocks from the player. Collect loaded
-        // identities in the same pass so persistent-life simulation does not rescan every loaded
-        // entity once for every remembered record.
+        // even when their loaded chunk is thousands of blocks away; collecting loaded identities in
+        // the same pass saves persistent-life simulation from rescanning per remembered record.
         Set<UUID> loadedRecordIds = new HashSet<>();
         for (ServerLevel loadedLevel : player.getServer().getAllLevels()) {
             for (var entity : loadedLevel.getAllEntities()) {
@@ -1041,13 +1040,9 @@ public final class FighterMemoryManager {
         legacy = profile.contains("Legacy", Tag.TAG_COMPOUND) ? profile.getCompound("Legacy").copy() : legacy;
         double relevance = WorldPowerScaler.earnedGrowthMultiplier(playerPower, oldPower, rivalry, relationship, potential);
         double diminishing = 1.0D / (1.0D + priorSessions * 0.018D);
-        // Each explicit planned effort block contributes a bounded amount. Three+ blocks now
-        // produce a visible multi-block training day while preserving diminishing returns/ceiling.
-        // R41 simulation parity: an unloaded fighter only receives this payment for explicit
-        // development blocks in their persisted daily plan. Loaded fighters can complete several
-        // real sessions while a distant profile gets one daily simulation settlement, so the old
-        // per-block budget left long-range residents noticeably behind. This factor closes that
-        // simulation-frequency gap without inventing training or copying player power.
+        // Each planned block pays a bounded amount (three+ read as a real training day under the
+        // returns/ceiling); R41 parity: unloaded fighters are paid only for persisted plan blocks,
+        // and the frequency factor closes the long-range gap without inventing training.
         double powerRatio = Math.max(1.0D, playerPower / (double)Math.max(1L, oldPower));
         double gapSteps = Math.max(0.0D, Math.log(powerRatio) / Math.log(4.0D));
         double offscreenParity = Math.min(6.0D, 1.85D + gapSteps * 1.05D);

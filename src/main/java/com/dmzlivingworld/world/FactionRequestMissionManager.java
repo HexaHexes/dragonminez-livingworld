@@ -735,9 +735,8 @@ public final class FactionRequestMissionManager {
         if (fighter == null || destination == null || !(fighter.level() instanceof ServerLevel level)
                 || !fighter.isAlive()) return;
         // A finished ambush can leave DMZ's target reference pointing at an entity that is already
-        // dead. Request movement used to treat any non-null reference as live combat and would then
-        // refuse to navigate forever, while the profile correctly showed no active fight. Clear only
-        // that stale combat reference; a genuinely live target still owns the fighter as before.
+        // dead - request movement then treated any non-null reference as live combat and refused to
+        // navigate forever. Clear only the stale reference; a genuinely live target still owns the fighter.
         LivingEntity combatTarget = fighter.getTarget();
         if (combatTarget != null) {
             if (combatTarget.isAlive()) return;
@@ -857,10 +856,9 @@ public final class FactionRequestMissionManager {
         if (player == null || fighter == null || anchor == null) return;
         double dx = fighter.getX() - (anchor.getX() + 0.5D), dz = fighter.getZ() - (anchor.getZ() + 0.5D);
         if (dx * dx + dz * dz <= 90.0D * 90.0D) return;
-        // Intelligence contacts are meetings, not combat roster teleports. If a real handler has to
-        // be recovered from far away, stage them outside the player's forward view and let them
-        // physically walk the last stretch into the rendezvous. This also covers old persistent
-        // residents, not only newly materialized R41 handlers.
+        // Intelligence contacts are meetings, not combat roster teleports: a handler recovered from
+        // far away stages outside the player's forward view and walks the last stretch in. This also
+        // covers old persistent residents, not only newly materialized R41 handlers.
         if (ROLE_CONTACT.equals(missionRole(fighter))) {
             BlockPos arrival = null; double bestScore = -Double.MAX_VALUE;
             Vec3 look = player.getLookAngle();

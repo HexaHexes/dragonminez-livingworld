@@ -62,10 +62,9 @@ public final class WorldPowerScaler {
         double questReference = player == null ? initialAvailableReference()
                 : strongestCompletedQuestReference(player);
         if (player != null) {
-            // The capability is authoritative, but commands/addons can update its
-            // quest map one tick before the registry snapshot is visible to this
-            // scanner. Keep the refreshed per-player anchor as a safety net instead
-            // of replacing it with the tiny tutorial fallback during that window.
+            // The capability is authoritative, but commands/addons can update its quest map one tick
+            // before the registry snapshot is visible here; keep the refreshed per-player anchor as a
+            // safety net instead of the tiny tutorial fallback during that window.
             double cachedReference = player.getPersistentData().getDouble("LWQuestReference");
             if (Double.isFinite(cachedReference) && cachedReference > questReference)
                 questReference = cachedReference;
@@ -501,10 +500,9 @@ public final class WorldPowerScaler {
             case TRAINED -> 2.55D;
             case VETERAN -> 3.75D;
         };
-        // R16.2: the earned ceiling must agree with the post-parity growth curve. The old
-        // rank caps could hard-stop legitimate spar/meditation/training BP near parity even
-        // while earnedGrowthMultiplier() still intentionally granted a positive advantage.
-        // These remain earned ceilings only: no fighter is rescaled or handed player BP.
+        // R16.2: the earned ceiling must agree with the post-parity growth curve - the old rank
+        // caps could hard-stop legitimate spar/meditation/training BP near parity. These remain
+        // earned ceilings only: no fighter is rescaled or handed player BP.
         double playerFactor = switch (rank) {
             case ROOKIE -> 2.60D;
             case TRAINED -> 3.00D;
