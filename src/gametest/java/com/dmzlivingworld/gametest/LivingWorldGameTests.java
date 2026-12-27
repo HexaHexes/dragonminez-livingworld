@@ -149,18 +149,16 @@ public final class LivingWorldGameTests {
             helper.assertTrue(clear == 1,
                     dragon + ": clear-wanted count " + clear + " after two syncs");
         }
-        // The potential token wish (issue #17 W5) rides Shenron's list only,
-        // injected once across the interleaved refreshes.
-        final List<Wish> shenronAfter = after.get("shenron");
-        final long potential = shenronAfter.stream()
-                .filter(w -> "livingworld.wish.potential.name".equals(w.getName()))
-                .count();
-        helper.assertTrue(potential == 1,
-                "potential token wish count " + potential + " after two syncs");
-        final List<Wish> porunga = after.get("porunga");
-        helper.assertTrue(porunga.stream().noneMatch(
-                        w -> "livingworld.wish.potential.name".equals(w.getName())),
-                "porunga must not carry the potential token wish");
+        // The potential token wish (issue #17 W5) rides every supported
+        // dragon's list, injected once across the interleaved refreshes.
+        for (final String dragon : List.of("shenron", "porunga")) {
+            final List<Wish> list = after.get(dragon);
+            final long potential = list.stream()
+                    .filter(w -> "livingworld.wish.potential.name".equals(w.getName()))
+                    .count();
+            helper.assertTrue(potential == 1,
+                    dragon + ": potential token wish count " + potential);
+        }
         helper.succeed();
     }
 
@@ -289,8 +287,9 @@ public final class LivingWorldGameTests {
             final String dragon = dragonEntry.getKey();
             final List<Wish> list = after.get(dragon);
             helper.assertTrue(list != null, "wish list missing: " + dragon);
-            final boolean supported = List.of("shenron", "shenlong", "porunga")
-                    .contains(dragon);
+            // The owner's dragon whitelist: every summoned dragon is supported.
+            final boolean supported = List.of("shenron", "shenlong", "porunga",
+                    "porunga_daima").contains(dragon);
             final long nativeRevive = list.stream()
                     .filter(w -> w instanceof ReviveWish).count();
             final long choice = list.stream()
@@ -321,10 +320,9 @@ public final class LivingWorldGameTests {
                     .count();
             helper.assertTrue(stray == 0, dragon + ": " + stray + " wishes with unknown type ids");
             // Expected size: natives minus the retired revive, plus Sparking's
-            // and LW's - and the potential token wish rides Shenron only (W5).
+            // and LW's - the owner's whitelist gives every dragon the full set (W5).
             final int expectedSize = LWWishRules.DMZ_TYPES.size() - 1
-                    + sparkingWishes(dragon).size() + (supported ? 2 : 0)
-                    + ("shenron".equals(dragon) ? 1 : 0);
+                    + sparkingWishes(dragon).size() + (supported ? 3 : 0);
             helper.assertTrue(list.size() == expectedSize,
                     dragon + ": list holds " + list.size() + ", expected " + expectedSize);
         }
