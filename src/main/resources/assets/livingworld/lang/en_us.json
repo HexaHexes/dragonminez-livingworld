@@ -5242,6 +5242,7 @@
     "livingworld.trial.control.hud":  "Task %s / 8   target %s   %s   errors %s / %s",
     "livingworld.trial.control.settling":  "settling",
     "livingworld.trial.control.holding":  "hold it",
+    "livingworld.trial.ritual.missing":  "The circle is not complete: four other saiyans in the god forms must stand within reach.",
     "livingworld.trial.majuub.greet":  "Uub grins: show me the style, then.",
     "livingworld.trial.stance.0":  "GUARD",
     "livingworld.trial.stance.1":  "OPEN",
