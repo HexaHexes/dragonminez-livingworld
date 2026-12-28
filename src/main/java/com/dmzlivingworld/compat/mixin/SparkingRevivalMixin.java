@@ -2,6 +2,7 @@ package com.dmzlivingworld.compat.mixin;
 
 import com.dmzlivingworld.compat.SparkingAccess;
 import com.dmzlivingworld.world.FighterAfterlifeManager;
+import com.dmzlivingworld.world.LWOfflineRevival;
 import com.dragonminez.common.wish.Wish;
 import com.yami.dmzsparking.DMZSparking;
 import java.util.List;
@@ -105,7 +106,10 @@ public abstract class SparkingRevivalMixin {
 
     /**
      * The spend half: only a fighter LW's afterlife still holds can be
-     * chosen; success spends the kept credit exactly like a resident pick.
+     * chosen; success spends the kept credit exactly like a resident pick. An
+     * offline player in LW's store is instead marked for their next login
+     * (issue #17 W4) - the credit is spent on the mark, the revival happens
+     * when they return.
      */
     @Unique
     private static String lwRevive(ServerPlayer player, String key) {
@@ -116,7 +120,7 @@ public abstract class SparkingRevivalMixin {
                 : FighterAfterlifeManager.deadFighters(server.overworld()).stream()
                         .filter(f -> f.id().equals(wanted)).toList();
         if (dead.isEmpty()) {
-            return "they are not dead";
+            return markOffline(player, wanted);
         }
         FighterAfterlifeManager.revive(player, wanted, "ONE");
         SparkingAccess.spendFirst(player);
@@ -127,6 +131,40 @@ public abstract class SparkingRevivalMixin {
                                 net.minecraft.network.chat.Component.literal(dead.get(0).name()))
                         .withStyle(net.minecraft.ChatFormatting.GOLD),
                 false);
+        if (SparkingAccess.credits(player).isEmpty()) {
+            SparkingAccess.close(player);
+        } else {
+            offer(player, null);
+        }
+        return null;
+    }
+
+    /**
+     * The offline branch: the store validates the person is genuinely dead
+     * and offline, marks them for their next login, and spends the credit.
+     */
+    @Unique
+    private static String markOffline(ServerPlayer player, UUID wanted) {
+        if (wanted == null) return "they are not dead";
+        var marked = LWOfflineRevival.mark(player, List.of(wanted), 1);
+        if (!marked.targets().isEmpty()) {
+            SparkingAccess.spendFirst(player);
+            OFFERS.remove(player.getUUID());
+            String name = LWOfflineRevival.markName(player.server, wanted);
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable(
+                                    "livingworld.offline.marked",
+                                    net.minecraft.network.chat.Component.literal(name))
+                            .withStyle(net.minecraft.ChatFormatting.GOLD),
+                    false);
+        } else {
+            String why = marked.refused().isEmpty()
+                    ? "they are not dead" : marked.refused().get(0).why();
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.literal(why)
+                            .withStyle(net.minecraft.ChatFormatting.RED),
+                    false);
+        }
         if (SparkingAccess.credits(player).isEmpty()) {
             SparkingAccess.close(player);
         } else {

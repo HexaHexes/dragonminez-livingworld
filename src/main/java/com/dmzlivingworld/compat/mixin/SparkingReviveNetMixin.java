@@ -1,7 +1,10 @@
 package com.dmzlivingworld.compat.mixin;
 
 import com.dmzlivingworld.world.FighterAfterlifeManager;
+import com.dmzlivingworld.world.LWOfflineRevival;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -36,6 +39,17 @@ public abstract class SparkingReviveNetMixin {
             }
             rows.add(new com.yami.dmzsparking.living.ReviveOfferS2C.Row(
                     "lw:" + fighter.id(), fighter.name(), -1L, "", "", 0, 0, 0, true, ""));
+        }
+        // The offline dead (issue #17 W4): the same lw: routing, the store's
+        // own dedupe against Sparking's marks already applied in listed().
+        for (Map.Entry<UUID, String> offline
+                : LWOfflineRevival.listed(player.getServer(), ROWS_MOST)) {
+            if (rows.size() >= ROWS_MOST) {
+                return;
+            }
+            rows.add(new com.yami.dmzsparking.living.ReviveOfferS2C.Row(
+                    "lw:" + offline.getKey(), offline.getValue(), -1L, "", "", 0, 0, 0,
+                    true, ""));
         }
     }
 }
