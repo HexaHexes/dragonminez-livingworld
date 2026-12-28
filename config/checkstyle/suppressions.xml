@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN" "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <!--
-  Grandfathered RegexpMultiline findings (comment blocks over 3 lines) from
-  Living World 2.5.1-HOTFIX at the static-gate flip. Line-pinned: when a line
-  shifts, the suppression stops matching and the finding returns - fix the
-  block (condense to <= 3 lines) or re-pin honestly. Burn-down tracked in
-  issue #11; no new entries without an issue-first decision.
+  RegexpMultiline suppressions (comment blocks over 3 lines) grandfathered at
+  the static-gate flip. The burn-down (issue #11) has cleared every entry:
+  batches 1-3 condensed all 28 grandfathered blocks to <= 3 lines and removed
+  their pins. This file stays as the empty filter - no new entries without an
+  issue-first decision.
 -->
 <suppressions>
-    <suppress checks="RegexpMultilineCheck" files="FighterAppearanceLayer\.java" lines="127,263,620"/>
-    <suppress checks="RegexpMultilineCheck" files="AmbientFighterEntity\.java" lines="496,576,707,860,1326,1931,2051,2057,2166,2406,2755,4310,5284,5558"/>
-    <suppress checks="RegexpMultilineCheck" files="LWFusionManager\.java" lines="241,523,540,639"/>
 </suppressions>
