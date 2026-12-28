@@ -76,6 +76,7 @@ public final class LivingWorldConfig {
     public static final ForgeConfigSpec.BooleanValue LW_TRAINING_TRIALS_ENABLED;
     public static final ForgeConfigSpec.BooleanValue LW_TRIAL_UUB_ENABLED;
     public static final ForgeConfigSpec.BooleanValue LW_TRIAL_LIMIT_BREAKER_RITUAL;
+    public static final ForgeConfigSpec.BooleanValue SPARKING_TRAINING_ENABLED;
     public static final ForgeConfigSpec.IntValue EARTH_GUARDIAN_RESPONSE_PERCENT;
     public static final ForgeConfigSpec.IntValue NPC_KI_MODE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> NPC_RACE_BLACKLIST;
@@ -369,6 +370,11 @@ public final class LivingWorldConfig {
                         "The limit-breaker trial runs the donor ritual (true) or grants instantly",
                         "when the other needs are met (false).")
                 .define("lwTrialLimitBreakerRitual", true);
+        SPARKING_TRAINING_ENABLED = builder.comment(
+                        "Sparking's own training entry (Whis/Beerus dialogue, the master trials)",
+                        "stays reachable while true. Living World's trials are the pack standard;",
+                        "flip this false at the stand-down to fence Sparking's trainers off (T8).")
+                .define("sparkingTrainingEnabled", true);
         builder.pop();
 
         builder.pop();
@@ -493,6 +499,7 @@ public final class LivingWorldConfig {
     public static boolean lwTrainingTrialsEnabled() { return LW_TRAINING_TRIALS_ENABLED.get(); }
     public static boolean lwTrialUubEnabled() { return LW_TRIAL_UUB_ENABLED.get(); }
     public static boolean lwTrialLimitBreakerRitual() { return LW_TRIAL_LIMIT_BREAKER_RITUAL.get(); }
+    public static boolean sparkingTrainingEnabled() { return SPARKING_TRAINING_ENABLED.get(); }
     public static boolean canMeditationProcSkillProgression() { return CAN_MEDITATION_PROC_SKILL_PROGRESSION.get(); }
     public static boolean worldMenacesEnabled() { return ENABLE_WORLD_MENACES.get(); }
     public static boolean npcsEnabledOnCreativeMode() { return ENABLE_NPCS_ON_CREATIVE_MODE.get(); }

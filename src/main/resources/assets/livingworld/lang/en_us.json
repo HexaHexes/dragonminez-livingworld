@@ -5243,6 +5243,7 @@
     "livingworld.trial.control.settling":  "settling",
     "livingworld.trial.control.holding":  "hold it",
     "livingworld.trial.ritual.missing":  "The circle is not complete: four other saiyans in the god forms must stand within reach.",
+    "livingworld.trial.purchase.gated":  "This power is earned at a master's side - it cannot be bought.",
     "livingworld.wish.potential.name":  "Unlock a Hidden Potential",
     "livingworld.wish.potential.desc":  "Grants a token carrying the Orange Piccolo unlock - use it once your potential-unleashed mastery reaches 25.",
     "livingworld.item.potential_token":  "Potential Token",

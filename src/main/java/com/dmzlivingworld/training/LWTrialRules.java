@@ -150,6 +150,35 @@ public final class LWTrialRules {
                 || f == Family.ABSORB;
     }
 
+    // ---------------------------------------------------------- purchase gate
+
+    /**
+     * The first level of a trial skill that can only be earned at a master's
+     * side, or 0 when every level of the skill is buyable (T7g). Everything the
+     * trials grant is earned-only from its first level; {@code superforms} is
+     * the one split skill - buyable up to the SSJ4 Full Power ceiling, earned
+     * beyond it by the limit breaker.
+     */
+    public static int earnedFrom(String skill) {
+        return switch (skill == null ? "" : skill.toLowerCase(Locale.ROOT)) {
+            case "beastforms", "frostgodforms", "dmzsparking_af", "divineblade",
+                    "majuubstyle", "godforms", "hellfusion", "piccolobiodata",
+                    "friezabiodata" -> 1;
+            case "legendaryforms" -> 4;
+            case "superforms" -> LIMIT_BREAKER_FP_LEVEL + 1;
+            default -> 0;
+        };
+    }
+
+    /**
+     * True when buying this skill's next level would skip a trial: the next
+     * level is earned-only. Purchases below the earned boundary stay legal.
+     */
+    public static boolean purchaseSkipsTrial(String skill, int currentLevel) {
+        int earnedFrom = earnedFrom(skill);
+        return earnedFrom > 0 && currentLevel + 1 >= earnedFrom;
+    }
+
     // ---------------------------------------------------------- stages
 
     /** The hell-fusion stage a level maps to: 0 -> 1, 1 -> 2, 2 -> 3, 3+ -> done (0). */
