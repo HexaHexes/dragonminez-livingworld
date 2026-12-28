@@ -29,9 +29,21 @@ public final class LWWishRules {
 
     /** Living World's own wish type ids (the {@code Wish} subclasses LW registers). */
     public static final List<String> LW_WISH_TYPES =
-            List.of("livingworld_revive_fighter", "livingworld_clear_wanted");
+            List.of("livingworld_revive_fighter", "livingworld_clear_wanted",
+                    "livingworld_companion", "livingworld_companion_leave");
 
     private static final Map<String, Kind> KINDS = kinds();
+
+    /**
+     * Living World's own wish types' classification - separate from the DMZ
+     * table so the 14-type parity invariant stays honest. Companion wishes
+     * touch only the wisher's own company: LIFE theme, no confirm gate.
+     */
+    private static final Map<String, Kind> LW_KINDS = Map.of(
+            "livingworld_revive_fighter", new Kind(Theme.LIFE, Set.of(Mark.OTHERS)),
+            "livingworld_clear_wanted", new Kind(Theme.LIFE, Set.of(Mark.ONLY_YOU)),
+            "livingworld_companion", new Kind(Theme.LIFE, Set.of(Mark.ONLY_YOU)),
+            "livingworld_companion_leave", new Kind(Theme.LIFE, Set.of(Mark.ONLY_YOU)));
 
     private LWWishRules() {}
 
@@ -74,6 +86,7 @@ public final class LWWishRules {
 
     private static Kind classifyPlain(String type, boolean locked) {
         Kind base = type == null ? null : KINDS.get(type);
+        if (base == null && type != null) base = LW_KINDS.get(type);
         Theme theme = base == null ? Theme.OTHER : base.theme();
         EnumSet<Mark> marks = EnumSet.noneOf(Mark.class);
         if (base == null) marks.add(Mark.UNKNOWN);

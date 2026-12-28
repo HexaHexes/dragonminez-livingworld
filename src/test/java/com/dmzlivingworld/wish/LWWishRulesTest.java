@@ -38,6 +38,23 @@ class LWWishRulesTest {
         }
     }
 
+    /** Issue #17 W6: the companion wishes classify as pickable LIFE/ONLY_YOU rows. */
+    @Test
+    void theCompanionWishesClassifyAsLifeOnlyYou() {
+        for (String type : List.of("livingworld_companion",
+                "livingworld_companion_leave")) {
+            Kind kind = LWWishRules.classify(type, false);
+            assertEquals(Theme.LIFE, kind.theme(), type + " files under LIFE");
+            assertFalse(kind.needsConfirm(), type + " must not demand the confirm gate");
+            assertFalse(kind.marks().contains(Mark.UNKNOWN),
+                    type + " counted as unknown");
+            assertTrue(LWWishRules.LW_WISH_TYPES.contains(type));
+        }
+        // The DMZ parity table stays exactly fourteen.
+        assertFalse(LWWishRules.dmzTypesDegenerate());
+        assertEquals(14, LWWishRules.DMZ_TYPES.size());
+    }
+
     @Test
     void thePinnedTableMatchesSparkingsThemes() {
         Object[][] expected = {
@@ -317,17 +334,18 @@ class LWWishRulesTest {
         for (String lw : LWWishRules.LW_WISH_TYPES) {
             assertFalse(LWWishRules.DMZ_TYPES.contains(lw), lw + " rides a DMZ type id");
         }
-        assertEquals(2, LWWishRules.LW_WISH_TYPES.size());
+        assertEquals(4, LWWishRules.LW_WISH_TYPES.size());
     }
 
+    /** W6: the LW types classify from their own table - revive reaches others. */
     @Test
-    void livingWorldWishTypesClassifyAsUnknownAndStayBehindTheGate() {
-        for (String lw : LWWishRules.LW_WISH_TYPES) {
-            Kind kind = LWWishRules.classify(lw, false);
-            assertEquals(Theme.OTHER, kind.theme(), lw + " files under OTHER");
-            assertTrue(kind.marks().contains(Mark.UNKNOWN),
-                    lw + " is unknown to the DMZ type table");
-            assertTrue(kind.needsConfirm(), lw + " keeps the conservative confirm gate");
-        }
+    void livingWorldWishTypesClassifyFromTheLwTable() {
+        Kind revive = LWWishRules.classify("livingworld_revive_fighter", false);
+        assertEquals(Theme.LIFE, revive.theme());
+        assertTrue(revive.marks().contains(Mark.OTHERS));
+        assertTrue(revive.needsConfirm(), "a revive reaches beyond the wisher");
+        Kind clear = LWWishRules.classify("livingworld_clear_wanted", false);
+        assertEquals(Theme.LIFE, clear.theme());
+        assertFalse(clear.needsConfirm());
     }
 }

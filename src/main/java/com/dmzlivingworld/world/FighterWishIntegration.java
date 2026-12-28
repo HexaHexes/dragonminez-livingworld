@@ -54,10 +54,10 @@ public final class FighterWishIntegration {
         Map<String, List<Wish>> updated = new LinkedHashMap<>();
         DragonWishRegistry.getServerWishes().forEach((dragon, wishes) -> {
             List<Wish> clean = new ArrayList<>();
-            // DMZ's native revive wish retires here (issue #2): LW's CHOICE
-            // wish is the single revive entry, and Sparking's reviveListed
-            // mixin accepts it for the resident-persistence rule.
-            for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish) && !(wish instanceof com.dragonminez.common.wish.wishes.ReviveWish)) clean.add(wish);
+            // DMZ's native revive retires (issue #2) and every LW wish retires
+            // with it, so the re-append below stays idempotent across refreshes.
+            // Sparking's reviveListed mixin accepts the CHOICE entry (persistence).
+            for (Wish wish : wishes) if (!(wish instanceof FighterRevivalWish) && !(wish instanceof ClearWantedWish) && !(wish instanceof LWCompanionWish) && !(wish instanceof LWCompanionLeaveWish) && !(wish instanceof com.dragonminez.common.wish.wishes.ReviveWish)) clean.add(wish);
             if (supportsLivingWorldWishes(dragon)) {
                 append(clean, server, isPorunga(dragon));
                 injectPotential(clean);
@@ -150,6 +150,14 @@ public final class FighterWishIntegration {
         wishes.add(new FighterRevivalWish(LWLang.speechKey("wish.revive_choice", "Revive a Fallen NPC"),
                 "Choose a fallen fighter or resident and spend a kept wish on them.",
                 null, "CHOICE", porunga ? "porunga" : "shenron"));
+        // The companion wishes (issue #17 W6, the owner's LW-surface decision):
+        // the nearest willing fighter joins, or every traveller is released.
+        wishes.add(new LWCompanionWish(LWLang.speechKey("wish.companion.name",
+                "A Companion for the Road"),
+                "The nearest willing fighter joins your travels, whatever your history."));
+        wishes.add(new LWCompanionLeaveWish(LWLang.speechKey("wish.companion_leave.name",
+                "A Gentle Parting"),
+                "Every travelling companion is released with kind words."));
         List<FighterAfterlifeManager.DeadFighter> dead = FighterAfterlifeManager.deadFighters(server.overworld());
         // Porunga can grant several wishes, but Living World only exposes its
         // individual fighter revivals there. Collective revivals are Shenron-only.
