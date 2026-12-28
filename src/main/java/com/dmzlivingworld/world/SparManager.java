@@ -184,6 +184,8 @@ public final class SparManager {
         LWDestroyerManager.tickMissions(server);
         // The trial bouts ride the same folded tick (no new handler, #16 T7c).
         LWTrialManager.tick(server);
+        // The offline-revival waiting logins ride it too (no new handler, #17 W4).
+        LWOfflineRevival.tick(server);
 
         for (Session session : java.util.List.copyOf(SESSIONS.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(session.playerId);
