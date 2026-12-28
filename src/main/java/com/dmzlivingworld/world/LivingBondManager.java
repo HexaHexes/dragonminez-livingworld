@@ -1385,6 +1385,58 @@ public final class LivingBondManager {
         return true;
     }
 
+    /**
+     * The companion wish (issue #17 W6): the nearest willing fighter joins the
+     * traveller regardless of relationship - a dragon's word outweighs a first
+     * meeting. Returns the number recruited (0 when nobody stands nearby).
+     */
+    public static int wishCompanion(ServerPlayer player) {
+        if (player == null) return 0;
+        if (companionIds(player).size() >= LivingWorldConfig.maxCompanions()) return 0;
+        List<AmbientFighterEntity> candidates = player.serverLevel()
+                .getEntitiesOfClass(AmbientFighterEntity.class,
+                        player.getBoundingBox().inflate(24.0D),
+                        npc -> npc != null && npc.isAlive() && !npc.isRemoved()
+                                && !isCompanion(player, npc)
+                                && npc.getTarget() == null
+                                && !npc.isSanctionedMatchParticipant());
+        AmbientFighterEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (AmbientFighterEntity npc : candidates) {
+            double distance = npc.distanceToSqr(player);
+            if (distance < best) {
+                best = distance;
+                nearest = npc;
+            }
+        }
+        if (nearest == null) return 0;
+        setCompanion(player, nearest);
+        nearest.setSocialLifeActivity(false);
+        nearest.speakKey("dialogue.bond.travel.accept."
+                + nearest.getPersonality().name().toLowerCase(java.util.Locale.ROOT), 90);
+        FighterMemoryManager.strengthenRelationship(player, nearest, 3,
+                FighterRelationshipManager.BondEvent.TRAVEL, "Bound by a dragon's wish");
+        return 1;
+    }
+
+    /**
+     * The companion-leave wish (issue #17 W6): every travelling companion is
+     * released with the let-go line - a dragon's parting, not an abandonment.
+     * Returns the number released.
+     */
+    public static int wishReleaseAll(ServerPlayer player) {
+        if (player == null) return 0;
+        int released = 0;
+        for (UUID id : List.copyOf(companionIds(player))) {
+            AmbientFighterEntity companion = findLoadedCompanion(player, id);
+            if (companion == null) continue;
+            removeCompanion(player, companion);
+            companion.speakKey("dialogue.bond.travel.let_go", 58);
+            released++;
+        }
+        return released;
+    }
+
     private static boolean loyaltyConflict(AmbientFighterEntity companion, LivingEntity target) {
         if (!(target instanceof AmbientFighterEntity other)) return false;
         if (companion.isFactionMember() && other.isFactionMember() && FactionManager.areAllies(companion, other)) return true;

@@ -320,9 +320,10 @@ public final class LivingWorldGameTests {
                     .count();
             helper.assertTrue(stray == 0, dragon + ": " + stray + " wishes with unknown type ids");
             // Expected size: natives minus the retired revive, plus Sparking's
-            // and LW's - the owner's whitelist gives every dragon the full set (W5).
+            // and LW's - the whitelist gives every dragon the full set (W5+W6):
+            // clear-wanted + CHOICE + the potential token + the two companions.
             final int expectedSize = LWWishRules.DMZ_TYPES.size() - 1
-                    + sparkingWishes(dragon).size() + (supported ? 3 : 0);
+                    + sparkingWishes(dragon).size() + (supported ? 5 : 0);
             helper.assertTrue(list.size() == expectedSize,
                     dragon + ": list holds " + list.size() + ", expected " + expectedSize);
         }
