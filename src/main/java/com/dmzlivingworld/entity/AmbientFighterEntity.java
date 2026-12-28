@@ -493,10 +493,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         super.registerControllers(controllers);
-        // The generic Living World fighter has its own model/controller set and therefore does
-        // not inherit the trigger-only fusion controller that DMZ saga entities receive from
-        // SagaFusionAnimationMixin.  Register the same native DMZ dance clips here so the
-        // server-side fusion trigger can reach NPCs as well.
+        // The generic Living World fighter has its own model/controller set and does not inherit
+        // the trigger-only fusion controller DMZ saga entities get from SagaFusionAnimationMixin;
+        // register the same native DMZ dance clips so the fusion trigger reaches NPCs as well.
         controllers.add(new AnimationController<>(this, com.dmzlwfusion.FusionAnimations.CONTROLLER, 0,
                 state -> PlayState.STOP)
                 .triggerableAnim(com.dmzlwfusion.FusionAnimations.LEFT,
@@ -573,10 +572,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         if (strike != renderedWeaponTrainingStrike) {
             RawAnimation next = RawAnimation.begin().thenPlay(resolveWeaponTrainingAnimation(strike));
             renderedWeaponTrainingStrike = strike;
-            // Different weapon clips already cause GeckoLib to load a fresh animation queue. Forcing
-            // a reset first briefly returns every animated bone to its neutral pose, which was the
-            // visible weapon twist between slash 1 / slash 2 / stab. Only force a reload when a
-            // one-attack profile is intentionally replaying the exact same RawAnimation.
+            // Different weapon clips already load a fresh GeckoLib queue; forcing a reset first
+            // briefly returns every bone to neutral (the visible slash1/slash2/stab twist), so only
+            // reload when a one-attack profile intentionally replays the exact same RawAnimation.
             if (next.equals(state.getController().getCurrentRawAnimation()))
                 state.getController().forceAnimationReset();
             state.getController().setAnimation(next);
@@ -704,11 +702,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
     public void initializeAs(FighterAlignment alignment, FighterRank rank, FighterPersonality personality,
                              FighterRace race, FighterArchetype archetype, ServerPlayer progressionPlayer) {
         RandomSource random = getRandom();
-        // Every newly created fighter must use the progression of the player it is
-        // being spawned for.  Several encounter/compatibility paths call the
-        // lower-level spawner overload without passing that context; previously
-        // those entities silently fell back to the tiny global/tutorial anchor.
-        // Resolve the nearest active player here as a final safety net.
+        // Every newly created fighter must use the progression of the player it is spawned for;
+        // several encounter/compatibility paths call the lower-level overload without that context
+        // and silently fell back to the tiny tutorial anchor - resolve the nearest player as a net.
         if (progressionPlayer == null && level() instanceof ServerLevel server) {
             progressionPlayer = server.players().stream()
                     .filter(candidate -> !candidate.isSpectator())
@@ -857,10 +853,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         setLightning(false);
         combatConfigured = false;
         configureCombatProfile(true);
-        // The Overhaul calculator reads the entity's real attributes.  The old
-        // order calculated BP before configureCombatProfile() had applied the
-        // effective budget, leaving faction/encounter spawns with BP 1; their
-        // subsequent power adjustment then permanently collapsed the budget.
+        // The Overhaul calculator reads the entity's real attributes; the old order calculated BP
+        // before configureCombatProfile() applied the effective budget, leaving faction/encounter
+        // spawns at BP 1 whose later power adjustment permanently collapsed the budget.
         if (level() instanceof ServerLevel) {
             long calculated = Math.max(1L, Math.round(
                     FighterPowerStatScaler.battlePowerForStats(this,
@@ -1323,10 +1318,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             getPersistentData().remove("LWUnownedFlightTicks");
             return;
         }
-        // DMZ's base saga mob can start its emergency "return to the surface" flight in deep
-        // terrain. In the Nether that is usually a flight toward the bedrock roof, not safety.
-        // Only retain that unowned emergency flight at Y 10 or below; ordinary LW activities and
-        // every explicitly owned combat/travel flight above remain untouched.
+        // DMZ's base saga mob starts its emergency "return to the surface" flight in deep terrain -
+        // in the Nether that usually flies toward the bedrock roof. Keep that unowned flight at
+        // Y 10 or below; owned combat/travel flights and ordinary LW activities remain untouched.
         if (level().dimension().equals(Level.NETHER) && getY() > 10.0D) {
             setFlyingFast(false);
             setFlying(false);
@@ -1928,10 +1922,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         NpcFormConfigBridge.Form form = racial ? getActiveRacialFormConfig() : null;
         double kaiokenPowerMultiplier = kaioken ? kaiokenMultiplier(kaiokenLevel) : 1.0D;
 
-        // Temporarily expose only canonical BP plus any live fruit. The normal refresh owns
-        // health/condition scaling, then the same established form modifiers are reapplied.
-        // Forms are mutually exclusive in normal play; clearing both also hardens old/corrupt
-        // saves without baking either temporary multiplier into the base.
+        // Temporarily expose only canonical BP plus any live fruit: the normal refresh owns
+        // health/condition scaling then reapplies the form modifiers, and clearing both hardens
+        // old saves without baking either temporary multiplier into the base.
         entityData.set(ACTIVE_RACIAL_FORM_LEVEL, 0);
         entityData.set(ACTIVE_RACIAL_FORM_ID, "");
         entityData.set(KAIOKEN_LEVEL, 0);
@@ -2048,15 +2041,13 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             return;
         }
 
-        // Neutral fighters do not start trouble. HurtByTargetGoal still makes them
-        // defend themselves, while scripted duels explicitly set an opponent.
-        // Unaffiliated neutral fighters stay reactive. Affiliated neutral fighters must
-        // still scan because generated faction relationships/reputation can make them hostile.
+        // Neutral fighters do not start trouble: HurtByTargetGoal still defends them and scripted
+        // duels set an opponent explicitly. Unaffiliated neutrals stay reactive, while affiliated
+        // ones must still scan - generated faction reputation can make them hostile.
         if (getAlignment() == FighterAlignment.NEUTRAL && !isFactionMember()) return;
 
-        // Heroes consistently protect the area from actual hostile mobs. Keep this scan
-        // outside ambientConflictRoll: that setting controls optional social conflicts,
-        // not the explicit hero-versus-monster relationship. Staggering it keeps the
+        // Heroes consistently protect the area from actual hostile mobs; this scan sits outside
+        // ambientConflictRoll (which governs optional social conflicts) and its stagger keeps the
         // lookup inexpensive even when many fighters are loaded.
         if (getAlignment() == FighterAlignment.GOOD
                 && Math.floorMod(tickCount + getId(), 20) == 0
@@ -2163,10 +2154,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         // an explosion while the Creeper itself is deliberately barred from targeting Fighters.
         if (target instanceof Creeper) return false;
 
-        // Only GOOD fighters call this method through isProactiveTarget(). Any entity
-        // that Minecraft (or another mod) marks as an Enemy is therefore a threat that
-        // heroes may engage. NEUTRAL and BAD fighters still rely on HurtByTargetGoal
-        // and only fight these mobs after being attacked first.
+        // Only GOOD fighters reach this through isProactiveTarget(): anything Minecraft or another
+        // mod marks as an Enemy is a threat heroes may engage, while NEUTRAL/BAD fighters rely on
+        // HurtByTargetGoal and fight these mobs only after being attacked first.
         if (target instanceof Enemy || target instanceof Monster) {
             // Quest-spawned enemies belong to the player's authored encounter and
             // must never be intercepted by an ambient hero.
@@ -2403,10 +2393,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             return false;
         }
 
-        // A glancing player hit is a warning, not an act of aggression.  Count
-        // final (already mitigated) damage for the five-hit escalation rule and
-        // keep the NPC completely out of the retaliation/relationship pipeline
-        // until either 10% of max HP is dealt or five hits occur in one minute.
+        // A glancing player hit is a warning, not aggression: count final (mitigated) damage for
+        // the five-hit escalation rule and keep the NPC out of the retaliation/relationship
+        // pipeline until 10% of max HP is dealt or five hits land within a minute.
         boolean warningOnlyPlayerHit = false;
         if (!level().isClientSide && attackerEntity instanceof ServerPlayer player
                 && !sanctionedMatchParticipant) {
@@ -2752,10 +2741,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             enforcePostSparPeace();
             return false;
         }
-        // Vanilla mob_attack damage is difficulty-scaled by ServerPlayer and becomes zero on
-        // Peaceful. Dragon Mine Z already ships a physical strike damage type whose data definition
-        // uses scaling=never, so use that native source only for this otherwise-valid Peaceful hit.
-        // Every other difficulty remains on R12.2's exact known-good super.doHurtTarget path.
+        // Vanilla mob_attack is difficulty-scaled and becomes zero on Peaceful; DMZ ships a physical
+        // strike damage type whose definition uses scaling=never, so use that native source only for
+        // this otherwise-valid Peaceful hit - every other difficulty keeps the known-good path.
         boolean hit;
         if (!level().isClientSide && level().getDifficulty() == Difficulty.PEACEFUL && target instanceof ServerPlayer player) {
             float damage = (float)Math.max(0.0D, getAttributeValue(Attributes.ATTACK_DAMAGE));
@@ -4307,10 +4295,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
         setBattlePower(projectedBattlePower());
         if (!temporary) setHealth(Math.min(getMaxHealth(), getHealth() + getMaxHealth() * (getRank() == FighterRank.VETERAN ? 0.26F : 0.18F)));
 
-        // Awakened is Living World's generic power state, not a Saiyan racial form.
-        // Cosmetic colors belong exclusively to the active DMZ form configuration and
-        // are restored by stopRacialForm(); changing them here permanently turned an
-        // awakened Saiyan into a Super Saiyan even after the state had ended.
+        // Awakened is Living World's generic power state, not a Saiyan racial form: cosmetic colors
+        // belong to the active DMZ form configuration and are restored by stopRacialForm(); changing
+        // them here permanently turned an awakened Saiyan into a Super Saiyan after the state ended.
         setLightning(true);
         if (getRandom().nextFloat() < 0.72F) flareAura(140 + getRandom().nextInt(121));
         level().playSound(null, blockPosition(), MainSounds.TRANSFORM_ON.get(), SoundSource.HOSTILE, 1.25F, 1.0F);
@@ -5281,10 +5268,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             }
         }
         if (meditationCircleActive) faceMeditationPoint(new Vec3(meditationCircleX, meditationCircleY, meditationCircleZ));
-        // Native saga AI can briefly acquire a target during super.aiStep() even while LW owns
-        // this meditation scene. Only real recent damage interrupts the committed activity; a
-        // harmless transient target is cleared instead of making a several-minute meditation
-        // collapse after a few seconds.
+        // Native saga AI can briefly acquire a target during super.aiStep() while LW owns this
+        // meditation scene: only real recent damage interrupts the committed activity, and a
+        // harmless transient target is cleared instead of collapsing a several-minute meditation.
         long lastDamage = getPersistentData().getLong("LWLastDamageTime");
         boolean genuinelyInterrupted = hurtTime > 0 && lastDamage > 0L && level().getGameTime() - lastDamage <= 45L;
         if (genuinelyInterrupted) {
@@ -5555,11 +5541,9 @@ public class AmbientFighterEntity extends LivingWorldSagasEntity {
             acceptSpeech(text, ticks);
             return;
         }
-        // Herobrine is entirely silent. Encounter notices belong to the player's UI/sound layer,
-        // never to the entity speech channel.
-        // The hidden NPC inside an active player/NPC fusion is persistence state, not a world
-        // speaker. This central gate prevents every ambient/reactive/debug system from making the
-        // invisible passenger talk even if a future caller forgets to filter its entity query.
+        // Herobrine is entirely silent (encounter notices belong to the UI/sound layer), and the
+        // hidden NPC inside an active fusion is persistence state, not a world speaker: this gate
+        // stops every ambient/reactive/debug system from making the invisible passenger talk.
         if (com.dmzlwfusion.NpcFusionManager.isHiddenFusionPartner(this)) return;
         String clean = sanitizeDialogue(text);
         if (clean.isBlank()) return;

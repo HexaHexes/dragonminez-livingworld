@@ -124,10 +124,9 @@ public final class FighterAppearanceLayer extends GeoRenderLayer<AmbientFighterE
         ResourceLocation slimLayer = dmz(bodyBase + "slim_layer1.png");
         if (raceConfig != null && raceConfig.isSlimBodyType(bodyType)
                 && Minecraft.getInstance().getResourceManager().getResource(slimLayer).isPresent()) bodyBase += "slim_";
-        // DMZ 2.2 stores the humanoid shadow as a companion mask for layer1
-        // (`layer1_shadow.png`), not as a second body layer.  Using layer2 here
-        // silently skipped the real shadow atlas and made all Human/Saiyan skin
-        // shading disappear.  Resolve the same mask and tint pipeline as DMZ.
+        // DMZ 2.2 stores the humanoid shadow as a companion mask for layer1 (layer1_shadow.png),
+        // not as a second body layer - using layer2 silently skipped the real shadow atlas and made
+        // all Human/Saiyan skin shading disappear. Resolve the same mask and tint pipeline as DMZ.
         ResourceLocation humanBase = dmz(bodyBase + "layer1.png");
         ResourceLocation humanShadow = dmz(bodyBase + "layer1_shadow.png");
         if (textureExists(humanShadow)) {
@@ -260,11 +259,9 @@ public final class FighterAppearanceLayer extends GeoRenderLayer<AmbientFighterE
         }
         int eyeType = Math.floorMod(e.getEyesType(), MAJIN_EYES.length);
         ResourceLocation[] eye = MAJIN_EYES[eyeType];
-        // DMZ does not give Majins the white sclera used by Human/Saiyan faces.
-        // Preset 0 is fully eye-coloured; the other presets use the native dark
-        // background and body-coloured inner layer from DMZSkinLayer.
-        // Exact DMZSkinLayer Majin mapping: preset 0 is body-coloured; presets 1/2
-        // use the dark structural layer and Eye1Color for the coloured eye pixels.
+        // DMZ does not give Majins the white sclera Human/Saiyan faces use - the exact DMZSkinLayer
+        // Majin mapping: preset 0 is fully body-coloured (background and inner), presets 1/2 use
+        // the dark structural layer with Eye1Color for the coloured eye pixels.
         float[] eyeBackground = eyeType == 0 ? body : MAJIN_DARK_GRAY;
         float[] eyeInner = eyeType == 0 ? body : eye1;
         if (!renderBorrowedHumanEyes(majinModel, pose, buffers, e, e.getEyesType(), 3,
@@ -617,10 +614,9 @@ public final class FighterAppearanceLayer extends GeoRenderLayer<AmbientFighterE
     private void nativeShadowLayer(BakedGeoModel model, PoseStack pose, MultiBufferSource buffers,
                                    AmbientFighterEntity entity, ResourceLocation texture, float[] color,
                                    float partialTick, int packedLight, int packedOverlay) {
-        // Use DMZ's skin-overlay translucent format rather than the vanilla entity
-        // format.  The latter has a different vertex layout under Embeddium/Oculus
-        // and caused the render-stage ArrayIndexOutOfBounds crash when a humanoid
-        // shadow mask was first drawn.
+        // Use DMZ's skin-overlay translucent format rather than the vanilla entity format - the
+        // latter has a different vertex layout under Embeddium/Oculus and caused the render-stage
+        // ArrayIndexOutOfBounds crash when a humanoid shadow mask was first drawn.
         RenderType type = ModRenderTypes.skinOverlayTranslucent(texture);
         VertexConsumer consumer = buffers.getBuffer(type);
         getRenderer().reRender(model, pose, buffers, entity, type, consumer,

@@ -238,10 +238,9 @@ public final class LWFusionManager {
         int skillLevel = Math.max(debugForce ? 1 : 0, stats.getSkills().getSkillLevel("fusion"));
         int maxSkill = Math.max(1, stats.getSkills().getMaxSkillLevel("fusion"));
         int perLevel = configuredDuration / maxSkill;
-        // DMZ uses: (configured duration / max Fusion level) * average partner
-        // Fusion level. An LW companion has no fake hidden skill track, so a
-        // travelling companion is treated as synchronized to the player's
-        // learned dance level. Equal levels make the native average == player level.
+        // DMZ uses (configured duration / max Fusion level) * average partner Fusion level; an LW
+        // companion has no hidden skill track, so it is treated as synchronized to the player's
+        // learned dance level - equal levels make the native average equal the player level.
         int duration = Math.max(1, perLevel * skillLevel);
         status.setFusionTimer(duration);
 
@@ -520,10 +519,9 @@ public final class LWFusionManager {
     }
 
     private static void finish(ServerPlayer player, StatsData stats, CompoundTag session, boolean forced) {
-        // Let DMZ perform its own leader cleanup: removes FusionBonus, restores the
-        // saved appearance, applies the native Metamoran cooldown, clears status,
-        // refreshes names and syncs StatsData. The NPC UUID simply resolves to no
-        // ServerPlayer, which is safe for the leader branch.
+        // Let DMZ perform its own leader cleanup: removes FusionBonus, restores the saved
+        // appearance, applies the native Metamoran cooldown, clears status, refreshes names and
+        // syncs StatsData; the NPC UUID resolves to no ServerPlayer, safe for the leader branch.
         if (stats.getStatus().isFused() || stats.getStatus().getFusionPartnerUUID() != null) {
             FusionLogic.endFusion(player, stats, forced);
         }
@@ -537,11 +535,9 @@ public final class LWFusionManager {
         LivingWorldCompat.suppressAura(partner);
         partner.stopRiding();
         partner.setInvisible(true);
-        // LW 0.6.x renders its custom identity label independently of vanilla
-        // invisibility. Blank only the LW fighter name while hidden and restore
-        // the exact original from PARTNER_ROOT on separation. Newer LW builds
-        // also suppress labels for invisible fighters, so this is a safe
-        // backwards-compatible second layer.
+        // LW 0.6.x renders its custom identity label independently of vanilla invisibility: blank
+        // only the LW fighter name while hidden and restore the exact original from PARTNER_ROOT on
+        // separation; newer builds also suppress labels for invisible fighters (a safe second layer).
         if (LivingWorldCompat.isLivingWorldFighter(partner)) LivingWorldCompat.setFighterName(partner, "");
         partner.setInvulnerable(true);
         partner.setSilent(true);
@@ -636,10 +632,9 @@ public final class LWFusionManager {
             mob.setTarget(null);
             mob.getNavigation().stop();
         }
-        // Hidden fusion partners can enter the fusion while flying. Riding the fusion keeps
-        // their old no-gravity/flight flags alive, so merely restoring NoAI leaves them hanging
-        // motionless until a later watchdog happens to reclaim locomotion. Hand control back to
-        // the fighter immediately; learned flight remains available, but no flight mode owns it.
+        // Hidden fusion partners can enter the fusion while flying; riding it keeps their old
+        // no-gravity/flight flags alive, so restoring NoAI alone leaves them hanging motionless
+        // until a watchdog reclaims locomotion. Hand control back immediately - learned flight stays.
         if (partner instanceof AmbientFighterEntity fighter && !fighter.isCaptive() && !hasFusionState) {
             fighter.setFlying(false);
             fighter.setFlyingFast(false);
