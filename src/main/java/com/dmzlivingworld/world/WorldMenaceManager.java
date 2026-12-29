@@ -59,6 +59,8 @@ public final class WorldMenaceManager {
     private static final String INSPECTION_RELOCATE_PLAYER = "LWHerobrineInspectionRelocatePlayer";
     private static final String DEBUG_HOLD_UNTIL = "LWHerobrineDebugObservationHoldUntil";
     private static final Map<UUID, WatchSession> WATCHES = new HashMap<>();
+    /** True after the disabled-state cleanup sweep ran (perf audit H1: sweep once, then idle). */
+    private static boolean sweepDone;
     private static final Logger LOGGER = LogUtils.getLogger();
     private static long lastSingletonRecoveryCheck = Long.MIN_VALUE;
 
@@ -352,6 +354,10 @@ public final class WorldMenaceManager {
         if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         if (!enabled()) {
+            // One sweep per disable-transition, then the handler idles: stragglers can only
+            // exist at the moment the feature turns off (the summon path is operator-only).
+            if (sweepDone) return;
+            sweepDone = true;
             java.util.List<AmbientFighterEntity> remove = new java.util.ArrayList<>();
             for (ServerLevel level : server.getAllLevels()) for (var entity : level.getAllEntities())
                 if (entity instanceof AmbientFighterEntity fighter && isWorldMenace(fighter)) remove.add(fighter);
@@ -361,6 +367,7 @@ public final class WorldMenaceManager {
             WATCHES.clear();
             return;
         }
+        sweepDone = false;
         long now = server.overworld().getGameTime();
         if (now % 200L != 0L) return;
         ServerLevel level = server.overworld();

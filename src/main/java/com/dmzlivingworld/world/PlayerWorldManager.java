@@ -42,14 +42,15 @@ public final class PlayerWorldManager {
         if (Math.floorMod((int)(now % 20L), 20) == Math.floorMod(player.getUUID().hashCode(), 20))
             recordProgressionPeak(player);
 
-        // One compact player-specific snapshot per second keeps the world nametag intent icon
-        // accurate without abusing synchronized entity data (which would be wrong in multiplayer).
-        int dispositionOffset = Math.floorMod(player.getUUID().hashCode(), 20);
-        if (Math.floorMod((int)(now % 20L), 20) == dispositionOffset) {
+        // One compact player-specific snapshot every two seconds keeps the world nametag intent
+        // icon accurate without abusing synchronized entity data (which would be wrong in
+        // multiplayer). Perf audit M3: 2 s cadence, 48-entry cap - the icon tolerates the delay.
+        int dispositionOffset = Math.floorMod(player.getUUID().hashCode(), 40);
+        if (Math.floorMod((int)(now % 40L), 40) == dispositionOffset) {
             java.util.List<FighterDispositionSnapshotPacket.Entry> entries = level.getEntitiesOfClass(
                             AmbientFighterEntity.class, player.getBoundingBox().inflate(64.0D),
                             f -> f.isAlive() && !f.isInvisible())
-                    .stream().limit(96)
+                    .stream().limit(48)
                     .map(f -> new FighterDispositionSnapshotPacket.Entry(f.getId(),
                             FighterRelationshipManager.disposition(player, f).id(),
                             FighterRelationshipManager.relationshipOrUnknown(player, f)))
