@@ -184,13 +184,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: |
           set +e
-          # The hang diagnostic: a healthy batch finishes inside ~2 minutes of
-          # job start, so a run still going at 4 minutes is wedged - dump every
-          # JVM's stack (the frozen server names its blocker) and stop the run
-          # instead of burning the 30-minute job timeout.
+          # The hang diagnostic: this repo's healthy batch is slower than the
+          # template's (the Tournament of Power self-test alone runs ~4m - PR
+          # gametest jobs land between 3m38s and 4m47s), so the template's 4
+          # minute mark would kill healthy runs. 10 minutes still catches a
+          # wedged server well inside the 30-minute job timeout: dump every
+          # JVM's stack (the frozen server names its blocker) and stop the run.
           (
-            sleep 240
-            echo "=== WATCHDOG THREAD DUMP at 4m (the batch had not finished) ===" > thread-dump.log
+            sleep 600
+            echo "=== WATCHDOG THREAD DUMP at 10m (the batch had not finished) ===" > thread-dump.log
             for pid in $(pgrep java); do
               echo "--- java pid $pid ---" >> thread-dump.log
               jstack $pid >> thread-dump.log 2>&1
