@@ -69,6 +69,9 @@ public final class CombatEncounterGrowthManager {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         long now = server.overworld().getGameTime();
+        // Perf audit M1: the disengage check needs 250 ms resolution at most, and both
+        // defensive copies are pointless while no fight is running.
+        if ((PLAYER_FIGHTS.isEmpty() && NPC_FIGHTS.isEmpty()) || now % 5L != 0L) return;
 
         for (PlayerFight fight : PLAYER_FIGHTS.values().stream().toList()) {
             if (now - fight.lastFighterDamageAt >= DISENGAGE_TICKS)

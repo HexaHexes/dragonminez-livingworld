@@ -95,6 +95,10 @@ public final class LivingBondManager {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        // Companion steering at 4 Hz matches the social managers' cadence; the state
+        // snapshot inside keeps its spread via a 4-phase stagger over these gate hits.
+        long gateNow = event.getServer().overworld().getGameTime();
+        if (gateNow % 5L != 0L) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if (!(player.level() instanceof ServerLevel level)) continue;
             long now = level.getServer().overworld().getGameTime();
@@ -716,8 +720,9 @@ public final class LivingBondManager {
         }
         boolean hadMissingFlag = root.contains("CompanionMissingSince");
         root.remove("CompanionMissingSince");
-        // Keep a durable travel snapshot without rewriting the player's full persistent NBT every tick.
-        if (now % 20L == Math.floorMod(companion.getUUID().hashCode(), 20)) {
+        // Keep a durable travel snapshot without rewriting the player's full persistent NBT every
+        // tick: a 4-phase stagger over the 5-t gate hits spreads the writes across 20 ticks.
+        if (Math.floorMod((int) (now / 5L), 4) == Math.floorMod(companion.getUUID().hashCode(), 4)) {
             rememberCompanionState(player, root, companion);
         } else if (hadMissingFlag) {
             save(player, root);

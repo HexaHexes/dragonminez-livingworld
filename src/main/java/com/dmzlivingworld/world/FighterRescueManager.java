@@ -3,9 +3,13 @@ package com.dmzlivingworld.world;
 import com.dmzlivingworld.LivingWorldMod;
 import com.dmzlivingworld.entity.AmbientFighterEntity;
 import com.dmzlivingworld.entity.FighterAlignment;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +24,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Tracks players who interrupt an otherwise lethal encounter and rewards the rescued fighter. */
 @Mod.EventBusSubscriber(modid = LivingWorldMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FighterRescueManager {
+    /** The fighters currently carrying rescue state - the tick's index (perf audit M2). */
+    private static final Set<UUID> ARMED_FIGHTERS = ConcurrentHashMap.newKeySet();
     private static final String THREAT = "LWRescueThreat";
     private static final String LAST_DAMAGE = "LWRescueLastDamage";
     private static final String SAVIOR = "LWRescueSavior";
@@ -62,6 +68,7 @@ public final class FighterRescueManager {
                     && deadId.equals(fighter.getPersistentData().getUUID(THREAT))) {
                 fighter.getPersistentData().putLong(LAST_DAMAGE, level.getGameTime());
                 fighter.getPersistentData().putBoolean(ARMED, true);
+                ARMED_FIGHTERS.add(fighter.getUUID());
             }
         }
     }
@@ -69,12 +76,25 @@ public final class FighterRescueManager {
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
-        for (ServerLevel level : event.getServer().getAllLevels()) {
-            for (ServerPlayer player : level.players()) {
-                for (AmbientFighterEntity fighter : level.getEntitiesOfClass(AmbientFighterEntity.class,
-                        player.getBoundingBox().inflate(96.0D), f -> f.isAlive())) finishIfQuiet(fighter, level);
+        // Perf audit M2: the armed index replaces the per-player 96-block AABB sweep -
+        // O(armed) UUID lookups instead of O(players x nearby entities) every second.
+        if (ARMED_FIGHTERS.isEmpty()) return;
+        for (UUID id : List.copyOf(ARMED_FIGHTERS)) {
+            AmbientFighterEntity fighter = findFighter(event.getServer(), id);
+            if (fighter == null || !fighter.isAlive()) {
+                ARMED_FIGHTERS.remove(id);
+                continue;
             }
+            finishIfQuiet(fighter, (ServerLevel) fighter.level());
         }
+    }
+
+    private static AmbientFighterEntity findFighter(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getEntity(id) instanceof AmbientFighterEntity fighter
+                    && fighter.isAlive()) return fighter;
+        }
+        return null;
     }
 
     private static void armNearby(LivingEntity aggressor, ServerPlayer savior) {
@@ -87,6 +107,7 @@ public final class FighterRescueManager {
             tag.putUUID(SAVIOR, savior.getUUID());
             tag.putBoolean(ARMED, true);
             tag.putLong(LAST_DAMAGE, level.getGameTime());
+            ARMED_FIGHTERS.add(fighter.getUUID());
         }
     }
 
@@ -155,5 +176,6 @@ public final class FighterRescueManager {
     private static void clear(AmbientFighterEntity fighter) {
         var tag = fighter.getPersistentData();
         tag.remove(THREAT); tag.remove(LAST_DAMAGE); tag.remove(SAVIOR); tag.remove(ARMED);
+        ARMED_FIGHTERS.remove(fighter.getUUID());
     }
 }
