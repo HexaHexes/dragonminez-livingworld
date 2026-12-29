@@ -35,7 +35,7 @@
 
     <module name="TreeWalker">
         <module name="AvoidStarImport">
-            <!-- Static star imports stay legal: mods import registry members that way. -->
+            <!-- Static star imports stay legal: NeoForge mods import Items/Blocks members that way. -->
             <property name="allowStaticMemberImports" value="true"/>
         </module>
         <module name="RedundantImport"/>
@@ -44,8 +44,9 @@
         </module>
         <module name="IllegalImport"/>
 
-        <!-- Reported, not gated (severity info): refactor work, not a parity pull.
-             Flip to error per repo once a repo's count reaches zero. -->
+        <!-- Reported, not gated (severity info): 30+ methods org-wide exceed 10 today,
+             which is refactor work, not a parity pull. Flip to error per repo once a
+             repo's count reaches zero. -->
         <module name="CyclomaticComplexity">
             <property name="max" value="10"/>
             <property name="severity" value="info"/>
