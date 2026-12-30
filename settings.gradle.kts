@@ -11,12 +11,14 @@ pluginManagement {
 plugins {
     // Toolchain provisioning: the build's java.toolchain may target a level the
     // runner does not have installed (a 1.20.1 target compiles at release 17
-    // while setup-java installs 21 everywhere) - foojay downloads it on demand
+    // while setup-java installs 25 everywhere) - foojay downloads it on demand
     // instead of failing. Inert when the toolchain is already present.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    // 0.10.x requires a Java 25 Gradle daemon; 0.9.8 is the latest line that
-    // runs on Java 21 (both need Gradle 9+ - this tree is on Gradle 9).
-    id("dev.kikugie.stonecutter") version "0.9.8"
+    // 0.10.2 rides the Java 25 Gradle daemon that
+    // gradle/gradle-daemon-jvm.properties provisions through foojay on every
+    // machine and runner (the family's Java 25 platform upgrade; both lines
+    // need Gradle 9+ - this tree is on Gradle 9.9.3).
+    id("dev.kikugie.stonecutter") version "0.10.2"
 }
 
 stonecutter {
