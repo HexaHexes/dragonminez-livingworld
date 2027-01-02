@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.livingworld.compat.mixin",
+  "package": "com.dmzlivingworld.compat.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "livingworld.refmap.json",
   "mixins": [
